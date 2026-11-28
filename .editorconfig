@@ -8,8 +8,29 @@ trim_trailing_whitespace = true
 indent_style = space
 indent_size = 4
 
+[*.{yml,yaml,json,js,jsx,ts,tsx,html,css,scss}]
+indent_size = 2
+
+[*.{csproj,props,targets,slnx,xml,config,nuspec,resx}]
+indent_size = 2
+
+[*.md]
+trim_trailing_whitespace = false
+
 [*.{cs,csx}]
 indent_size = 4
+
+[*.{ps1,psm1,psd1}]
+indent_size = 4
+
+[*.sln]
+indent_style = tab
+
+[Makefile]
+indent_style = tab
+
+# Repo-specific C# style and nullability rules (additive to the shared sections above).
+[*.{cs,csx}]
 csharp_new_line_before_open_brace = all
 csharp_using_directive_placement = outside_namespace:suggestion
 csharp_style_namespace_declarations = file_scoped:suggestion
@@ -27,15 +48,3 @@ dotnet_diagnostic.CS8600.severity = warning
 dotnet_diagnostic.CS8602.severity = warning
 dotnet_diagnostic.CS8603.severity = warning
 dotnet_diagnostic.CS8604.severity = warning
-
-[*.{js,mjs,cjs,ts,json,yml,yaml}]
-indent_size = 2
-
-[*.sln]
-indent_style = tab
-
-[*.slnx]
-indent_size = 2
-
-[*.md]
-trim_trailing_whitespace = false

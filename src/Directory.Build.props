@@ -1,11 +1,9 @@
 <Project>
 
+  <Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" />
+
   <PropertyGroup>
-    <!-- Not packable by default; DotnetEfCoreMcp.Server opts back in explicitly. QueryHost is an
-         internal runtime dependency bundled inside the Server package, not published on its own. -->
-    <IsPackable>false</IsPackable>
     <GeneratePackageOnBuild>false</GeneratePackageOnBuild>
-    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
 
     <!-- version.json lives at the repo root; point NB.GV there so every project shares one build-session cache. -->
     <GitVersionBaseDirectory>$(MSBuildThisFileDirectory)..</GitVersionBaseDirectory>

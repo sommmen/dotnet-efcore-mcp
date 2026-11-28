@@ -273,11 +273,20 @@ internal sealed class TargetDependencyProbe
             {
                 return candidate;
             }
+
+            // Artifacts output: <artifacts>/bin/<project>/<config> pairs with <artifacts>/obj/<project>.
+            if (directory.Parent is { Name: "bin", Parent: { } artifactsRoot })
+            {
+                var artifactsCandidate = Path.Combine(artifactsRoot.FullName, "obj", directory.Name, "project.assets.json");
+                if (File.Exists(artifactsCandidate))
+                {
+                    return artifactsCandidate;
+                }
+            }
         }
 
         return null;
     }
-
     private static void ReadDependencyManifest(
         string depsPath,
         string appDirectory,

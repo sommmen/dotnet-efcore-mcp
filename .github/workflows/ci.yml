@@ -26,7 +26,7 @@ jobs:
       - name: Setup .NET SDK
         uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: "10.0.x"
+          global-json-file: global.json
 
       - name: Restore dependencies
         run: dotnet restore dotnet-efcore-mcp.slnx
@@ -43,3 +43,22 @@ jobs:
         # failing to build - are caught here, not only when .github/workflows/publish.yml
         # runs against main.
         run: dotnet pack dotnet-efcore-mcp.slnx --no-build --no-restore --configuration Release --output ./artifacts
+
+  # The ruleset requires the legacy "Build and Test (.NET)" context today. This rollup is the
+  # single check the baseline requires; the owner switches the ruleset to `ci`, then a follow-up
+  # removes the legacy job name.
+  ci:
+    name: ci
+    needs: [build-and-test]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Report CI result
+        env:
+          BUILD_RESULT: ${{ needs.build-and-test.result }}
+        run: |
+          if [[ "$BUILD_RESULT" != "success" && "$BUILD_RESULT" != "skipped" ]]; then
+            echo "CI checks failed"
+            exit 1
+          fi
+          echo "All required CI checks passed."

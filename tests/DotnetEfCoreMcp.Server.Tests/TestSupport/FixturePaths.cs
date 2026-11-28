@@ -16,22 +16,7 @@ public static class FixturePaths
         => GetSourceProjectDllPath("DotnetEfCoreMcp.QueryHost", "DotnetEfCoreMcp.QueryHost.dll");
 
     private static string GetSourceProjectDllPath(string projectName, string assemblyFileName)
-    {
-        foreach (var config in new[] { "Debug", "Release" })
-        {
-            var candidate = Path.GetFullPath(Path.Combine(
-                AppContext.BaseDirectory, "..", "..", "..", "..", "..",
-                "src", projectName, "bin", config, "net10.0", assemblyFileName));
-            if (File.Exists(candidate))
-            {
-                return candidate;
-            }
-        }
-
-        throw new FileNotFoundException(
-            $"{assemblyFileName} not found under src/{projectName}/bin/{{Debug,Release}}/net10.0. " +
-            "Build the solution before running tests that start that process.");
-    }
+        => GetArtifactsDllPath(projectName, assemblyFileName);
 
     public static string NoContextAppDllPath => GetFixtureDllPath("NoContextApp", "NoContextApp.dll");
 
@@ -66,12 +51,15 @@ public static class FixturePaths
     public static string PrivateDepMigrationsAppDllPath => GetFixtureDllPath("PrivateDepMigrationsApp", "PrivateDepMigrationsApp.dll");
 
     private static string GetFixtureDllPath(string fixtureName, string assemblyFileName)
+        => GetArtifactsDllPath(fixtureName, assemblyFileName);
+
+    // Tests run from <repo>/.a/bin/<TestProject>/<config>, so the artifacts root is three levels up.
+    private static string GetArtifactsDllPath(string projectName, string assemblyFileName)
     {
-        foreach (var config in new[] { "Debug", "Release" })
+        var artifactsRoot = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", ".."));
+        foreach (var config in new[] { "debug", "release" })
         {
-            var candidate = Path.GetFullPath(Path.Combine(
-                AppContext.BaseDirectory, "..", "..", "..", "..",
-                "Fixtures", fixtureName, "bin", config, "net10.0", assemblyFileName));
+            var candidate = Path.Combine(artifactsRoot, "bin", projectName, config, assemblyFileName);
             if (File.Exists(candidate))
             {
                 return candidate;
@@ -79,7 +67,7 @@ public static class FixturePaths
         }
 
         throw new FileNotFoundException(
-            $"{fixtureName} fixture DLL not found under tests/Fixtures/{fixtureName}/bin/{{Debug,Release}}/net10.0/{assemblyFileName}. " +
-            "It should be built automatically by the test project's BuildFixtureAssemblies pre-build target.");
+            $"{assemblyFileName} not found under {Path.Combine(artifactsRoot, "bin", projectName)}{Path.DirectorySeparatorChar}{{debug,release}}. " +
+            "Build the solution first; fixtures are built by the test project's BuildFixtureAssemblies pre-build target.");
     }
 }
