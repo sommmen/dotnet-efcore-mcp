@@ -11,6 +11,8 @@
 *.userosscache
 *.sln.docstates
 *.env
+!sample.env
+!example.env
 
 # User-specific files (MonoDevelop/Xamarin Studio)
 *.userprefs
@@ -440,6 +442,7 @@ FodyWeavers.xsd
 # Agent tooling: local worktrees, orchestration state and CLI scratch.
 .worktrees/
 .orchestrator/
+.github/instructions/orchestrator-*.instructions.md
 .copilot-cli/
 .copilot-build/
 .codex
@@ -447,6 +450,13 @@ FodyWeavers.xsd
 ### Repo-specific ###
 # .NET artifacts output (UseArtifactsOutput), see Directory.Build.props
 .a/
+
+# JetBrains IDE files, generic tool output and caches.
+.idea/
+dist/
+build/
+.cache/
+/.pnpm-store/
 
 # npm launcher sources live in npm/bin, which the template bin/ rule would otherwise hide.
 !npm/bin/
