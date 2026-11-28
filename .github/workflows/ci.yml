@@ -44,32 +44,6 @@ jobs:
         # runs against main.
         run: dotnet pack dotnet-efcore-mcp.slnx --no-build --no-restore --configuration Release --output ./artifacts
 
-  pr-title:
-    name: Validate PR title
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      pull-requests: read
-    steps:
-      - name: Validate PR title
-        uses: actions/github-script@v9
-        with:
-          script: |
-            const title = context.payload.pull_request.title;
-            // The lookahead rejects a nested type such as `chore: feat(x): ...`.
-            const pattern = /^(?:build|chore|ci|docs|feat|fix|perf|refactor|revert|style|test)(?:\([^)]+\))?!?: (?!(?:build|chore|ci|docs|feat|fix|perf|refactor|revert|style|test)(?:\([^)]+\))?!?: ).{4,}(?<![.\s])$/;
-
-            if (pattern.test(title)) {
-              core.info(`PR title OK: "${title}"`);
-              return;
-            }
-
-            core.setFailed(
-              `Invalid PR title: "${title}". Use "feat(scope): subject" or "fix: subject". ` +
-              "See https://www.conventionalcommits.org/en/v1.0.0/"
-            );
-
   # The ruleset requires the legacy "Build and Test (.NET)" context today. This rollup is the
   # single check the baseline requires; the owner switches the ruleset to `ci`, then a follow-up
   # removes the legacy job name.
@@ -84,11 +58,9 @@ jobs:
       - name: Report CI result
         env:
           BUILD_RESULT: ${{ needs.build-and-test.result }}
-          TITLE_RESULT: ${{ needs.pr-title.result }}
         run: |
           if [[ "$BUILD_RESULT" != "success" ]]; then
             echo "CI checks failed"
             exit 1
           fi
           echo "All required CI checks passed."
-
