@@ -46,10 +46,9 @@ jobs:
         uses: actions/checkout@v7
 
       - name: Self-hosted Renovate
-        uses: renovatebot/github-action@1376d90bcd3a4d4e7393ae762eea56ac684aee38 # v48.0.0
+        uses: renovatebot/github-action@v48.0.0
         with:
           configurationFile: renovate-config.json
           # A PAT (not GITHUB_TOKEN) is required so automerge can trigger
           # further workflow runs (e.g. required status checks).
           token: ${{ secrets.RENOVATE_TOKEN }}
-

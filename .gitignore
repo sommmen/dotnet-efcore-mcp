@@ -442,12 +442,9 @@ FodyWeavers.xsd
 .orchestrator/
 .copilot-cli/
 .copilot-build/
-.codex/
+.codex
 
 ### Repo-specific ###
-# JetBrains Rider/IDE files.
-.idea/
-
 # .NET artifacts output (UseArtifactsOutput), see Directory.Build.props
 .a/
 
