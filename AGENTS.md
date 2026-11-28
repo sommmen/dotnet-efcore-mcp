@@ -11,6 +11,23 @@ schema discovery and LINQ-style querying (read-only by default) to an MCP
 client. See [DEVELOPMENT.md](./DEVELOPMENT.md) for current feature status and
 module guides.
 
+## Project structure
+
+- `src/DotnetEfCoreMcp.Server/` — the MCP server and plain CLI, packed as the
+  `dotnet-efcore-mcp` .NET tool; one folder per module (`AssemblyLoading`,
+  `DbContextDiscovery`, `Schema`, `Querying`, `Migrations`, `Mutations`,
+  `Connections`, `Hooks`, `Onboarding`, `Updates`, `Telemetry`, `Tools`, `Cli`).
+- `src/DotnetEfCoreMcp.QueryHost/` — out-of-process query execution companion,
+  bundled inside the server package.
+- `tests/DotnetEfCoreMcp.Server.Tests/` — xUnit tests mirroring the server's
+  module folders; `tests/Fixtures/` holds small EF Core apps that tests load as
+  compiled DLLs.
+- `npm/` — thin `npx` launcher that installs the matching .NET tool version.
+- `skills/` — agent skills shipped with the tool.
+- `docs/development/` — per-module design notes; `docs/Renovate/` — dependency
+  update automation.
+- `.a/` — git-ignored build output (artifacts layout); delete it for a clean
+  build.
 ## Related repositories
 
 - **dotnet-agent-surface** — library that exposes an application's operations
@@ -22,23 +39,17 @@ module guides.
 
 ## Commit conventions
 
-Use Conventional Commits for every commit message and pull request title:
-
-```
-<type>(<scope>): <description>
-```
-
-- `type` — one of `feat`, `fix`, `chore`, `docs`, `refactor`, `test`, `build`,
-  `ci`, `perf`, `style`
-- `scope` — the module, package, or area the change touches
-- `description` — a short, imperative summary of the change
+Use [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/) for
+every commit message and pull request title: `<type>[optional scope]: <description>`.
+Types: `build`, `chore`, `ci`, `docs`, `feat`, `fix`, `perf`, `refactor`,
+`revert`, `style`, `test`. Mark a breaking change with `!` after the type or
+scope, or a `BREAKING CHANGE:` footer.
 
 Examples:
 
 - `feat(auth): add refresh token rotation`
 - `fix(api): handle null response from upstream service`
 - `chore(deps): bump dependency versions`
-
 <!-- comment-policy:begin - managed by the stallions comment-policy skill, edit it there -->
 
 ## Code comments
