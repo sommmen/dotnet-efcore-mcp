@@ -31,11 +31,12 @@ public static class QueryHostLocator
 
         // Local solution build (no explicit bundling step has run): fall back to the sibling
         // project's own bin output, mirroring the repo layout used by tests.
+        var targetFramework = Path.GetFileName(Path.TrimEndingDirectorySeparator(baseDirectory));
         foreach (var config in new[] { "Debug", "Release" })
         {
             var candidate = Path.GetFullPath(Path.Combine(
                 baseDirectory, "..", "..", "..", "..",
-                "DotnetEfCoreMcp.QueryHost", "bin", config, "net10.0", HostFileName));
+                "DotnetEfCoreMcp.QueryHost", "bin", config, targetFramework, HostFileName));
             if (File.Exists(candidate) && File.Exists(Path.ChangeExtension(candidate, ".deps.json")))
             {
                 return candidate;

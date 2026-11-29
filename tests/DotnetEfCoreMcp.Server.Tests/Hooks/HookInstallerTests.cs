@@ -9,6 +9,8 @@ namespace DotnetEfCoreMcp.Server.Tests.Hooks;
 /// </summary>
 public class HookInstallerTests : IDisposable
 {
+    private static readonly string PackageId = HookInstaller.ManagedPackageId;
+
     private readonly string _root =
         Path.Combine(Path.GetTempPath(), "efcore-hook-install-tests", Guid.NewGuid().ToString("n"));
 
@@ -28,7 +30,7 @@ public class HookInstallerTests : IDisposable
         var json = File.ReadAllText(result.FilePath);
         Assert.Contains(client is HookClient.Copilot ? "postToolUse" : "PostToolUse", json, StringComparison.Ordinal);
         Assert.Contains("hooks", json, StringComparison.Ordinal);
-        Assert.Contains("DotnetEfCoreMcp.Server@1.2.3", json, StringComparison.Ordinal);
+        Assert.Contains($"{PackageId}@1.2.3", json, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -42,7 +44,7 @@ public class HookInstallerTests : IDisposable
 
         new HookInstaller("1.2.3-preview").Install(HookClient.Claude, _root, force: true);
         var pinned = File.ReadAllText(HookInstaller.GetConfigPath(HookClient.Claude, _root));
-        Assert.Contains("DotnetEfCoreMcp.Server@1.2.3-preview", pinned, StringComparison.Ordinal);
+        Assert.Contains($"{PackageId}@1.2.3-preview", pinned, StringComparison.Ordinal);
         Assert.DoesNotContain("--prerelease", pinned, StringComparison.Ordinal);
     }
 
@@ -75,7 +77,7 @@ public class HookInstallerTests : IDisposable
 
         Assert.Equal("dotnet", handler["exec"]!.GetValue<string>());
         Assert.Equal(
-            ["dnx", "DotnetEfCoreMcp.Server@1.2.3", "--yes", "--", "hooks", "remind", "--client", "copilot", "--scope", "workspace"],
+            ["dnx", $"{PackageId}@1.2.3", "--yes", "--", "hooks", "remind", "--client", "copilot", "--scope", "workspace"],
             handler["args"]!.AsArray().Select(a => a!.GetValue<string>()));
     }
 
@@ -89,7 +91,7 @@ public class HookInstallerTests : IDisposable
 
         var json = File.ReadAllText(HookInstaller.GetConfigPath(client, _root));
 
-        Assert.Contains("\"dotnet dnx DotnetEfCoreMcp.Server@1.2.3 --yes -- hooks remind", json, StringComparison.Ordinal);
+        Assert.Contains($"\"dotnet dnx {PackageId}@1.2.3 --yes -- hooks remind", json, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -102,10 +104,10 @@ public class HookInstallerTests : IDisposable
         var copilot = ReadJson(HookInstaller.GetConfigPath(HookClient.Copilot, _root))
             ["hooks"]!["postToolUse"]!.AsArray()[0]!.AsObject();
         Assert.Equal("dnx", copilot["exec"]!.GetValue<string>());
-        Assert.Equal("DotnetEfCoreMcp.Server@1.2.3", copilot["args"]!.AsArray()[0]!.GetValue<string>());
+        Assert.Equal($"{PackageId}@1.2.3", copilot["args"]!.AsArray()[0]!.GetValue<string>());
 
         Assert.Contains(
-            "\"dnx DotnetEfCoreMcp.Server@1.2.3 --yes -- hooks remind",
+            $"\"dnx {PackageId}@1.2.3 --yes -- hooks remind",
             File.ReadAllText(HookInstaller.GetConfigPath(HookClient.Claude, _root)),
             StringComparison.Ordinal);
     }
@@ -411,7 +413,7 @@ public class HookInstallerTests : IDisposable
                 ]
               }
             }
-            """);
+            """.Replace("DotnetEfCoreMcp.Server@", PackageId + "@"));
 
         new HookInstaller("1.2.3").Install(HookClient.Copilot, _root);
 
@@ -455,7 +457,7 @@ public class HookInstallerTests : IDisposable
         Assert.False(File.Exists(path));
     }
 
-    private const string PascalCaseCopilotFile = """
+    private static readonly string PascalCaseCopilotFile = """
         {
           "version": 1,
           "hooks": {
@@ -464,7 +466,7 @@ public class HookInstallerTests : IDisposable
             "SessionEnd": [ { "type": "command", "exec": "dnx", "args": ["DotnetEfCoreMcp.Server@1.0.0", "--yes", "--", "hooks", "cleanup", "--client", "copilot", "--scope", "workspace"], "timeoutSec": 20 } ]
           }
         }
-        """;
+        """.Replace("DotnetEfCoreMcp.Server@", PackageId + "@");
 
     private static JsonObject ReadJson(string path) =>
         JsonNode.Parse(File.ReadAllText(path))!.AsObject();

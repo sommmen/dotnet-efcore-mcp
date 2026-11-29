@@ -83,7 +83,20 @@ public sealed class SchemaComparer(MigrationsOptions options, ILogger<SchemaComp
         var config = CreateConfig(provider, request.IncludeExtras);
         var comparer = new CompareEfSql(config);
         // Reads the connection string from the unopened DbConnection; SqlClient drops the password once opened.
-        comparer.CompareEfWithDb(context);
+        try
+        {
+            comparer.CompareEfWithDb(context);
+        }
+        catch (MissingMemberException ex)
+        {
+            // EfCore.SchemaCompare reflects over EF Core internals and is compiled against one EF Core major.
+            var efCoreMajor = typeof(DbContext).Assembly.GetName().Version?.Major;
+            throw new MigrationInspectionException(
+                $"compare_schema is not available in this EF Core {efCoreMajor} build: the EfCore.SchemaCompare library it relies on " +
+                $"has no release compatible with EF Core {efCoreMajor} yet ({ex.Message}). Next step: use list_migrations and " +
+                "describe_migration, or run the EF Core 10 build of this server for schema comparison.");
+        }
+
         cancellationToken.ThrowIfCancellationRequested();
         var logs = comparer.Logs;
 

@@ -11,6 +11,8 @@ namespace DotnetEfCoreMcp.Server.Tests.Updates;
 /// </remarks>
 public class VersionCommandTests : IDisposable
 {
+    private static readonly string PackageIdOnDisk = PackageVersionProvider.GetPackageId().ToLowerInvariant();
+
     private readonly string _root =
         Path.Combine(Path.GetTempPath(), "efcore-version-cmd", Guid.NewGuid().ToString("n"));
 
@@ -30,7 +32,7 @@ public class VersionCommandTests : IDisposable
             new UpdateCheckGate(enabledByConfiguration: true, Read),
             new InstallMethodDetector(
                 Path.Combine(
-                    "Users", "dev", ".dotnet", "tools", ".store", "dotnetefcoremcp.server", "0.1.32-preview"),
+                    "Users", "dev", ".dotnet", "tools", ".store", PackageIdOnDisk, "0.1.32-preview"),
                 Path.Combine(_root, "cwd"),
                 Read),
             installedVersion);

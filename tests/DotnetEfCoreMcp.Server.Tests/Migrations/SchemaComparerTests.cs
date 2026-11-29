@@ -147,6 +147,7 @@ public sealed class SchemaComparerTests : IDisposable
     [Fact]
     public async Task CompareAsync_ColumnMissingFromDatabaseOnEntityAfterAKeylessEntity_IsReported()
     {
+        SchemaCompareSupport.SkipUnlessAvailable();
         var result = await CompareModelShapesAsync("ALTER TABLE \"Posts\" DROP COLUMN \"Subtitle\"");
 
         Assert.True(result.HasDifferences);
@@ -160,6 +161,7 @@ public sealed class SchemaComparerTests : IDisposable
     [Fact]
     public async Task CompareAsync_MissingColumnOnSharedTypeJoinEntity_IsReportedUnderItsEfEntityName()
     {
+        SchemaCompareSupport.SkipUnlessAvailable();
         var result = await CompareModelShapesAsync("DROP TABLE \"PostTag\"; CREATE TABLE \"PostTag\" (\"PostsId\" INTEGER NOT NULL, CONSTRAINT \"PK_PostTag\" PRIMARY KEY (\"PostsId\"))");
 
         var missing = Assert.Single(result.NotInDatabase, e => e.Kind == "Column");
@@ -171,6 +173,7 @@ public sealed class SchemaComparerTests : IDisposable
     [Fact]
     public async Task CompareAsync_MatchingDatabase_ReportsNoDifferences()
     {
+        SchemaCompareSupport.SkipUnlessAvailable();
         var result = await CompareModelShapesAsync(sql: null);
 
         Assert.False(result.HasDifferences, string.Join("; ", result.NotInDatabase.Concat(result.Different).Select(e => $"{e.Kind} {e.Table}.{e.Column} {e.Attribute} {e.Expected} {e.Found}")));

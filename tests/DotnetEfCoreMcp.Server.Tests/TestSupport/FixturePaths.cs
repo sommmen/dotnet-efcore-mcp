@@ -4,6 +4,10 @@ namespace DotnetEfCoreMcp.Server.Tests.TestSupport;
 /// not compile-time project references so tests exercise the real compiled-DLL loading path.</summary>
 public static class FixturePaths
 {
+    /// <summary>The target framework folder the test project itself runs from (<c>net10.0</c>, or <c>net11.0</c> in the
+    /// EF Core 11 flavour); the server, query host and fixtures are always built for the same one.</summary>
+    public static string TargetFramework { get; } = Path.GetFileName(Path.TrimEndingDirectorySeparator(AppContext.BaseDirectory));
+
     public static string SampleAppDllPath => GetFixtureDllPath("SampleApp", "SampleApp.dll");
 
     public static string QueryHostDllPath => GetQueryHostDllPath();
@@ -21,7 +25,7 @@ public static class FixturePaths
         {
             var candidate = Path.GetFullPath(Path.Combine(
                 AppContext.BaseDirectory, "..", "..", "..", "..", "..",
-                "src", projectName, "bin", config, "net10.0", assemblyFileName));
+                "src", projectName, "bin", config, TargetFramework, assemblyFileName));
             if (File.Exists(candidate))
             {
                 return candidate;
@@ -29,7 +33,7 @@ public static class FixturePaths
         }
 
         throw new FileNotFoundException(
-            $"{assemblyFileName} not found under src/{projectName}/bin/{{Debug,Release}}/net10.0. " +
+            $"{assemblyFileName} not found under src/{projectName}/bin/{{Debug,Release}}/{TargetFramework}. " +
             "Build the solution before running tests that start that process.");
     }
 
@@ -46,7 +50,18 @@ public static class FixturePaths
     /// before the MCP server did. Every other fixture inherits the server's version through
     /// Central Package Management, so only this one exercises the version-unification path in
     /// <c>TargetAssemblyLoadContext.Load</c>.</summary>
-    public static string NewerEfCoreAppDllPath => GetFixtureDllPath("NewerEfCoreApp", "NewerEfCoreApp.dll");
+    public static string NewerEfCoreAppDllPath
+    {
+        get
+        {
+            // The fixture pins an EF Core 10 patch, so only the EF Core 10 build of the suite builds it; an EF Core 11
+            // build has no newer patch to pin yet. See tests/Fixtures/NewerEfCoreApp/README.md.
+            Assert.SkipUnless(NewerEfCoreAppApplies, "NewerEfCoreApp pins an EF Core 10 patch and only applies to the EF Core 10 build.");
+            return GetFixtureDllPath("NewerEfCoreApp", "NewerEfCoreApp.dll");
+        }
+    }
+
+    public static bool NewerEfCoreAppApplies { get; } = typeof(Microsoft.EntityFrameworkCore.DbContext).Assembly.GetName().Version!.Major == 10;
 
     /// <summary>The DbContext-only half of the split-assembly fixture pair: contains
     /// <c>SplitContextApp.SplitDbContext</c> but no migrations.</summary>
@@ -71,7 +86,7 @@ public static class FixturePaths
         {
             var candidate = Path.GetFullPath(Path.Combine(
                 AppContext.BaseDirectory, "..", "..", "..", "..",
-                "Fixtures", fixtureName, "bin", config, "net10.0", assemblyFileName));
+                "Fixtures", fixtureName, "bin", config, TargetFramework, assemblyFileName));
             if (File.Exists(candidate))
             {
                 return candidate;
@@ -79,7 +94,7 @@ public static class FixturePaths
         }
 
         throw new FileNotFoundException(
-            $"{fixtureName} fixture DLL not found under tests/Fixtures/{fixtureName}/bin/{{Debug,Release}}/net10.0/{assemblyFileName}. " +
+            $"{fixtureName} fixture DLL not found under tests/Fixtures/{fixtureName}/bin/{{Debug,Release}}/{TargetFramework}/{assemblyFileName}. " +
             "It should be built automatically by the test project's BuildFixtureAssemblies pre-build target.");
     }
 }

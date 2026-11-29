@@ -56,7 +56,9 @@ public sealed class SharedFrameworkAssemblyClosureTests
 
         var shared = SharedFrameworkAssemblyNames.Value;
         var visited = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        var queue = new Queue<string>(shared.Except(KnownNamesWithoutAPhysicalAssembly, StringComparer.OrdinalIgnoreCase));
+        var queue = new Queue<string>(shared
+            .Except(KnownNamesWithoutAPhysicalAssembly, StringComparer.OrdinalIgnoreCase)
+            .Where(name => !SharedFrameworkAssemblyNames.Optional.Contains(name) || searchPaths.Any(path => IsAssemblyFile(path, name))));
         var leaks = new List<string>();
 
         while (queue.Count > 0)
@@ -94,7 +96,8 @@ public sealed class SharedFrameworkAssemblyClosureTests
                 {
                     leaks.Add($"{name} -> {dependency}");
                 }
-                else if (!visited.Contains(dependency) && !KnownNamesWithoutAPhysicalAssembly.Contains(dependency))
+                else if (!visited.Contains(dependency) && !KnownNamesWithoutAPhysicalAssembly.Contains(dependency)
+                    && (!SharedFrameworkAssemblyNames.Optional.Contains(dependency) || searchPaths.Any(path => IsAssemblyFile(path, dependency))))
                 {
                     queue.Enqueue(dependency);
                 }
@@ -107,6 +110,9 @@ public sealed class SharedFrameworkAssemblyClosureTests
             "than throwing MissingFieldException/MissingMethodException/TypeLoadException):" +
             Environment.NewLine + string.Join(Environment.NewLine, leaks.Distinct().OrderBy(l => l, StringComparer.Ordinal)));
     }
+
+    private static bool IsAssemblyFile(string path, string name) =>
+        string.Equals(Path.GetFileNameWithoutExtension(path), name, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>Returns the distinct simple names of assemblies referenced by <paramref name="assembly"/>'s
     /// exported types' base types, interfaces, public instance/static fields and properties, and

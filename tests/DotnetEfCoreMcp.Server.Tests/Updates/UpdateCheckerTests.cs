@@ -11,8 +11,10 @@ namespace DotnetEfCoreMcp.Server.Tests.Updates;
 /// </remarks>
 public class UpdateCheckerTests : IDisposable
 {
+    private static readonly string PackageIdOnDisk = PackageVersionProvider.GetPackageId().ToLowerInvariant();
+
     private static readonly string GlobalToolPath = Path.Combine(
-        "Users", "dev", ".dotnet", "tools", ".store", "dotnetefcoremcp.server", "0.1.32-preview");
+        "Users", "dev", ".dotnet", "tools", ".store", PackageIdOnDisk, "0.1.32-preview");
 
     private readonly string _root =
         Path.Combine(Path.GetTempPath(), "efcore-update-checker", Guid.NewGuid().ToString("n"));
@@ -58,7 +60,7 @@ public class UpdateCheckerTests : IDisposable
         Assert.True(result.Checked);
         Assert.True(result.UpdateAvailable);
         Assert.Equal("0.1.39-preview", result.LatestVersion);
-        Assert.Equal("dotnet tool update --global DotnetEfCoreMcp.Server --prerelease", result.UpgradeCommand);
+        Assert.Equal($"dotnet tool update --global {PackageVersionProvider.GetPackageId()} --prerelease", result.UpgradeCommand);
         Assert.Contains("0.1.32-preview -> 0.1.39-preview", result.Notice);
     }
 
@@ -129,7 +131,7 @@ public class UpdateCheckerTests : IDisposable
         var result = await Create(
                 lookup,
                 baseDirectory: Path.Combine(
-                    "Users", "dev", ".nuget", "packages", "dotnetefcoremcp.server", "0.1.32-preview"))
+                    "Users", "dev", ".nuget", "packages", PackageIdOnDisk, "0.1.32-preview"))
             .CheckAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal(0, lookup.CallCount);

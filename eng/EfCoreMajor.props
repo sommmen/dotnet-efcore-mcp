@@ -1,0 +1,19 @@
+<Project>
+
+  <!-- Which EF Core major the server, its QueryHost and the test fixtures are built against. EF Core
+       only promises binary compatibility within one major version, so one source tree is built once
+       per supported major: `-p:EfCoreMajor=11` produces the EF Core 11 / net11.0 flavour. That needs
+       the .NET 11 SDK, selected by building from eng/sdk11 (see docs/development/efcore-major-versions.md). -->
+  <PropertyGroup>
+    <EfCoreMajor Condition="'$(EfCoreMajor)' == ''">10</EfCoreMajor>
+    <EfTargetFramework>net$(EfCoreMajor).0</EfTargetFramework>
+  </PropertyGroup>
+
+  <!-- Each flavour ships as its own NuGet tool: the EF Core 10 build keeps the original id and
+       command, every other major gets a suffixed pair so both can be installed side by side. -->
+  <PropertyGroup Condition="'$(EfCoreMajor)' != '10'">
+    <EfFlavourPackageId>DotnetEfCoreMcp.Server.EfCore$(EfCoreMajor)</EfFlavourPackageId>
+    <EfFlavourToolCommandName>dotnet-efcore-mcp-ef$(EfCoreMajor)</EfFlavourToolCommandName>
+  </PropertyGroup>
+
+</Project>

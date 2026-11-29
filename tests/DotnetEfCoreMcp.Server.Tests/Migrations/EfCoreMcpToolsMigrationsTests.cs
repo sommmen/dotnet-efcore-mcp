@@ -156,6 +156,7 @@ public sealed class EfCoreMcpToolsMigrationsTests : IDisposable
     [Fact]
     public async Task CompareSchema_WithOnlyInitialCreateApplied_ReportsMissingEmailAttributedToPendingMigration()
     {
+        SchemaCompareSupport.SkipUnlessAvailable();
         await MigrateDatabaseAsync("20260906122510_InitialCreate");
         var tools = CreateTools();
 
@@ -183,6 +184,7 @@ public sealed class EfCoreMcpToolsMigrationsTests : IDisposable
     [Fact]
     public async Task CompareSchema_FullyMigrated_ReportsNoDifferences()
     {
+        SchemaCompareSupport.SkipUnlessAvailable();
         await MigrateDatabaseAsync();
         var tools = CreateTools();
 
@@ -199,6 +201,7 @@ public sealed class EfCoreMcpToolsMigrationsTests : IDisposable
     [Fact]
     public async Task CompareSchema_TablesFilter_ExcludesUnlistedTablesCaseInsensitively()
     {
+        SchemaCompareSupport.SkipUnlessAvailable();
         await MigrateDatabaseAsync("20260906122510_InitialCreate");
         var tools = CreateTools();
 
@@ -215,6 +218,7 @@ public sealed class EfCoreMcpToolsMigrationsTests : IDisposable
     [Fact]
     public async Task CompareSchema_OnProductionReadOnlyConnection_Succeeds()
     {
+        SchemaCompareSupport.SkipUnlessAvailable();
         await MigrateDatabaseAsync("20260906122510_InitialCreate");
         var tools = CreateTools(accessMode: ConnectionAccessMode.ReadOnly, environment: EnvironmentType.Production);
 
@@ -228,6 +232,7 @@ public sealed class EfCoreMcpToolsMigrationsTests : IDisposable
     [Fact]
     public async Task CompareSchema_IncludeExtras_ReportsColumnAddedOutsideTheModel()
     {
+        SchemaCompareSupport.SkipUnlessAvailable();
         await MigrateDatabaseAsync(extraSql: "ALTER TABLE \"Customers\" ADD COLUMN \"LegacyCode\" TEXT NULL");
         var tools = CreateTools();
 
@@ -250,6 +255,7 @@ public sealed class EfCoreMcpToolsMigrationsTests : IDisposable
     [Fact]
     public async Task CompareSchema_DriftBeyondCap_IsTruncated()
     {
+        SchemaCompareSupport.SkipUnlessAvailable();
         await MigrateDatabaseAsync(extraSql: "ALTER TABLE \"Customers\" ADD COLUMN \"A\" TEXT NULL; ALTER TABLE \"Customers\" ADD COLUMN \"B\" TEXT NULL");
         var tools = CreateTools(new MigrationsOptions { MaxDriftEntries = 1 });
 

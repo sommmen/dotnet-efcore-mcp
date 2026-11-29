@@ -39,7 +39,9 @@ jobs:
       - name: Setup .NET SDK
         uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: "10.0.x"
+          dotnet-version: |
+            10.0.x
+            11.0.x
 
       - name: Restore dependencies
         run: dotnet restore dotnet-efcore-mcp.slnx
@@ -52,6 +54,20 @@ jobs:
 
       - name: Pack
         run: dotnet pack dotnet-efcore-mcp.slnx --no-build --no-restore --configuration Release --output ./artifacts
+
+      # The EF Core 11 flavour ships as its own tool, DotnetEfCoreMcp.Server.EfCore11, built from the same
+      # source with -p:EfCoreMajor=11. The root global.json pins SDK 10, which cannot build net11.0, so these
+      # steps run from eng/sdk11. See docs/development/efcore-major-versions.md.
+      - name: Build EF Core 11 flavour
+        working-directory: eng/sdk11
+        run: dotnet build "${{ github.workspace }}/dotnet-efcore-mcp.slnx" --configuration Release -p:EfCoreMajor=11
+
+      - name: Run tests (EF Core 11 flavour)
+        run: ./tests/DotnetEfCoreMcp.Server.Tests/bin/Release/net11.0/DotnetEfCoreMcp.Server.Tests.exe
+
+      - name: Pack EF Core 11 flavour
+        working-directory: eng/sdk11
+        run: dotnet pack "${{ github.workspace }}/src/DotnetEfCoreMcp.Server/DotnetEfCoreMcp.Server.csproj" --no-build --configuration Release -p:EfCoreMajor=11 --output "${{ github.workspace }}/artifacts"
 
       - name: Publish to GitHub Packages
         run: |
@@ -72,7 +88,7 @@ jobs:
         shell: pwsh
         run: |
           $nupkg = Get-ChildItem ./artifacts -Recurse -Filter 'DotnetEfCoreMcp.Server.*.nupkg' |
-            Where-Object { $_.Name -notlike '*.symbols.nupkg' } |
+            Where-Object { $_.Name -notlike '*.symbols.nupkg' -and $_.Name -notlike '*.EfCore*' } |
             Select-Object -First 1
           if (-not $nupkg) {
             throw "Could not find the DotnetEfCoreMcp.Server nupkg to determine the package version."

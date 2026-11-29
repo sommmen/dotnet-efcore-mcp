@@ -219,6 +219,10 @@ Returns:
   - column types that differ only in case, such as `NVARCHAR(MAX)` vs. `nvarchar(max)`;
   - the database default that EF Core's own `AddColumn` adds to backfill a non-nullable column, together with the `ValueGenerated` Never/OnAdd mismatch that default causes.
 
+Not available on the EF Core 11 build of the server: EfCore.SchemaCompare has no EF Core 11 release yet, so the tool
+returns an error naming `list_migrations` / `describe_migration` and the EF Core 10 build (see
+[EF Core major versions](./efcore-major-versions.md)).
+
 Limitations (inherited from EfCore.SchemaCompare and EF Core's scaffolder):
 
 - **Whole-catalog cost.** It always scaffolds the entire database before filtering; `tables` only

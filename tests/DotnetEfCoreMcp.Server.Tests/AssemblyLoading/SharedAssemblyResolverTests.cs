@@ -117,6 +117,29 @@ public sealed class SharedAssemblyResolverTests
     }
 
     [Fact]
+    public void TryResolveFromDefaultContext_DifferentMajorVersion_NamesTheServerBuildThatMatchesTheTarget()
+    {
+        var newer = new AssemblyName("Microsoft.EntityFrameworkCore") { Version = new Version(ServerEfCoreVersion.Major + 1, 0, 0, 0) };
+        var older = new AssemblyName("Microsoft.EntityFrameworkCore") { Version = new Version(ServerEfCoreVersion.Major - 1, 0, 0, 0) };
+
+        var forNewer = Assert.Throws<AssemblyLoadFailedException>(
+            () => SharedAssemblyResolver.TryResolveFromDefaultContext(newer, out _, out _));
+        var forOlder = Assert.Throws<AssemblyLoadFailedException>(
+            () => SharedAssemblyResolver.TryResolveFromDefaultContext(older, out _, out _));
+
+        Assert.Contains($"DotnetEfCoreMcp.Server.EfCore{newer.Version!.Major}", forNewer.Message, StringComparison.Ordinal);
+        Assert.Contains($"dotnet-efcore-mcp-ef{newer.Version.Major}", forNewer.Message, StringComparison.Ordinal);
+        if (older.Version!.Major == 10)
+        {
+            Assert.Contains("package DotnetEfCoreMcp.Server,", forOlder.Message, StringComparison.Ordinal);
+        }
+        else
+        {
+            Assert.Contains($"DotnetEfCoreMcp.Server.EfCore{older.Version.Major}", forOlder.Message, StringComparison.Ordinal);
+        }
+    }
+
+    [Fact]
     public void TryResolveFromDefaultContext_OlderMajorVersion_AlsoThrows()
     {
         var requested = new AssemblyName("Microsoft.EntityFrameworkCore")

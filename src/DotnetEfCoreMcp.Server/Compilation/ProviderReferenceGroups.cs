@@ -1,3 +1,4 @@
+using DotnetEfCoreMcp.Server.AssemblyLoading;
 using DotnetEfCoreMcp.Server.Connections;
 
 namespace DotnetEfCoreMcp.Server.Compilation;
@@ -42,6 +43,7 @@ internal static class ProviderReferenceGroups
                 "Microsoft.Data.SqlClient",
                 "Microsoft.Identity.Client",
                 "Microsoft.IdentityModel.Abstractions",
+                "Microsoft.Data.SqlClient.Extensions.Abstractions",
             ],
             [DatabaseProvider.PostgreSql] =
             [
@@ -90,7 +92,9 @@ internal static class ProviderReferenceGroups
         var found = new HashSet<string>(resolved, StringComparer.OrdinalIgnoreCase);
         foreach (var names in Groups.Values)
         {
-            var groupNames = names.Where(included.Contains).ToArray();
+            var groupNames = names
+                .Where(name => included.Contains(name) && (found.Contains(name) || !SharedFrameworkAssemblyNames.Optional.Contains(name)))
+                .ToArray();
             if (groupNames.Length == 0 || groupNames.All(found.Contains)) continue;
 
             foreach (var name in groupNames) yield return name;

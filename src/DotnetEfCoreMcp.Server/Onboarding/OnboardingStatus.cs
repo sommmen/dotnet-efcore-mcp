@@ -57,7 +57,7 @@ public sealed record OnboardingStatus(
     bool SkillsAvailable)
 {
     /// <summary>The command to suggest when something is missing.</summary>
-    public const string InstallCommandHint = "dnx DotnetEfCoreMcp.Server --yes --prerelease -- onboard install";
+    public static string InstallCommandHint => $"dnx {Updates.PackageVersionProvider.GetPackageId()} --yes --prerelease -- onboard install";
 
     /// <summary>Whether at least one client has hooks installed.</summary>
     public bool HooksInstalled => Hooks.Any(hook => hook.Installed);

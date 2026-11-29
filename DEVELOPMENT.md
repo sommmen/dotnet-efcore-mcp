@@ -13,7 +13,8 @@ breakdown, implementation status, and where to track outstanding work.
 - [`tests/Fixtures/SampleApp`](./tests/Fixtures/SampleApp) - a small EF Core app built as
   part of the test run so tests can load its real compiled DLL.
 - Build/test: `dotnet build dotnet-efcore-mcp.slnx` / `dotnet test dotnet-efcore-mcp.slnx`
-  (auto-discovered from the repo root; see [README.md](./README.md#build--test)).
+  (auto-discovered from the repo root; see [README.md](./README.md#build--test)). The EF Core 11 flavour is
+  `-p:EfCoreMajor=11` run from `eng/sdk11` (see [EF Core major versions](./docs/development/efcore-major-versions.md)).
 - `McpToolsListSnapshotTests` starts the built server and compares its `tools/list`, server name
   and instructions with `tests/DotnetEfCoreMcp.Server.Tests/Tools/Snapshots/tools-list.json`. After
   an intentional change to the advertised surface, regenerate it with
@@ -32,6 +33,7 @@ Each module has its own implementation checklist, design decisions, and notes:
 | [Agent skills](./docs/development/agent-skills.md) | Skills shipped under [`skills/`](./skills), their install script, and how to develop/evaluate them. |
 | [Update notification](./docs/development/update-notification.md) | #98: notify-only update check and the `version` CLI verb, telling global-tool users when a newer version is published without ever self-updating. |
 | [Assembly loading](./docs/development/assembly-loading.md) | Loading a target project's compiled output into an isolated, collectible `AssemblyLoadContext`. |
+| [EF Core major versions](./docs/development/efcore-major-versions.md) | #183: one server build per EF Core major (`-p:EfCoreMajor=11`), side-by-side `DotnetEfCoreMcp.Server.EfCore11` package, what differs between flavours and the `compare_schema` limitation on EF Core 11. |
 | [Multi-target assembly registry](./docs/development/assembly-registry.md) | P2 #15: named registry for holding several loaded target assemblies at once. |
 | [`DbContext` discovery](./docs/development/dbcontext-discovery.md) | Finding and constructing `DbContext` types in a loaded assembly. |
 | [Connection management](./docs/development/connections.md) | Server-side connection registry, secret storage, provider allowlisting (security-sensitive). |

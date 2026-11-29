@@ -13,6 +13,8 @@ namespace DotnetEfCoreMcp.Server.Tests.Updates;
 /// </remarks>
 public class InstallMethodDetectorTests : IDisposable
 {
+    private static readonly string PackageIdOnDisk = PackageVersionProvider.GetPackageId().ToLowerInvariant();
+
     private readonly string _root =
         Path.Combine(Path.GetTempPath(), "efcore-install-detect", Guid.NewGuid().ToString("n"));
 
@@ -33,7 +35,7 @@ public class InstallMethodDetectorTests : IDisposable
     public void Detects_global_tool_from_store_layout()
     {
         var path = Path.Combine("C:", "Users", "dev", ".dotnet", "tools", ".store",
-            "dotnetefcoremcp.server", "0.1.40-preview", "tools", "net10.0", "any");
+            PackageIdOnDisk, "0.1.40-preview", "tools", "net10.0", "any");
 
         Assert.Equal(InstallMethod.GlobalTool, Create(path).Detect());
     }
@@ -44,7 +46,7 @@ public class InstallMethodDetectorTests : IDisposable
         // dnx runs the tool straight out of the NuGet package cache rather than unpacking it into
         // a .store directory, which is what distinguishes it from an installed tool.
         var path = Path.Combine("C:", "Users", "dev", ".nuget", "packages",
-            "dotnetefcoremcp.server", "0.1.40-preview", "tools", "net10.0", "any");
+            PackageIdOnDisk, "0.1.40-preview", "tools", "net10.0", "any");
 
         Assert.Equal(InstallMethod.Dnx, Create(path).Detect());
     }
@@ -61,7 +63,7 @@ public class InstallMethodDetectorTests : IDisposable
         // globally, so without the variable winning, an npm launch would be misread as a plain
         // global install and the user would be told to run a command the wrapper already runs.
         var path = Path.Combine("C:", "Users", "dev", ".dotnet", "tools", ".store",
-            "dotnetefcoremcp.server", "0.1.40-preview", "tools");
+            PackageIdOnDisk, "0.1.40-preview", "tools");
 
         Assert.Equal(InstallMethod.Npm, Create(path, environment: environment).Detect());
     }
@@ -75,7 +77,7 @@ public class InstallMethodDetectorTests : IDisposable
         };
 
         var path = Path.Combine("C:", "Users", "dev", ".dotnet", "tools", ".store",
-            "dotnetefcoremcp.server", "0.1.40-preview");
+            PackageIdOnDisk, "0.1.40-preview");
 
         Assert.Equal(InstallMethod.Unknown, Create(path, environment: environment).Detect());
     }
@@ -90,10 +92,10 @@ public class InstallMethodDetectorTests : IDisposable
         Directory.CreateDirectory(config);
         File.WriteAllText(
             Path.Combine(config, InstallMethodDetector.ManifestFileName),
-            """{"tools":{"dotnetefcoremcp.server":{"version":"0.1.40-preview"}}}""");
+            "{\"tools\":{\"" + PackageIdOnDisk + "\":{\"version\":\"0.1.40-preview\"}}}");
 
         var path = Path.Combine("C:", "Users", "dev", ".dotnet", "tools", ".store",
-            "dotnetefcoremcp.server", "0.1.40-preview");
+            PackageIdOnDisk, "0.1.40-preview");
 
         // Found by walking up from a nested directory, matching how the .NET CLI locates manifests.
         Assert.Equal(InstallMethod.LocalTool, Create(path, workspace).Detect());
@@ -112,7 +114,7 @@ public class InstallMethodDetectorTests : IDisposable
             """{"tools":{"dotnet-ef":{"version":"10.0.0"}}}""");
 
         var path = Path.Combine("C:", "Users", "dev", ".dotnet", "tools", ".store",
-            "dotnetefcoremcp.server", "0.1.40-preview");
+            PackageIdOnDisk, "0.1.40-preview");
 
         // An unrelated manifest in a parent directory must not make a global install look local,
         // or the user gets told to update a manifest that never listed this tool.
@@ -132,7 +134,7 @@ public class InstallMethodDetectorTests : IDisposable
     {
         // Guards the narrowness of the package-cache rule: the id must sit directly under a
         // `packages` directory, not merely appear somewhere in the path.
-        var path = Path.Combine("C:", "Repos", "dotnetefcoremcp.server", "bin", "Debug");
+        var path = Path.Combine("C:", "Repos", PackageIdOnDisk, "bin", "Debug");
 
         Assert.Equal(InstallMethod.Unknown, Create(path).Detect());
     }
@@ -144,18 +146,20 @@ public class InstallMethodDetectorTests : IDisposable
     }
 
     [Theory]
-    [InlineData(InstallMethod.GlobalTool, "dotnet tool update --global DotnetEfCoreMcp.Server --prerelease")]
-    [InlineData(InstallMethod.LocalTool, "dotnet tool update --local DotnetEfCoreMcp.Server --prerelease")]
-    public void Names_the_upgrade_command_for_notifiable_methods(InstallMethod method, string expected)
+    [InlineData(InstallMethod.GlobalTool, "global")]
+    [InlineData(InstallMethod.LocalTool, "local")]
+    public void Names_the_upgrade_command_for_notifiable_methods(InstallMethod method, string scope)
     {
-        Assert.Equal(expected, InstallMethodDetector.GetUpgradeCommand(method, includePrerelease: true));
+        Assert.Equal(
+            $"dotnet tool update --{scope} {PackageVersionProvider.GetPackageId()} --prerelease",
+            InstallMethodDetector.GetUpgradeCommand(method, includePrerelease: true));
     }
 
     [Fact]
     public void Omits_the_prerelease_flag_for_a_stable_target()
     {
         Assert.Equal(
-            "dotnet tool update --global DotnetEfCoreMcp.Server",
+            $"dotnet tool update --global {PackageVersionProvider.GetPackageId()}",
             InstallMethodDetector.GetUpgradeCommand(InstallMethod.GlobalTool, includePrerelease: false));
     }
 

@@ -27,7 +27,7 @@ namespace DotnetEfCoreMcp.Server.AssemblyLoading;
 ///
 /// <para>A <em>major</em>-version gap is where that reasoning stops: EF Core guarantees binary
 /// compatibility only within a major version, so neither copy can safely stand in for the other.
-/// That case throws <see cref="AssemblyLoadFailedException"/> naming both versions and the remedy.
+/// That case throws <see cref="AssemblyLoadFailedException"/> naming both versions and the server build that matches the target.
 /// Declining <em>silently</em> would be worse than throwing - the caller would fall back to the
 /// target's own copy, splitting <c>DbContext</c>'s type identity and reproducing the very "no
 /// DbContext found" symptom this type exists to fix.</para></summary>
@@ -42,6 +42,13 @@ internal static class SharedAssemblyResolver
     // reference-typed value can legitimately be null.
     private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, Assembly?> Cache =
         new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Names the server build a target on <paramref name="targetMajor"/> needs: the EF Core 10 build keeps the
+    /// original package id, every other major ships as a side-by-side <c>DotnetEfCoreMcp.Server.EfCore&lt;major&gt;</c> tool
+    /// (see docs/development/efcore-major-versions.md).</summary>
+    private static string MatchingBuildAdvice(int targetMajor) => targetMajor == 10
+        ? "Use the EF Core 10 build of this server (package DotnetEfCoreMcp.Server, command dotnet-efcore-mcp), or align the target with this server's EF Core version."
+        : $"Use the EF Core {targetMajor} build of this server (package DotnetEfCoreMcp.Server.EfCore{targetMajor}, command dotnet-efcore-mcp-ef{targetMajor}), or align the target with this server's EF Core version.";
 
     /// <summary>Attempts to resolve <paramref name="requestedName"/> from the default load context
     /// by simple name.</summary>
@@ -96,8 +103,7 @@ internal static class SharedAssemblyResolver
                     $"{resolvedVersion} - a different major version. These assemblies must share a single copy for " +
                     "DbContext and entity types to be comparable across the load-context boundary, and EF Core only " +
                     "guarantees binary compatibility within one major version, so neither copy can safely stand in " +
-                    "for the other. Use a server build that targets the same major version as the target project, or " +
-                    "align the target with this server's.");
+                    $"for the other. {MatchingBuildAdvice(requestedVersion.Major)}");
             }
 
             if (resolvedVersion < requestedVersion)

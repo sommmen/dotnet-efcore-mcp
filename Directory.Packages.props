@@ -1,5 +1,9 @@
 <Project>
 
+  <!-- Evaluated before every project body, so it is also where the build flavour (EfCoreMajor -> target framework) is
+       chosen. See docs/development/efcore-major-versions.md. -->
+  <Import Project="eng/EfCoreMajor.props" />
+
   <PropertyGroup>
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
     <!-- Lets the transitive pins below override versions pulled in indirectly. -->
@@ -61,5 +65,7 @@
     <PackageVersion Include="xunit.v3.mtp-v2" Version="4.0.3" />
     <PackageVersion Include="Microsoft.Testing.Extensions.GitHubActionsReport" Version="2.5.3" />
   </ItemGroup>
+
+  <Import Project="Directory.Packages.EfCore11.props" Condition="'$(EfCoreMajor)' == '11'" />
 
 </Project>
