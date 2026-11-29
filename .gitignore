@@ -10,7 +10,9 @@
 *.user
 *.userosscache
 *.sln.docstates
-*.env
+.env
+.env.*
+!.env.example
 
 # User-specific files (MonoDevelop/Xamarin Studio)
 *.userprefs
@@ -431,6 +433,9 @@ FodyWeavers.xsd
 
 ### VisualStudioCode ###
 !*.code-workspace
+
+### JetBrains ###
+.idea/
 
 ### Agent tooling ###
 # Commit Serena's project config; ignore its machine-local index and memories.
