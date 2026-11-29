@@ -26,12 +26,11 @@
     <PackageTags>mcp;model-context-protocol;entity-framework-core;ef-core;dotnet;ai</PackageTags>
   </PropertyGroup>
 
-  <!-- Non-default EF Core flavours (see eng/EfCoreMajor.props) ship as their own side-by-side tool. They are
-       not MCP-registry packages yet: .mcp/server.json describes the default package only. -->
+  <!-- Non-default EF Core flavours (see eng/EfCoreMajor.props) ship as their own side-by-side tool and their own MCP
+       registry entry (.mcp/server.ef11.json, packed as .mcp/server.json). -->
   <PropertyGroup Condition="'$(EfFlavourPackageId)' != ''">
     <PackageId>$(EfFlavourPackageId)</PackageId>
     <ToolCommandName>$(EfFlavourToolCommandName)</ToolCommandName>
-    <PackageType>DotnetTool</PackageType>
     <Title>DotnetEfCoreMcp.Server (EF Core $(EfCoreMajor))</Title>
     <Description>$(Description) This build targets EF Core $(EfCoreMajor) ($(EfTargetFramework)) applications.</Description>
   </PropertyGroup>
@@ -100,6 +99,7 @@
     <!-- Nerdbank.GitVersioning automatically replaces 0.0.0-placeholder in this file with the
          actual computed package version at pack time. -->
     <None Include=".mcp\server.json" Pack="true" PackagePath="/.mcp/" Condition="'$(EfFlavourPackageId)' == ''" />
+    <None Include=".mcp\server.ef$(EfCoreMajor).json" Pack="true" PackagePath="/.mcp/server.json" Condition="'$(EfFlavourPackageId)' != ''" />
   </ItemGroup>
 
   <!--

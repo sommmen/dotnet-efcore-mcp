@@ -128,6 +128,10 @@ EF Core major from the same sources:
 | EF Core 10 (`net10.0` and older) | `DotnetEfCoreMcp.Server` | `dotnet-efcore-mcp` |
 | EF Core 11 (`net11.0`) | `DotnetEfCoreMcp.Server.EfCore11` | `dotnet-efcore-mcp-ef11` |
 
+Both are also published as npm launchers (`npx -y dotnet-efcore-mcp` and `npx -y dotnet-efcore-mcp-ef11`) and as separate MCP
+registry entries (`io.github.sommmen/dotnet-efcore-mcp` and `io.github.sommmen/dotnet-efcore-mcp-ef11`). Both builds are
+kept supported: EF Core 10 is the LTS line and EF Core 11 the current one, so use whichever matches the target.
+
 ```powershell
 dotnet tool install --global DotnetEfCoreMcp.Server.EfCore11 --prerelease
 dnx DotnetEfCoreMcp.Server.EfCore11 --prerelease --yes
@@ -136,8 +140,8 @@ dnx DotnetEfCoreMcp.Server.EfCore11 --prerelease --yes
 Pointing a build at a target on a different EF Core major does not crash: `load_assembly` and
 `list_contexts` report `The target was compiled against 'Microsoft.EntityFrameworkCore' 11.0.0.0, but this
 MCP server ships 10.0.12.0 ...` and name the package to use instead. Known limitation of the EF Core 11
-build: `compare_schema` is unavailable until EfCore.SchemaCompare publishes an EF Core 11 release; every other
-tool works. The npm wrapper and the MCP registry entry currently cover the EF Core 10 package only. Details:
+build: `compare_schema` is unavailable until EfCore.SchemaCompare publishes an EF Core 11 release (tracked upstream in
+[ErikEJ/EfCore.SchemaCompare#48](https://github.com/ErikEJ/EfCore.SchemaCompare/issues/48)); every other tool works. Details:
 [EF Core major versions](docs/development/efcore-major-versions.md).
 
 ### Install via npm

@@ -80,16 +80,20 @@ a mechanical follow-up and should be a deliberate decision, not a Renovate side 
 - **`compare_schema`** depends on [EfCore.SchemaCompare](https://github.com/JonPSmith/EfCore.SchemaCompare),
   which reflects over EF Core internals and whose latest release (10.0.0) is built for EF Core 10.
   On the EF Core 11 build it throws `MissingMethodException`; `SchemaComparer` converts that into a
-  clear "not available in this EF Core build, use `list_migrations` / `describe_migration` or the
-  EF Core 10 build" error. The nine tests that need a real comparison are skipped on that build
+  explicit "unavailable until EfCore.SchemaCompare supports this EF Core major" error that tells an agent it is a
+  known limitation (not a database or connection fault), not to retry, and to use `list_migrations` /
+  `describe_migration` or the EF Core 10 build instead. Upstream request: ErikEJ/EfCore.SchemaCompare#48. The nine tests that need a real comparison are skipped on that build
   (`SchemaCompareSupport`) and run as soon as a matching package is referenced. Every other tool
   works. **This is a known limitation of the EF Core 11 build.**
 - **Package identity at runtime.** `NuGetPackageId` is embedded next to `NuGetPackageVersion`, so the
   update check, `hooks install` (the `dnx <id>@<version>` it pins) and the install-method detector
   all follow the flavour that is actually running.
-- **MCP registry / npm.** `.mcp/server.json` and the npm wrapper describe the EF Core 10 package only.
-  The EF Core 11 flavour is a plain .NET tool for now (install with `dnx DotnetEfCoreMcp.Server.EfCore11`
-  or `dotnet tool install`); registry and npm entries for it are a product decision, see below.
+- **MCP registry / npm.** Each flavour has its own registry entry and npm launcher. The EF Core 10 package keeps
+  `.mcp/server.json` and `dotnet-efcore-mcp`; the EF Core 11 package packs `.mcp/server.ef11.json` as its
+  `.mcp/server.json` (`io.github.sommmen/dotnet-efcore-mcp-ef11`) and is launched with `npx -y dotnet-efcore-mcp-ef11`.
+  The launcher is the same script (`npm/bin/dotnet-efcore-mcp.js`); `eng/npm/ef11.package.json` overrides the package
+  name, bin, `mcpName` and the `dotnetTool` block (tool id and command) when `publish.yml` stages `./npm-ef11` at the
+  same version as the NuGet packages. Registry publishing itself is still a manual step for both entries.
 
 ## Which build does a target need?
 
@@ -118,11 +122,19 @@ Last verified: EF Core 10 build 1038 tests, 0 failing, 1 skipped (the EF Core 11
 (9 `compare_schema` tests that need a compatible EfCore.SchemaCompare, 9 `NewerEfCoreApp` tests that only
 apply to EF Core 10).
 
+## Support policy
+
+Both builds stay supported: EF Core 10 (LTS) and EF Core 11 (the latest, short-term-support line). The default stays EF Core 10 until
+the EF Core 11 build has been the common target for a while; dropping or demoting a build is a deliberate later
+decision, not a side effect of a dependency bump.
+
+## Why not one build, retargeted to EF Core 11
+
+Recorded on #183 for future reference: a single EF Core 11 server would strand every EF Core 10 target, and a single server
+hosting several EF Core copies would reintroduce the type-identity split that the shared-assembly design exists to avoid.
+
 ## Open decisions
 
-- Registering `DotnetEfCoreMcp.Server.EfCore11` in the MCP registry and as an npm wrapper variant
-  (the wrapper currently installs the EF Core 10 package for a given version).
-- Whether to make EF Core 11 the default once it is the common target, and how long to keep shipping
-  EF Core 10 (see the #156 note above).
+- When (if ever) EF Core 11 becomes the default flavour (see the #156 note above).
 - `compare_schema` on EF Core 11 once EfCore.SchemaCompare publishes a compatible release; until then
   the alternative is vendoring or forking the comparison logic.

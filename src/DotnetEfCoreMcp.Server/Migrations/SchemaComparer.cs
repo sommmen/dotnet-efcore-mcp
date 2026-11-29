@@ -93,9 +93,11 @@ public sealed class SchemaComparer(MigrationsOptions options, ILogger<SchemaComp
             var efCoreMajor = typeof(DbContext).Assembly.GetName().Version?.Major;
             logger.LogWarning(ex, "EfCore.SchemaCompare is incompatible with EF Core {EfCoreMajor}.", efCoreMajor);
             throw new MigrationInspectionException(
-                $"compare_schema is not available in this EF Core {efCoreMajor} build: the EfCore.SchemaCompare library it relies on " +
-                $"has no release compatible with EF Core {efCoreMajor} yet. Next step: use list_migrations and " +
-                "describe_migration, or run the EF Core 10 build of this server for schema comparison.",
+                $"compare_schema is unavailable in this EF Core {efCoreMajor} build of the server, until the EfCore.SchemaCompare library it " +
+                $"depends on publishes a release that supports EF Core {efCoreMajor}. This is a known limitation of the library, not a problem with " +
+                "your database, connection, access policy or query, so do not retry and do not call test_connection. " +
+                "Next step: use list_migrations and describe_migration to see applied and pending migrations (they work on this build), " +
+                "or run the EF Core 10 build of this server (package DotnetEfCoreMcp.Server) against a target on EF Core 10 to get schema comparison.",
                 ex);
         }
 

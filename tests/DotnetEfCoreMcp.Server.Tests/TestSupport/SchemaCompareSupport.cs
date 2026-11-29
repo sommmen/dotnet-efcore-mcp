@@ -47,6 +47,9 @@ public sealed class SchemaCompareUnavailableTests : IDisposable
         var ex = await Assert.ThrowsAsync<MigrationInspectionException>(() =>
             comparer.CompareAsync(context, entry, DatabaseProvider.Sqlite, new SchemaComparisonRequest(), TestContext.Current.CancellationToken));
 
-        Assert.Contains($"compare_schema is not available in this EF Core {SchemaCompareSupport.EfCoreMajor} build", ex.Message);
+        Assert.Contains($"compare_schema is unavailable in this EF Core {SchemaCompareSupport.EfCoreMajor} build", ex.Message);
+        Assert.Contains("known limitation", ex.Message);
+        Assert.Contains("do not retry", ex.Message);
+        Assert.Contains("list_migrations", ex.Message);
     }
 }
