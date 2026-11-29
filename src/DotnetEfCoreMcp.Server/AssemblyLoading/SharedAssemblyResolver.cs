@@ -110,7 +110,7 @@ internal static class SharedAssemblyResolver
                     $"{resolvedVersion} - a different major version. These assemblies must share a single copy for " +
                     "DbContext and entity types to be comparable across the load-context boundary, and EF Core only " +
                     "guarantees binary compatibility within one major version, so neither copy can safely stand in " +
-                    $"for the other. {MatchingBuildAdvice(requestedVersion.Major)}");
+                    $"for the other. {MajorGapAdvice(simpleName, requestedVersion.Major)}");
             }
 
             if (resolvedVersion < requestedVersion)
