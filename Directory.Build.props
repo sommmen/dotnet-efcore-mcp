@@ -1,0 +1,15 @@
+<Project>
+
+  <PropertyGroup>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+
+    <!-- Not packable by default: only DotnetEfCoreMcp.Server opts in; QueryHost is bundled inside it and
+         the test projects are never published. -->
+    <IsPackable>false</IsPackable>
+
+    <!-- Output goes to .a/{bin,obj,publish}/<project>/<configuration>, see: https://learn.microsoft.com/en-us/dotnet/core/sdk/artifacts-output -->
+    <UseArtifactsOutput>true</UseArtifactsOutput>
+    <ArtifactsPath>$(MSBuildThisFileDirectory).a</ArtifactsPath>
+  </PropertyGroup>
+
+</Project>

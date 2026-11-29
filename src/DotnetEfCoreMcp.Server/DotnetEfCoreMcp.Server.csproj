@@ -106,7 +106,7 @@
     <!-- Must be an absolute path: it is passed as a global property to the QueryHost project
          (which would otherwise resolve a relative PublishDir against its own directory) and is
          also read back here in the Server project to glob the published files for packing. -->
-    <QueryHostBundleDir>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)$(BaseIntermediateOutputPath)queryhost-bundle/$(Configuration)/'))</QueryHostBundleDir>
+    <QueryHostBundleDir>$([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)', '$(BaseIntermediateOutputPath)', 'queryhost-bundle', '$(Configuration)'))</QueryHostBundleDir>
   </PropertyGroup>
 
   <Target Name="PublishQueryHostForBundling">

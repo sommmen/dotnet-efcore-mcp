@@ -1,7 +1,12 @@
-*.sh text eol=lf
-
-# Keep source files consistent across Windows and WSL.
+# Normalize all text files to LF line endings on checkin.
 * text=auto eol=lf
+
+# Diff/merge as text.
+*.md text
+*.txt text
+*.json text
+*.yml text
+*.yaml text
 
 # Windows scripts keep CRLF since cmd.exe requires it.
 *.bat text eol=crlf

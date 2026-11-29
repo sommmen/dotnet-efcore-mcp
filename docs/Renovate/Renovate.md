@@ -5,14 +5,16 @@
 There are GitHub Actions secrets defined for the self-hosted Renovate run.
 
 - `RENOVATE_TOKEN` — a PAT (not `GITHUB_TOKEN`) so automerge can trigger
-  further required workflow runs. Only needed for the rich workflow tier.
+  further required workflow runs. The workflow passes it as `token:` to
+  `renovatebot/github-action`, with `permissions` limited to `contents: read` and
+  `packages: read`; there is no `GITHUB_TOKEN` fallback.
 
 ### Validating the config
 
-Run this command in the repo root:
+Run this command in the repo root, naming both files so the runner config is checked too:
 
 ```powershell
-npx --yes --package renovate -- renovate-config-validator
+npx --yes --package renovate -- renovate-config-validator renovate.json renovate-config.json
 ```
 
 ### Automerging

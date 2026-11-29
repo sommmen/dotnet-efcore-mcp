@@ -157,17 +157,17 @@ public sealed class McpToolsListSnapshotTests
     private static string GetSnapshotPath()
     {
         var directory = new DirectoryInfo(AppContext.BaseDirectory);
-        while (directory is not null && !File.Exists(Path.Combine(directory.FullName, "DotnetEfCoreMcp.Server.Tests.csproj")))
+        while (directory is not null && !File.Exists(Path.Combine(directory.FullName, "tests", "DotnetEfCoreMcp.Server.Tests", "DotnetEfCoreMcp.Server.Tests.csproj")))
         {
             directory = directory.Parent;
         }
 
         if (directory is null)
         {
-            throw new DirectoryNotFoundException("Could not locate the test project directory from " + AppContext.BaseDirectory);
+            throw new DirectoryNotFoundException("Could not locate the repository root from " + AppContext.BaseDirectory);
         }
 
-        return Path.Combine(directory.FullName, "Tools", "Snapshots", "tools-list.json");
+        return Path.Combine(directory.FullName, "tests", "DotnetEfCoreMcp.Server.Tests", "Tools", "Snapshots", "tools-list.json");
     }
 
     /// <summary>Minimal LCS line diff, enough to point at the changed tool or property.</summary>
