@@ -157,7 +157,7 @@ function launch() {
 // Main flow
 if (!hasDotnet()) {
   fail(
-    "the .NET SDK was not found on PATH. dotnet-efcore-mcp requires the .NET 10 SDK (the EF Core 11 build, dotnet-efcore-mcp-ef11, the .NET 11 SDK) — https://dotnet.microsoft.com/download"
+    `the .NET SDK was not found on PATH. ${COMMAND} requires the .NET ${PACKAGE_ID === "DotnetEfCoreMcp.Server" ? "10" : "11"} SDK — https://dotnet.microsoft.com/download`
   );
 }
 

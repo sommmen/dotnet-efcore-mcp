@@ -44,11 +44,11 @@ jobs:
       # EF Core 11 command runs from eng/sdk11, whose global.json selects SDK 11.
       - name: Build
         working-directory: eng/sdk11
-        run: dotnet build ${{ github.workspace }}/dotnet-efcore-mcp.slnx --configuration Release -p:EfCoreMajor=$EF_CORE_MAJOR
+        run: dotnet build "${{ github.workspace }}/dotnet-efcore-mcp.slnx" --configuration Release -p:EfCoreMajor=$EF_CORE_MAJOR
 
       - name: Run tests
         run: ./.a/ef11/bin/DotnetEfCoreMcp.Server.Tests/release/DotnetEfCoreMcp.Server.Tests
 
       - name: Validate packaging
         working-directory: eng/sdk11
-        run: dotnet pack ${{ github.workspace }}/src/DotnetEfCoreMcp.Server/DotnetEfCoreMcp.Server.csproj --no-build --configuration Release -p:EfCoreMajor=$EF_CORE_MAJOR --output ${{ github.workspace }}/artifacts
+        run: dotnet pack "${{ github.workspace }}/src/DotnetEfCoreMcp.Server/DotnetEfCoreMcp.Server.csproj" --no-build --configuration Release -p:EfCoreMajor=$EF_CORE_MAJOR --output "${{ github.workspace }}/artifacts"
