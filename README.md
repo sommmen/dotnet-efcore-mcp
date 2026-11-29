@@ -434,7 +434,7 @@ The EF Core 11 build uses the same sources with `-p:EfCoreMajor=11` and the .NET
 ```powershell
 cd eng/sdk11
 dotnet build ../../dotnet-efcore-mcp.slnx -p:EfCoreMajor=11
-../../tests/DotnetEfCoreMcp.Server.Tests/bin/Debug/net11.0/DotnetEfCoreMcp.Server.Tests.exe
+../../.a/ef11/bin/DotnetEfCoreMcp.Server.Tests/debug/DotnetEfCoreMcp.Server.Tests.exe
 ```
 
 ### Configure connections (server-side only)

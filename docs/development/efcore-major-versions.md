@@ -47,14 +47,14 @@ dotnet build dotnet-efcore-mcp.slnx
 # because the repository's root global.json pins the SDK 10 line, which cannot build net11.0.
 Push-Location eng/sdk11
 dotnet build ../../dotnet-efcore-mcp.slnx -p:EfCoreMajor=11
-../../tests/DotnetEfCoreMcp.Server.Tests/bin/Debug/net11.0/DotnetEfCoreMcp.Server.Tests.exe
+../../.a/ef11/bin/DotnetEfCoreMcp.Server.Tests/debug/DotnetEfCoreMcp.Server.Tests.exe
 dotnet pack ../../src/DotnetEfCoreMcp.Server/DotnetEfCoreMcp.Server.csproj -p:EfCoreMajor=11 -c Release
 Pop-Location
 ```
 
-Both flavours share the project folders: compiled output lands in separate `bin/<config>/<tfm>/` and
-`obj/<config>/<tfm>/` folders, but restore writes one `obj/project.assets.json`. Switching flavour therefore
-re-restores, so always build a flavour before running its tests (a plain `dotnet build` does both).
+The repository builds into the artifacts layout (`.a/{bin,obj}/<project>/<config>`, no target framework segment), so a
+non-default flavour gets its own artifacts root, `.a/ef<major>/`, set in the root `Directory.Build.props`. Both flavours
+can therefore be built side by side without overwriting each other.
 
 Adding a future major (EF Core 12) means one more `Directory.Packages.EfCore12.props`, an
 `Import` line in `Directory.Packages.props`, and one more CI/publish step.
@@ -114,7 +114,7 @@ The suite builds its fixtures for the flavour it runs in, so the same tests prov
 - Version-specific assertions (EF Core `ProductVersion`, update-command text, hook package id) are
   derived from the running build instead of hard-coded.
 
-Last verified: EF Core 10 build 1037 tests passing; EF Core 11 build 1037 tests, 0 failing, 18 skipped
+Last verified: EF Core 10 build 1038 tests, 0 failing, 1 skipped (the EF Core 11-only `compare_schema` message test); EF Core 11 build 1038 tests, 0 failing, 18 skipped
 (9 `compare_schema` tests that need a compatible EfCore.SchemaCompare, 9 `NewerEfCoreApp` tests that only
 apply to EF Core 10).
 
