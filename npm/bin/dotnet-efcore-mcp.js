@@ -6,7 +6,9 @@
  * This package ships no server code; it exists so the server can be started via
  * `npx -y dotnet-efcore-mcp`. The launcher verifies the .NET SDK is present,
  * ensures the matching-version `DotnetEfCoreMcp.Server` .NET global tool is
- * installed, then execs it. stdout is the JSON-RPC channel so all diagnostics
+ * installed, then execs it. The EF Core 11 build ships as the same script under the package
+ * name `dotnet-efcore-mcp-ef11`, whose package.json sets `dotnetTool` to the
+ * `DotnetEfCoreMcp.Server.EfCore11` tool and its `dotnet-efcore-mcp-ef11` command. stdout is the JSON-RPC channel so all diagnostics
  * and install output go to stderr.
  */
 
@@ -15,9 +17,9 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 
-const PACKAGE_ID = "DotnetEfCoreMcp.Server";
-const COMMAND = "dotnet-efcore-mcp";
-const { version } = require("../package.json");
+const { version, dotnetTool } = require("../package.json");
+const PACKAGE_ID = dotnetTool?.packageId ?? "DotnetEfCoreMcp.Server";
+const COMMAND = dotnetTool?.command ?? "dotnet-efcore-mcp";
 
 /**
  * Write an error message to stderr and exit with code 1.
@@ -52,9 +54,9 @@ function installedVersion() {
     });
     const lines = output.split("\n");
     for (const line of lines) {
-      const match = line.match(/^dotnetefcoremcp\.server\s+(\S+)/i);
-      if (match) {
-        return match[1];
+      const [id, installed] = line.trim().split(/\s+/);
+      if (id && id.toLowerCase() === PACKAGE_ID.toLowerCase()) {
+        return installed ?? null;
       }
     }
     return null;
@@ -155,7 +157,7 @@ function launch() {
 // Main flow
 if (!hasDotnet()) {
   fail(
-    "the .NET SDK was not found on PATH. dotnet-efcore-mcp requires the .NET 10 SDK — https://dotnet.microsoft.com/download"
+    `the .NET SDK was not found on PATH. ${COMMAND} requires the .NET ${PACKAGE_ID === "DotnetEfCoreMcp.Server" ? "10" : "11"} SDK — https://dotnet.microsoft.com/download`
   );
 }
 

@@ -1,0 +1,12 @@
+{
+  "name": "dotnet-efcore-mcp-ef11",
+  "dotnetTool": {
+    "packageId": "DotnetEfCoreMcp.Server.EfCore11",
+    "command": "dotnet-efcore-mcp-ef11"
+  },
+  "bin": {
+    "dotnet-efcore-mcp-ef11": "./bin/dotnet-efcore-mcp.js"
+  },
+  "mcpName": "io.github.sommmen/dotnet-efcore-mcp-ef11",
+  "description": "EF Core 11 build of the dotnet-efcore-mcp launcher: an MCP server that reflects over an existing Entity Framework Core 11 application's compiled assembly to expose schema discovery and read-only LINQ-style querying to AI agents, without writing app code."
+}

@@ -79,6 +79,11 @@ Tests: [`tests/DotnetEfCoreMcp.Server.Tests/AssemblyLoading`](../../tests/Dotnet
     own text is generic. `DbContextScanner` appends the inner exception to each `Type load error:`
     warning, and `run_query`'s "No DbContexts were found" error carries the recorded
     `AssemblyLoadFailedException` message as its `Cause:` (#183).
+  - **EF Core major versions (#183):** the shared copy only unifies targets on the server's own EF Core
+    major, so the server is built once per major (`-p:EfCoreMajor=11` gives the `net11.0` / EF Core 11
+    build, shipped as `DotnetEfCoreMcp.Server.EfCore11`). A major-version gap still throws
+    `AssemblyLoadFailedException`, now naming the build that matches the target. Design, packaging and the
+    `compare_schema` limitation: [EF Core major versions](./efcore-major-versions.md).
 - [x] Handle assembly load failures gracefully (missing file, wrong TFM/runtime mismatch, missing dependencies) with clear error messages surfaced to the MCP client
 - [x] Detect and handle stale/locked DLLs (e.g. project was rebuilt while the server was running)
   - `AssemblyLoaderService` exposes a staleness check based on the DLL's last-write time

@@ -19,7 +19,7 @@ namespace DotnetEfCoreMcp.Server.Updates;
 public sealed class UpdateChecker
 {
     /// <summary>NuGet package id to check.</summary>
-    public const string PackageId = "DotnetEfCoreMcp.Server";
+    public static string PackageId => PackageVersionProvider.GetPackageId();
 
     /// <summary>
     /// Overall budget for a check, including the cache read and the HTTP request.

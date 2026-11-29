@@ -59,6 +59,16 @@ namespace DotnetEfCoreMcp.Server.AssemblyLoading;
 /// one place.</summary>
 internal static class SharedFrameworkAssemblyNames
 {
+    /// <summary>Entries that only some EF Core flavours ship, so their absence is not an error. Microsoft.Identity.Client is
+    /// a Microsoft.Data.SqlClient 6.x dependency (EF Core 10 build) that SqlClient 7.x (EF Core 11 build) dropped;
+    /// Microsoft.Data.SqlClient.Extensions.Abstractions is the reverse, new in SqlClient 7.x.</summary>
+    public static readonly IReadOnlySet<string> Optional = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+    {
+        "Microsoft.Identity.Client",
+        "Microsoft.Data.SqlClient.Extensions.Abstractions",
+    };
+
+
     public static readonly IReadOnlySet<string> Value = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
     {
         "Microsoft.EntityFrameworkCore",
@@ -80,6 +90,7 @@ internal static class SharedFrameworkAssemblyNames
         "Microsoft.Data.SqlClient",
         "Microsoft.Identity.Client",
         "Microsoft.IdentityModel.Abstractions",
+        "Microsoft.Data.SqlClient.Extensions.Abstractions",
         "SQLitePCLRaw.core",
         "SQLitePCLRaw.provider.e_sqlite3",
         "SQLitePCLRaw.batteries_v2",

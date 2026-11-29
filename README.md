@@ -82,10 +82,12 @@ Research turned up no ready-made server doing exactly this, but several related 
 
 ### Prerequisites
 
-- .NET SDK 10 (`net10.0`).
+- .NET SDK 10 (`net10.0`) for the default build; the [EF Core 11 build](#choose-the-build-that-matches-your-ef-core-version)
+  needs the .NET 11 runtime.
 - A target .NET project that has an EF Core `DbContext` and has already been built (e.g.
-  `dotnet build` producing `bin/Debug/net8.0/MyApp.dll` or similar — any TFM the target
-  project builds for is fine; only the server itself targets `net10.0`).
+  `dotnet build` producing `bin/Debug/net8.0/MyApp.dll` or similar). The server hosts the target
+  in-process and shares one copy of EF Core with it, so the **EF Core major version of the target must
+  match the server build you run** (see below); the target's own TFM only has to run on the server's runtime.
 
 ### Install as a .NET tool
 
@@ -115,6 +117,32 @@ Alternatively, run it without a persistent install via [`dnx`](https://learn.mic
 ```powershell
 dnx DotnetEfCoreMcp.Server --prerelease --yes
 ```
+
+### Choose the build that matches your EF Core version
+
+EF Core only guarantees binary compatibility within one major version, so the server ships one build per
+EF Core major from the same sources:
+
+| Your target uses | Install | Command |
+|---|---|---|
+| EF Core 10 (`net10.0` and older) | `DotnetEfCoreMcp.Server` | `dotnet-efcore-mcp` |
+| EF Core 11 (`net11.0`) | `DotnetEfCoreMcp.Server.EfCore11` | `dotnet-efcore-mcp-ef11` |
+
+Both are also published as npm launchers (`npx -y dotnet-efcore-mcp` and `npx -y dotnet-efcore-mcp-ef11`) and as separate MCP
+registry entries (`io.github.sommmen/dotnet-efcore-mcp` and `io.github.sommmen/dotnet-efcore-mcp-ef11`). Both builds are
+kept supported: EF Core 10 is the LTS line and EF Core 11 the current one, so use whichever matches the target.
+
+```powershell
+dotnet tool install --global DotnetEfCoreMcp.Server.EfCore11 --prerelease
+dnx DotnetEfCoreMcp.Server.EfCore11 --prerelease --yes
+```
+
+Pointing a build at a target on a different EF Core major does not crash: `load_assembly` and
+`list_contexts` report `The target was compiled against 'Microsoft.EntityFrameworkCore' 11.0.0.0, but this
+MCP server ships 10.0.12.0 ...` and name the package to use instead. Known limitation of the EF Core 11
+build: `compare_schema` is unavailable until EfCore.SchemaCompare publishes an EF Core 11 release (tracked upstream in
+[ErikEJ/EfCore.SchemaCompare#48](https://github.com/ErikEJ/EfCore.SchemaCompare/issues/48)); every other tool works. Details:
+[EF Core major versions](docs/development/efcore-major-versions.md).
 
 ### Install via npm
 
@@ -403,6 +431,15 @@ dotnet test dotnet-efcore-mcp.slnx
 (Note: the solution file is `dotnet-efcore-mcp.slnx`, the newer XML-based solution
 format — not a classic `.sln`. `dotnet build`/`dotnet test` from the repo root also
 auto-discover it without naming it explicitly.)
+
+The EF Core 11 build uses the same sources with `-p:EfCoreMajor=11` and the .NET 11 SDK; run it from
+`eng/sdk11`, because the root `global.json` pins SDK 10:
+
+```powershell
+cd eng/sdk11
+dotnet build ../../dotnet-efcore-mcp.slnx -p:EfCoreMajor=11
+../../.a/ef11/bin/DotnetEfCoreMcp.Server.Tests/debug/DotnetEfCoreMcp.Server.Tests.exe
+```
 
 ### Configure connections (server-side only)
 

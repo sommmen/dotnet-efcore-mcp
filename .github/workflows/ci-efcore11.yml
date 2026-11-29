@@ -1,0 +1,54 @@
+# yaml-language-server: $schema=https://json.schemastore.org/github-workflow.json
+
+# Builds, tests and packs the EF Core 11 flavour of the server (net11.0, DotnetEfCoreMcp.Server.EfCore11).
+# The default EF Core 10 flavour is covered by ci.yml. See docs/development/efcore-major-versions.md.
+name: ci-efcore11
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  merge_group:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build-and-test:
+    name: Build and Test (.NET, EF Core 11)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      EF_CORE_MAJOR: "11"
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Setup .NET SDK
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: "11.0.x"
+
+      # The repository's root global.json pins the SDK 10 line, which cannot build net11.0, so every
+      # EF Core 11 command runs from eng/sdk11, whose global.json selects SDK 11.
+      - name: Build
+        working-directory: eng/sdk11
+        run: dotnet build "${{ github.workspace }}/dotnet-efcore-mcp.slnx" --configuration Release -p:EfCoreMajor=$EF_CORE_MAJOR
+
+      - name: Run tests
+        run: ./.a/ef11/bin/DotnetEfCoreMcp.Server.Tests/release/DotnetEfCoreMcp.Server.Tests
+
+      - name: Validate packaging
+        working-directory: eng/sdk11
+        run: dotnet pack "${{ github.workspace }}/src/DotnetEfCoreMcp.Server/DotnetEfCoreMcp.Server.csproj" --no-build --configuration Release -p:EfCoreMajor=$EF_CORE_MAJOR --output "${{ github.workspace }}/artifacts"

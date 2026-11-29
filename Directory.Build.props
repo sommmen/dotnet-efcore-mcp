@@ -10,6 +10,9 @@
     <!-- Output goes to .a/{bin,obj,publish}/<project>/<configuration>, see: https://learn.microsoft.com/en-us/dotnet/core/sdk/artifacts-output -->
     <UseArtifactsOutput>true</UseArtifactsOutput>
     <ArtifactsPath>$(MSBuildThisFileDirectory).a</ArtifactsPath>
+    <!-- The artifacts layout has no target framework segment, so a non-default EF Core flavour (-p:EfCoreMajor=11, see
+         docs/development/efcore-major-versions.md) gets its own root instead of overwriting the default build. -->
+    <ArtifactsPath Condition="'$(EfCoreMajor)' != '' And '$(EfCoreMajor)' != '10'">$(MSBuildThisFileDirectory).a/ef$(EfCoreMajor)</ArtifactsPath>
   </PropertyGroup>
 
 </Project>

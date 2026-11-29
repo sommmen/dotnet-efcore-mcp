@@ -33,7 +33,7 @@ public sealed class InstallMethodDetector
     public const string InstallMethodVariable = "DOTNETEFCOREMCP_INSTALL_METHOD";
 
     /// <summary>NuGet package id this server ships as, lowercased as it appears on disk.</summary>
-    internal const string PackageIdOnDisk = "dotnetefcoremcp.server";
+    internal static string PackageIdOnDisk => PackageVersionProvider.GetPackageId().ToLowerInvariant();
 
     /// <summary>File name of a .NET local tool manifest.</summary>
     internal const string ManifestFileName = "dotnet-tools.json";
@@ -137,8 +137,8 @@ public sealed class InstallMethodDetector
 
         return method switch
         {
-            InstallMethod.GlobalTool => $"dotnet tool update --global DotnetEfCoreMcp.Server{prerelease}",
-            InstallMethod.LocalTool => $"dotnet tool update --local DotnetEfCoreMcp.Server{prerelease}",
+            InstallMethod.GlobalTool => $"dotnet tool update --global {PackageVersionProvider.GetPackageId()}{prerelease}",
+            InstallMethod.LocalTool => $"dotnet tool update --local {PackageVersionProvider.GetPackageId()}{prerelease}",
 
             // dnx refetches the newest matching version on every invocation (measured - see
             // docs/development/update-notification.md), and the npm wrapper updates the .NET tool

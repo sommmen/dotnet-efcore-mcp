@@ -14,7 +14,8 @@ The same command also runs the plain CLI, with no MCP client needed: `npx -y dot
 
 This package contains no server code. It is a thin shim that ensures the
 [`DotnetEfCoreMcp.Server`](https://github.com/sommmen/dotnet-efcore-mcp) .NET global tool is
-installed at the matching version, then execs it. **The .NET 10 SDK must be on `PATH`.**
+installed at the matching version, then execs it. **The .NET 10 SDK must be on `PATH`.** For a target on EF Core 11 use
+`npx -y dotnet-efcore-mcp-ef11` instead (same launcher, installs `DotnetEfCoreMcp.Server.EfCore11`; needs the .NET 11 SDK).
 
 The underlying .NET tool is installed from NuGet.org by default. To use a different package
 source, set `DOTNET_EFCORE_MCP_NUGET_SOURCE` to its feed URL or configure it in your

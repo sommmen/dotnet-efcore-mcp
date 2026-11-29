@@ -1,3 +1,4 @@
+using System.Reflection;
 using DotnetEfCoreMcp.Server.AssemblyLoading;
 using DotnetEfCoreMcp.Server.Connections;
 using DotnetEfCoreMcp.Server.DbContextDiscovery;
@@ -35,6 +36,8 @@ public sealed class MigrationInspectorTests : IDisposable
 
     private static MigrationInspector NewInspector(MigrationsOptions? options = null) =>
         new(options ?? new MigrationsOptions(), NullLogger<MigrationInspector>.Instance);
+
+    private static readonly string ProductVersion = typeof(DbContext).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()!.InformationalVersion.Split('+')[0];
 
     [Fact]
     public async Task InspectAsync_WhenDatabaseDoesNotExist_ReportsEveryMigrationPendingAndAppliedStateUnavailable()
@@ -79,7 +82,7 @@ public sealed class MigrationInspectorTests : IDisposable
         Assert.True(result.DatabaseExists);
         Assert.True(result.AppliedStateAvailable);
         Assert.Equal([InitialCreateId, AddCustomerEmailId], result.AppliedMigrations.Select(m => m.MigrationId));
-        Assert.All(result.AppliedMigrations, m => Assert.Equal("10.0.12", m.ProductVersion));
+        Assert.All(result.AppliedMigrations, m => Assert.Equal(ProductVersion, m.ProductVersion));
         Assert.Empty(result.PendingMigrations);
         Assert.All(result.Migrations, m => Assert.True(m.Applied));
         Assert.Equal(AddCustomerEmailId, result.LastAppliedMigration);
@@ -112,7 +115,7 @@ public sealed class MigrationInspectorTests : IDisposable
     {
         const string unknownId = "29990101000000_FromAnotherBranch";
         await MigrateToAsync(target: null);
-        await ExecuteSqlAsync($"INSERT INTO \"__EFMigrationsHistory\" (\"MigrationId\", \"ProductVersion\") VALUES ('{unknownId}', '10.0.12')");
+        await ExecuteSqlAsync($"INSERT INTO \"__EFMigrationsHistory\" (\"MigrationId\", \"ProductVersion\") VALUES ('{unknownId}', '{ProductVersion}')");
 
         using var context = NewContext();
         var result = await NewInspector().InspectAsync(context, _db.ToRegistryEntry(), DatabaseProvider.Sqlite, CancellationToken.None);

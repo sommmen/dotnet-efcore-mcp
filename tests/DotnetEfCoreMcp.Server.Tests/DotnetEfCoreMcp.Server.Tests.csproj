@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
+    <TargetFramework>$(EfTargetFramework)</TargetFramework>
     <OutputType>Exe</OutputType>
     <TestingPlatformDotnetTestSupport>true</TestingPlatformDotnetTestSupport>
     <ImplicitUsings>enable</ImplicitUsings>
@@ -48,17 +48,23 @@
     <None Include="..\Fixtures\PrivateDepMigrationsApp\PrivateDepMigrationsApp.csproj" />
   </ItemGroup>
 
+  <PropertyGroup>
+    <FixtureBuildArguments>-c $(Configuration) -p:EfCoreMajor=$(EfCoreMajor) --nologo -v quiet</FixtureBuildArguments>
+    <!-- The root global.json pins an SDK too old to build net11.0; eng/sdk11/global.json selects one that can. -->
+    <FixtureBuildWorkingDirectory Condition="'$(EfCoreMajor)' != '10'">$(MSBuildThisFileDirectory)..\..\eng\sdk11</FixtureBuildWorkingDirectory>
+  </PropertyGroup>
+
   <Target Name="BuildFixtureAssemblies" BeforeTargets="Build">
-    <Exec Command="dotnet build &quot;$(MSBuildThisFileDirectory)..\Fixtures\SampleApp\SampleApp.csproj&quot; -c $(Configuration) --nologo -v quiet" />
-    <Exec Command="dotnet build &quot;$(MSBuildThisFileDirectory)..\Fixtures\NoContextApp\NoContextApp.csproj&quot; -c $(Configuration) --nologo -v quiet" />
-    <Exec Command="dotnet build &quot;$(MSBuildThisFileDirectory)..\Fixtures\BrokenDependencyApp\BrokenDependencyApp.csproj&quot; -c $(Configuration) --nologo -v quiet" />
-    <Exec Command="dotnet build &quot;$(MSBuildThisFileDirectory)..\Fixtures\PackageDependencyApp\PackageDependencyApp.csproj&quot; -c $(Configuration) --nologo -v quiet" />
-    <Exec Command="dotnet build &quot;$(MSBuildThisFileDirectory)..\Fixtures\IdentityApp\IdentityApp.csproj&quot; -c $(Configuration) --nologo -v quiet" />
-    <Exec Command="dotnet build &quot;$(MSBuildThisFileDirectory)..\Fixtures\NewerEfCoreApp\NewerEfCoreApp.csproj&quot; -c $(Configuration) --nologo -v quiet" />
-    <Exec Command="dotnet build &quot;$(MSBuildThisFileDirectory)..\Fixtures\SplitContextApp\SplitContextApp.csproj&quot; -c $(Configuration) --nologo -v quiet" />
-    <Exec Command="dotnet build &quot;$(MSBuildThisFileDirectory)..\Fixtures\SplitMigrationsApp\SplitMigrationsApp.csproj&quot; -c $(Configuration) --nologo -v quiet" />
-    <Exec Command="dotnet build &quot;$(MSBuildThisFileDirectory)..\Fixtures\ModelShapesApp\ModelShapesApp.csproj&quot; -c $(Configuration) --nologo -v quiet" />
-    <Exec Command="dotnet build &quot;$(MSBuildThisFileDirectory)..\Fixtures\PrivateDepMigrationsApp\PrivateDepMigrationsApp.csproj&quot; -c $(Configuration) --nologo -v quiet" />
+    <Exec Command="dotnet build &quot;$(MSBuildThisFileDirectory)..\Fixtures\SampleApp\SampleApp.csproj&quot; $(FixtureBuildArguments)" WorkingDirectory="$(FixtureBuildWorkingDirectory)" />
+    <Exec Command="dotnet build &quot;$(MSBuildThisFileDirectory)..\Fixtures\NoContextApp\NoContextApp.csproj&quot; $(FixtureBuildArguments)" WorkingDirectory="$(FixtureBuildWorkingDirectory)" />
+    <Exec Command="dotnet build &quot;$(MSBuildThisFileDirectory)..\Fixtures\BrokenDependencyApp\BrokenDependencyApp.csproj&quot; $(FixtureBuildArguments)" WorkingDirectory="$(FixtureBuildWorkingDirectory)" />
+    <Exec Command="dotnet build &quot;$(MSBuildThisFileDirectory)..\Fixtures\PackageDependencyApp\PackageDependencyApp.csproj&quot; $(FixtureBuildArguments)" WorkingDirectory="$(FixtureBuildWorkingDirectory)" />
+    <Exec Command="dotnet build &quot;$(MSBuildThisFileDirectory)..\Fixtures\IdentityApp\IdentityApp.csproj&quot; $(FixtureBuildArguments)" WorkingDirectory="$(FixtureBuildWorkingDirectory)" />
+    <Exec Command="dotnet build &quot;$(MSBuildThisFileDirectory)..\Fixtures\NewerEfCoreApp\NewerEfCoreApp.csproj&quot; $(FixtureBuildArguments)" Condition="'$(EfCoreMajor)' == '10'" WorkingDirectory="$(FixtureBuildWorkingDirectory)" />
+    <Exec Command="dotnet build &quot;$(MSBuildThisFileDirectory)..\Fixtures\SplitContextApp\SplitContextApp.csproj&quot; $(FixtureBuildArguments)" WorkingDirectory="$(FixtureBuildWorkingDirectory)" />
+    <Exec Command="dotnet build &quot;$(MSBuildThisFileDirectory)..\Fixtures\SplitMigrationsApp\SplitMigrationsApp.csproj&quot; $(FixtureBuildArguments)" WorkingDirectory="$(FixtureBuildWorkingDirectory)" />
+    <Exec Command="dotnet build &quot;$(MSBuildThisFileDirectory)..\Fixtures\ModelShapesApp\ModelShapesApp.csproj&quot; $(FixtureBuildArguments)" WorkingDirectory="$(FixtureBuildWorkingDirectory)" />
+    <Exec Command="dotnet build &quot;$(MSBuildThisFileDirectory)..\Fixtures\PrivateDepMigrationsApp\PrivateDepMigrationsApp.csproj&quot; $(FixtureBuildArguments)" WorkingDirectory="$(FixtureBuildWorkingDirectory)" />
   </Target>
 
 </Project>

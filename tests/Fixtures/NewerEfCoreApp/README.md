@@ -59,6 +59,12 @@ dotnet test tests/DotnetEfCoreMcp.Server.Tests \
   --filter "FullyQualifiedName~TargetAssemblyNewerEfCoreVersionTests"
 ```
 
+## EF Core major builds
+
+This fixture pins an EF Core 10 *patch* and always targets `net10.0`, so it only applies to the EF Core 10
+build of the server: the EF Core 11 build (`-p:EfCoreMajor=11`) does not build it and its tests skip. See
+[EF Core major versions](../../../docs/development/efcore-major-versions.md).
+
 ## Maintenance note
 
 The pinned versions here must stay **ahead** of the root `Directory.Packages.props` EF Core

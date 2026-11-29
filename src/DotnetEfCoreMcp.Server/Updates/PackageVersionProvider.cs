@@ -19,6 +19,23 @@ public static class PackageVersionProvider
     /// </summary>
     internal const string MetadataKey = "NuGetPackageVersion";
 
+    internal const string PackageIdMetadataKey = "NuGetPackageId";
+
+    /// <summary>Package id of the default (EF Core 10) build; also the fallback for unpackaged builds.</summary>
+    internal const string DefaultPackageId = "DotnetEfCoreMcp.Server";
+
+    /// <summary>
+    /// The NuGet package id this build ships as: <c>DotnetEfCoreMcp.Server</c>, or the suffixed id of a
+    /// non-default EF Core flavour (<c>DotnetEfCoreMcp.Server.EfCore11</c>).
+    /// </summary>
+    public static string GetPackageId() => GetPackageId(typeof(PackageVersionProvider).Assembly);
+
+    internal static string GetPackageId(Assembly assembly) =>
+        assembly.GetCustomAttributes<AssemblyMetadataAttribute>()
+            .FirstOrDefault(attribute => attribute.Key == PackageIdMetadataKey)?.Value is { Length: > 0 } packageId
+            ? packageId
+            : DefaultPackageId;
+
     /// <summary>
     /// Returns the NuGet package version of the running build.
     /// </summary>
