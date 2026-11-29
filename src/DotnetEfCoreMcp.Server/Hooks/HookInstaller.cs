@@ -30,7 +30,7 @@ public sealed record HookInstallResult(string FilePath, bool Changed, string Mes
 /// </remarks>
 public sealed class HookInstaller
 {
-    /// <summary>Identifies hooks this installer owns, so upgrades replace rather than duplicate them.</summary>
+    /// <summary>The package id this build invokes. Ownership detection also recognises every other flavour's id.</summary>
     internal static string ManagedPackageId => Updates.PackageVersionProvider.GetPackageId();
 
     /// <summary>Marker property written by earlier builds, still recognized when upgrading.</summary>
