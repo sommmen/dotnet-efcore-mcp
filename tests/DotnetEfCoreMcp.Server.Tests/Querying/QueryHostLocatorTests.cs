@@ -24,17 +24,16 @@ public sealed class QueryHostLocatorTests : IDisposable
     }
 
     [Theory]
-    [InlineData("Debug")]
-    [InlineData("Release")]
+    [InlineData("debug")]
+    [InlineData("release")]
     public void TryGetBundledHostPath_FallsBackToSiblingProjectBuildOutput_WhenNoBundledSubfolderPresent(string configuration)
     {
-        // Nest the "base directory" four levels under the isolated temp root (mirroring
-        // <repo>/src/DotnetEfCoreMcp.Server/bin/<config>/net10.0/) so the "../../../../" fallback
-        // traversal stays entirely inside the disposable temp directory instead of escaping into
-        // real ancestor folders.
-        var baseDirectory = Path.Combine(_tempRoot, "src", "DotnetEfCoreMcp.Server", "bin", configuration, "net10.0");
+        // Nest the "base directory" under the isolated temp root (mirroring
+        // <repo>/.a/bin/DotnetEfCoreMcp.Server/<config>/) so the fallback traversal stays inside
+        // the disposable temp directory instead of escaping into real ancestor folders.
+        var baseDirectory = Path.Combine(_tempRoot, ".a", "bin", "DotnetEfCoreMcp.Server", configuration);
         Directory.CreateDirectory(baseDirectory);
-        var siblingBinDir = Path.Combine(_tempRoot, "src", "DotnetEfCoreMcp.QueryHost", "bin", configuration, "net10.0");
+        var siblingBinDir = Path.Combine(_tempRoot, ".a", "bin", "DotnetEfCoreMcp.QueryHost", configuration);
         Directory.CreateDirectory(siblingBinDir);
         var expected = Path.Combine(siblingBinDir, "DotnetEfCoreMcp.QueryHost.dll");
         File.WriteAllText(expected, "");

@@ -39,9 +39,8 @@ jobs:
       - name: Setup .NET SDK
         uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: |
-            10.0.x
-            11.0.x
+          global-json-file: global.json
+          dotnet-version: 11.0.x
 
       - name: Restore dependencies
         run: dotnet restore dotnet-efcore-mcp.slnx
@@ -63,7 +62,7 @@ jobs:
         run: dotnet build "${{ github.workspace }}/dotnet-efcore-mcp.slnx" --configuration Release -p:EfCoreMajor=11
 
       - name: Run tests (EF Core 11 flavour)
-        run: ./tests/DotnetEfCoreMcp.Server.Tests/bin/Release/net11.0/DotnetEfCoreMcp.Server.Tests.exe
+        run: ./.a/bin/DotnetEfCoreMcp.Server.Tests/release/DotnetEfCoreMcp.Server.Tests.exe
 
       - name: Pack EF Core 11 flavour
         working-directory: eng/sdk11

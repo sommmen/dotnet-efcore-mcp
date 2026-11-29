@@ -16,13 +16,14 @@
   ],
   "packageRules": [
     {
+      "description": "Renovate action updates automerge once required checks pass.",
       "matchDepNames": [
         "/^[Rr]enovatebot/github-action/"
       ],
       "automerge": true
     },
     {
-      "description": "Test-only infrastructure ships nothing to production, so a bad version can only turn the required 'Build and Test (.NET)' check red, which already blocks the merge. That makes these self-policing, so all update types automerge including majors. EntityFrameworkCore.InMemory is deliberately NOT listed: although test-only, it belongs to the 'dotnet monorepo' group that bumps EF Core and the .NET runtime in lockstep, and matching one member would leak automerge onto that framework-wide PR.",
+      "description": "Test-only infrastructure ships nothing to production, so a bad version can only turn the required CI check red, which already blocks the merge. That makes these self-policing, so all update types automerge including majors. EntityFrameworkCore.InMemory is deliberately NOT listed: although test-only, it belongs to the 'dotnet monorepo' group that bumps EF Core and the .NET runtime in lockstep, and matching one member would leak automerge onto that framework-wide PR.",
       "matchManagers": [
         "nuget"
       ],

@@ -21,6 +21,22 @@ breakdown, implementation status, and where to track outstanding work.
   `$env:UPDATE_SNAPSHOTS = '1'; dotnet test tests/DotnetEfCoreMcp.Server.Tests --filter-class "*McpToolsListSnapshotTests"`
   and commit the file.
 
+## Prerequisites and build
+
+- .NET SDK pinned in [`global.json`](./global.json) (`rollForward: latestFeature`); CI installs the
+  same version through `global-json-file`. Node.js 18+ is only needed for the [`npm/`](./npm) launcher.
+- Build output goes to the git-ignored `.a/` folder (`UseArtifactsOutput`, see
+  [`Directory.Build.props`](./Directory.Build.props)): `.a/bin/<Project>/<config>` with a lower-case
+  configuration. Delete `.a/` for a clean build.
+- `dotnet restore dotnet-efcore-mcp.slnx`, then `dotnet build dotnet-efcore-mcp.slnx --no-restore -c Release`
+  and `dotnet test dotnet-efcore-mcp.slnx --no-build -c Release`.
+- Package versions live in [`Directory.Packages.props`](./Directory.Packages.props); warnings are errors.
+- Dependency updates run through self-hosted Renovate, see [`docs/Renovate/Renovate.md`](./docs/Renovate/Renovate.md).
+  The workflow needs the `RENOVATE_TOKEN` Actions secret (a PAT).
+
+## Branch protection
+
+The `ci` workflow ends in a terminal job named `ci`, which is the single status check the `main` ruleset requires.
 ## Feature and module guides
 
 Each module has its own implementation checklist, design decisions, and notes:
