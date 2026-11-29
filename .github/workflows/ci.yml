@@ -44,6 +44,33 @@ jobs:
         # runs against main.
         run: dotnet pack dotnet-efcore-mcp.slnx --no-build --no-restore --configuration Release --output ./artifacts
 
+  # Mirrors .github/workflows/pr-title-lint.yml so the `ci` rollup can gate on the PR title;
+  # a job in another workflow cannot be listed in `needs`. Keep both patterns in sync.
+  pr-title:
+    name: Validate PR title (ci gate)
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Validate PR title
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          pattern='^(build|chore|ci|docs|feat|fix|perf|refactor|revert|style|test)(\([^)]+\))?!?: '
+          nested='^(build|chore|ci|docs|feat|fix|perf|refactor|revert|style|test)(\([^)]+\))?!?: (build|chore|ci|docs|feat|fix|perf|refactor|revert|style|test)(\([^)]+\))?!?: '
+          subject_pattern='.{4,}[^.[:space:]]$'
+          if [[ ! "$PR_TITLE" =~ $pattern ]] || [[ "$PR_TITLE" =~ $nested ]]; then
+            echo "Invalid PR title: \"$PR_TITLE\". Use \"feat(scope): subject\" or \"fix: subject\"."
+            exit 1
+          fi
+          subject="${PR_TITLE#*: }"
+          if [[ ! "$subject" =~ $subject_pattern ]]; then
+            echo "Invalid PR title: \"$PR_TITLE\". Subject must be at least 5 characters and not end with a period or whitespace."
+            exit 1
+          fi
+          echo "PR title OK: \"$PR_TITLE\""
+
   # The ruleset requires the legacy "Build and Test (.NET)" context today. This rollup is the
   # single check the baseline requires; the owner switches the ruleset to `ci`, then a follow-up
   # removes the legacy job name.
@@ -58,9 +85,15 @@ jobs:
       - name: Report CI result
         env:
           BUILD_RESULT: ${{ needs.build-and-test.result }}
+          TITLE_RESULT: ${{ needs.pr-title.result }}
         run: |
           if [[ "$BUILD_RESULT" != "success" ]]; then
             echo "CI checks failed"
             exit 1
           fi
+          if [[ "$TITLE_RESULT" != "success" && "$TITLE_RESULT" != "skipped" ]]; then
+            echo "PR title validation failed"
+            exit 1
+          fi
           echo "All required CI checks passed."
+
