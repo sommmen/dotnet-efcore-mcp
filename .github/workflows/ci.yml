@@ -76,7 +76,7 @@ jobs:
   # removes the legacy job name.
   ci:
     name: ci
-    needs: [build-and-test]
+    needs: [build-and-test, pr-title]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
