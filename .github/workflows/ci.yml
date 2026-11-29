@@ -71,9 +71,7 @@ jobs:
           fi
           echo "PR title OK: \"$PR_TITLE\""
 
-  # The ruleset requires the legacy "Build and Test (.NET)" context today. This rollup is the
-  # single check the baseline requires; the owner switches the ruleset to `ci`, then a follow-up
-  # removes the legacy job name.
+  # Terminal rollup: the ruleset requires this `ci` check as the only required status.
   ci:
     name: ci
     needs: [build-and-test, pr-title]

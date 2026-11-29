@@ -35,9 +35,7 @@ breakdown, implementation status, and where to track outstanding work.
 
 ## Branch protection
 
-The `ci` workflow ends in a terminal job named `ci`, which is the single check the repository baseline
-requires. The `main` ruleset currently requires the legacy `Build and Test (.NET)` job; the owner
-switches the ruleset to require `ci`, and a follow-up change then removes the legacy job name.
+The `ci` workflow ends in a terminal job named `ci`, which is the single status check the `main` ruleset requires.
 ## Feature and module guides
 
 Each module has its own implementation checklist, design decisions, and notes:
