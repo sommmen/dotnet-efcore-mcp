@@ -3,9 +3,8 @@
   <PropertyGroup>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
 
-    <!-- Not packable by default; DotnetEfCoreMcp.Server opts back in explicitly. QueryHost is an
-         internal runtime dependency bundled inside the Server package, not published on its own,
-         and the test/fixture projects are never published (the publish workflow packs the whole solution). -->
+    <!-- Not packable by default: only DotnetEfCoreMcp.Server opts in; QueryHost is bundled inside it and
+         the test projects are never published. -->
     <IsPackable>false</IsPackable>
 
     <!-- Output goes to .a/{bin,obj,publish}/<project>/<configuration>, see: https://learn.microsoft.com/en-us/dotnet/core/sdk/artifacts-output -->
