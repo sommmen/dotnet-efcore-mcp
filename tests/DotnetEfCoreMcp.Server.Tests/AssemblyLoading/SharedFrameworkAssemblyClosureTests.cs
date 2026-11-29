@@ -97,7 +97,7 @@ public sealed class SharedFrameworkAssemblyClosureTests
                     leaks.Add($"{name} -> {dependency}");
                 }
                 else if (!visited.Contains(dependency) && !KnownNamesWithoutAPhysicalAssembly.Contains(dependency)
-                    && (!SharedFrameworkAssemblyNames.Optional.Contains(dependency) || searchPaths.Any(path => IsAssemblyFile(path, dependency))))
+                    && (!SharedFrameworkAssemblyNames.Optional.Contains(dependency) || searchPaths.Any(searchPath => IsAssemblyFile(searchPath, dependency))))
                 {
                     queue.Enqueue(dependency);
                 }
