@@ -50,6 +50,13 @@ internal static class SharedAssemblyResolver
         ? "Use the EF Core 10 build of this server (package DotnetEfCoreMcp.Server, command dotnet-efcore-mcp), or align the target with this server's EF Core version."
         : $"Use the EF Core {targetMajor} build of this server (package DotnetEfCoreMcp.Server.EfCore{targetMajor}, command dotnet-efcore-mcp-ef{targetMajor}), or align the target with this server's EF Core version.";
 
+    // Only EF Core assemblies share their major with the EF Core build; SqlClient, Npgsql, SQLitePCLRaw
+    // and the like version independently, so their major says nothing about which server build to use.
+    private static string MajorGapAdvice(string simpleName, int requestedMajor) =>
+        simpleName.Contains("EntityFrameworkCore", StringComparison.OrdinalIgnoreCase)
+            ? MatchingBuildAdvice(requestedMajor)
+            : "Align the target's package versions with the ones this server ships, or use the build of this server that matches the target's EF Core major version (see docs/development/efcore-major-versions.md).";
+
     /// <summary>Attempts to resolve <paramref name="requestedName"/> from the default load context
     /// by simple name.</summary>
     /// <param name="requestedName">The assembly reference recorded in the target's metadata,
