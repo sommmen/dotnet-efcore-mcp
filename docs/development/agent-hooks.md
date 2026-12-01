@@ -99,6 +99,11 @@ Reference documentation: [Claude Code hooks](https://code.claude.com/docs/en/hoo
 only redirect an agent that already started writing LINQ by hand, by which point it has usually
 read half the entity source. Both are needed — Serena ships the same pairing for the same reason.
 
+A user-scope install fires in every repository on the machine, so both ctivate and emind first check
+that the workspace looks like an EF Core one (EfCoreWorkspaceProbe) and answer {} otherwise. emind
+caches the probe result in the per-session state, so the tree is scanned once per session rather than on
+every tool call. Workspace-scope installs are an explicit opt-in and skip the check.
+
 ## Detection heuristics
 
 Precision matters more than recall. A reminder that fires on every `List<T>.Where()` would train

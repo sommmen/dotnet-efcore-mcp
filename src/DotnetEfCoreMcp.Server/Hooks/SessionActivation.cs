@@ -118,7 +118,7 @@ public sealed class SessionActivation
     /// process working directory is the final fallback - hook handlers are launched in the session's
     /// own directory by all three clients.
     /// </remarks>
-    private static string ResolveWorkspace(string? payload)
+    internal static string ResolveWorkspace(string? payload)
     {
         if (!string.IsNullOrWhiteSpace(payload))
         {

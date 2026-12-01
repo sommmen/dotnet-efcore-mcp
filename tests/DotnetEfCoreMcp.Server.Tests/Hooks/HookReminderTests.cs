@@ -1,5 +1,6 @@
 using System.Text.Json;
 using DotnetEfCoreMcp.Server.Hooks;
+using DotnetEfCoreMcp.Server.Onboarding;
 
 namespace DotnetEfCoreMcp.Server.Tests.Hooks;
 
@@ -161,25 +162,74 @@ public class HookReminderTests : IDisposable
         Assert.Contains("LINQ validation", reminder.Evaluate(LinqWritePayload("s10"), HookClient.Claude), StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void Evaluate_UserScopeStaysQuietInWorkspacesWithoutEfCore()
+    {
+        var workspace = CreateWorkspace(usesEfCore: false);
+        var reminder = CreateReminder(out _);
+
+        Assert.Equal("{}", reminder.Evaluate(LinqWritePayload("u1", workspace), HookClient.Claude, InstallScope.User));
+    }
+
+    [Fact]
+    public void Evaluate_UserScopeRemindsInEfCoreWorkspaces()
+    {
+        var workspace = CreateWorkspace(usesEfCore: true);
+        var reminder = CreateReminder(out _);
+
+        Assert.Contains("LINQ validation", reminder.Evaluate(LinqWritePayload("u2", workspace), HookClient.Claude, InstallScope.User), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Evaluate_WorkspaceScopeRemindsWithoutProbing()
+    {
+        var workspace = CreateWorkspace(usesEfCore: false);
+        var reminder = CreateReminder(out _);
+
+        Assert.Contains("LINQ validation", reminder.Evaluate(LinqWritePayload("u3", workspace), HookClient.Claude), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Evaluate_UserScopeCachesTheProbeResultInTheSessionState()
+    {
+        var workspace = CreateWorkspace(usesEfCore: false);
+        var reminder = CreateReminder(out _);
+
+        reminder.Evaluate(LinqWritePayload("u4", workspace), HookClient.Claude, InstallScope.User);
+        File.WriteAllText(Path.Combine(workspace, "App.csproj"), """<Project><ItemGroup><PackageReference Include="Microsoft.EntityFrameworkCore" Version="9.0.0" /></ItemGroup></Project>""");
+
+        // The decision was cached for this session, so adding EF Core mid-session does not rescan the tree.
+        Assert.Equal("{}", reminder.Evaluate(LinqWritePayload("u4", workspace), HookClient.Claude, InstallScope.User));
+    }
+
+    private string CreateWorkspace(bool usesEfCore)
+    {
+        var workspace = Path.Combine(_stateDirectory, "workspaces", Guid.NewGuid().ToString("n"));
+        Directory.CreateDirectory(workspace);
+        var reference = usesEfCore ? """<PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="9.0.0" />""" : string.Empty;
+        File.WriteAllText(Path.Combine(workspace, "App.csproj"), $"<Project><ItemGroup>{reference}</ItemGroup></Project>");
+        return workspace;
+    }
     private HookReminder CreateReminder(out FakeTimeProvider time)
     {
         time = new FakeTimeProvider();
         return new HookReminder(new HookSessionStore(_stateDirectory), time);
     }
 
-    private static string LinqWritePayload(string sessionId) => CreatePayload(sessionId, "Edit", new
+    private static string LinqWritePayload(string sessionId, string? cwd = null) => CreatePayload(sessionId, "Edit", new
     {
         file_path = "/repo/src/Orders/OrderQueries.cs",
         new_string = "return await _context.Orders.Where(o => o.Total > 10).ToListAsync();",
-    });
+    }, cwd);
 
-    private static string CreatePayload(string sessionId, string toolName, object toolInput) =>
+    private static string CreatePayload(string sessionId, string toolName, object toolInput, string? cwd = null) =>
         JsonSerializer.Serialize(new
         {
             hook_event_name = "PostToolUse",
             session_id = sessionId,
             tool_name = toolName,
             tool_input = toolInput,
+            cwd,
         });
 
     public void Dispose()
