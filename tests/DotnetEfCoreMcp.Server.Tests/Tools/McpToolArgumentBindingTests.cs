@@ -37,7 +37,77 @@ public sealed class McpToolArgumentBindingTests
         Assert.Contains("yes please", text, StringComparison.Ordinal);
     }
 
-    private static async Task<string> CallSwapConnectionAsync(string arguments, CancellationToken cancellationToken)
+    [Theory]
+    [InlineData("""{"page":"0"}""", "`page` must be at least 1")]
+    [InlineData("""{"page":" 0 "}""", "`page` must be at least 1")]
+    [InlineData("""{"pageSize":"0"}""", "`pageSize` must be between 1 and 100")]
+    [InlineData("""{"pageSize":"101"}""", "`pageSize` must be between 1 and 100")]
+    [InlineData("""{"page":"2","pageSize":"101"}""", "`pageSize` must be between 1 and 100")]
+    [InlineData("""{"page":0}""", "`page` must be at least 1")]
+    public async Task GetSchema_BindsQuotedNumbers_AndKeepsOperationBounds(string arguments, string expected)
+    {
+        var text = await CallToolAsync("get_schema", arguments, TestContext.Current.CancellationToken);
+
+        Assert.Contains(expected, text, StringComparison.Ordinal);
+        Assert.DoesNotContain("JSON number", text, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("""{"page":"abc"}""", "page")]
+    [InlineData("""{"page":"1.5"}""", "page")]
+    [InlineData("""{"page":""}""", "page")]
+    [InlineData("""{"page":"99999999999"}""", "page")]
+    [InlineData("""{"pageSize":"-99999999999"}""", "pageSize")]
+    [InlineData("""{"pageSize":"1e2"}""", "pageSize")]
+    public async Task GetSchema_WithAMalformedOrOverflowingNumber_NamesTheExpectedJsonType(string arguments, string parameter)
+    {
+        var text = await CallToolAsync("get_schema", arguments, TestContext.Current.CancellationToken);
+
+        Assert.Contains(parameter, text, StringComparison.Ordinal);
+        Assert.Contains("JSON number", text, StringComparison.Ordinal);
+        Assert.Contains("Int32", text, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("""{"query":"x","maxResults":"0"}""")]
+    [InlineData("""{"query":"x","maxResults":"26"}""")]
+    [InlineData("""{"query":"x","maxResults":0}""")]
+    [InlineData("""{"query":"x","maxResults":26}""")]
+    public async Task SearchSchema_KeepsTheMaxResultsBounds_ForQuotedAndUnquotedNumbers(string arguments)
+    {
+        var text = await CallToolAsync("search_schema", arguments, TestContext.Current.CancellationToken);
+
+        Assert.Contains("`maxResults` must be between 1 and", text, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("""{"query":"","maxResults":"5"}""")]
+    [InlineData("""{"query":"","maxResults":"25"}""")]
+    [InlineData("""{"query":"","maxResults":null}""")]
+    [InlineData("""{"query":""}""")]
+    public async Task SearchSchema_AcceptsAQuotedNullOrOmittedNullableNumber(string arguments)
+    {
+        var text = await CallToolAsync("search_schema", arguments, TestContext.Current.CancellationToken);
+
+        Assert.Contains("`query` must not be empty", text, StringComparison.Ordinal);
+        Assert.DoesNotContain("maxResults", text, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("""{"query":"x","maxResults":"many"}""")]
+    [InlineData("""{"query":"x","maxResults":"99999999999"}""")]
+    public async Task SearchSchema_WithAMalformedOrOverflowingNullableNumber_NamesTheExpectedJsonType(string arguments)
+    {
+        var text = await CallToolAsync("search_schema", arguments, TestContext.Current.CancellationToken);
+
+        Assert.Contains("maxResults", text, StringComparison.Ordinal);
+        Assert.Contains("JSON number", text, StringComparison.Ordinal);
+    }
+
+    private static Task<string> CallSwapConnectionAsync(string arguments, CancellationToken cancellationToken) =>
+        CallToolAsync("swap_connection", arguments, cancellationToken);
+
+    private static async Task<string> CallToolAsync(string toolName, string arguments, CancellationToken cancellationToken)
     {
         using var process = StartServer();
         try
@@ -48,7 +118,7 @@ public sealed class McpToolArgumentBindingTests
             await SendAsync(process, """{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2024-11-05","capabilities":{},"clientInfo":{"name":"binding-test","version":"1"}}}""", timeout.Token);
             await ReadResponseAsync(process, 1, timeout.Token);
             await SendAsync(process, """{"jsonrpc":"2.0","method":"notifications/initialized"}""", timeout.Token);
-            await SendAsync(process, $$$"""{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"swap_connection","arguments":{{{arguments}}}}}""", timeout.Token);
+            await SendAsync(process, $$$"""{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"{{{toolName}}}","arguments":{{{arguments}}}}}""", timeout.Token);
 
             var response = await ReadResponseAsync(process, 2, timeout.Token);
             var result = response["result"] ?? response["error"] ?? throw new InvalidOperationException($"Unexpected response: {response}");
