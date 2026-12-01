@@ -31,17 +31,38 @@ public sealed class LenientToolInputFilter : OperationInvocationFilter
             if (type == typeof(bool))
             {
                 inputs[key] = bool.TryParse(text, out var flag)
-                    ? JsonDocument.Parse(flag ? "true" : "false").RootElement.Clone()
+                    ? JsonSerializer.SerializeToElement(flag)
                     : throw new OperationBindingException(
                         $"Input '{parameter.Name}' for operation '{context.Operation.Name}' must be a JSON boolean (true or false, unquoted); got the string \"{value.GetString()}\".");
             }
-            else if (IsNumeric(type) && double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out _))
+            else if (IsNumeric(type))
             {
-                inputs[key] = JsonDocument.Parse(text).RootElement.Clone();
+                inputs[key] = TryConvertNumber(type, text) is { } number
+                    ? number
+                    : throw new OperationBindingException(
+                        $"Input '{parameter.Name}' for operation '{context.Operation.Name}' must be a JSON number ({type.Name}); got the string \"{value.GetString()}\".");
             }
         }
 
         return default;
+    }
+
+    private static JsonElement? TryConvertNumber(Type type, string text)
+    {
+        const NumberStyles integer = NumberStyles.AllowLeadingSign;
+        var culture = CultureInfo.InvariantCulture;
+
+        if (type == typeof(int)) return int.TryParse(text, integer, culture, out var i) ? JsonSerializer.SerializeToElement(i) : null;
+        if (type == typeof(long)) return long.TryParse(text, integer, culture, out var l) ? JsonSerializer.SerializeToElement(l) : null;
+        if (type == typeof(short)) return short.TryParse(text, integer, culture, out var s) ? JsonSerializer.SerializeToElement(s) : null;
+        if (type == typeof(sbyte)) return sbyte.TryParse(text, integer, culture, out var sb) ? JsonSerializer.SerializeToElement(sb) : null;
+        if (type == typeof(byte)) return byte.TryParse(text, integer, culture, out var b) ? JsonSerializer.SerializeToElement(b) : null;
+        if (type == typeof(uint)) return uint.TryParse(text, integer, culture, out var ui) ? JsonSerializer.SerializeToElement(ui) : null;
+        if (type == typeof(ulong)) return ulong.TryParse(text, integer, culture, out var ul) ? JsonSerializer.SerializeToElement(ul) : null;
+        if (type == typeof(ushort)) return ushort.TryParse(text, integer, culture, out var us) ? JsonSerializer.SerializeToElement(us) : null;
+        if (type == typeof(decimal)) return decimal.TryParse(text, NumberStyles.Float, culture, out var m) ? JsonSerializer.SerializeToElement(m) : null;
+        if (type == typeof(float)) return float.TryParse(text, NumberStyles.Float, culture, out var f) && float.IsFinite(f) ? JsonSerializer.SerializeToElement(f) : null;
+        return double.TryParse(text, NumberStyles.Float, culture, out var d) && double.IsFinite(d) ? JsonSerializer.SerializeToElement(d) : null;
     }
 
     private static bool TryGetKey(IDictionary<string, JsonElement> inputs, string name, out string key)
@@ -54,3 +75,4 @@ public sealed class LenientToolInputFilter : OperationInvocationFilter
         type == typeof(int) || type == typeof(long) || type == typeof(short) || type == typeof(double)
         || type == typeof(float) || type == typeof(decimal) || type == typeof(byte);
 }
+
