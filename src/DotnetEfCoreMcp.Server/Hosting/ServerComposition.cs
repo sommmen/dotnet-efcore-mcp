@@ -228,6 +228,7 @@ public static class ServerComposition
     /// <inheritdoc cref="AddEfCoreMcpServer(HostApplicationBuilder)"/>
     public static void AddEfCoreMcpServer(IServiceCollection services)
     {
+        services.AddSingleton<DotNetAgentSurface.Core.IOperationInvocationFilter, LenientToolInputFilter>();
         services
             .AddMcpServer(options =>
             {

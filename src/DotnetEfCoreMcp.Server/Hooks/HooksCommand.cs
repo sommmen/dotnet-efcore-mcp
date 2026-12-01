@@ -57,7 +57,7 @@ public static class HooksCommand
             // The client only selects response details; defaulting keeps a misconfigured hook
             // useful rather than silent.
             var client = ParseClient(args) ?? HookClient.Claude;
-            output.Write(new HookReminder().Evaluate(input.ReadToEnd(), client));
+            output.Write(new HookReminder().Evaluate(input.ReadToEnd(), client, ResolveScope(args)));
         }
         catch (Exception)
         {

@@ -1,3 +1,4 @@
+using System.IO.Enumeration;
 using System.Reflection;
 using System.Reflection.Metadata;
 using System.Reflection.PortableExecutable;
@@ -23,7 +24,10 @@ public sealed class AssemblyDiscoveryException(string message, Exception? innerE
 /// returned, which avoids treating copied NuGet dependencies as target candidates.</summary>
 public sealed class AssemblyDiscoveryService
 {
-    public IReadOnlyList<AssemblyCandidate> Discover(string workspacePath)
+    /// <param name="workspacePath">The workspace directory to search.</param>
+    /// <param name="pathFilter">Optional case-insensitive substring of the project path. Applied while enumerating, so
+    /// projects that do not match are never read or probed.</param>
+    public IReadOnlyList<AssemblyCandidate> Discover(string workspacePath, string? pathFilter = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(workspacePath);
 
@@ -45,8 +49,8 @@ public sealed class AssemblyDiscoveryService
         try
         {
             var cache = new DbContextMetadataCache();
-            var ranked = Directory.EnumerateFiles(root, "*.csproj", SearchOption.AllDirectories)
-                .Where(path => !IsUnderExcludedDirectory(Path.GetRelativePath(root, path)))
+            var ranked = EnumerateProjects(root)
+                .Where(path => string.IsNullOrWhiteSpace(pathFilter) || Path.GetFullPath(path).Contains(pathFilter, StringComparison.OrdinalIgnoreCase))
                 .SelectMany(projectPath => DiscoverProjectOutputs(projectPath, root))
                 .Select(candidate => candidate with { LikelyContainsDbContext = ProbablyContainsDbContext(candidate.AssemblyPath, cache) })
                 .ToArray()
@@ -98,7 +102,7 @@ public sealed class AssemblyDiscoveryService
         {
             foreach (var artifactsDirectory in directory.EnumerateDirectories())
             {
-                if (artifactsDirectory.Name is "bin" or "obj" or ".git")
+                if (PrunedDirectoryNames.Contains(artifactsDirectory.Name))
                 {
                     continue;
                 }
@@ -195,11 +199,24 @@ public sealed class AssemblyDiscoveryService
 
         return new ProjectInfo(assemblyName, ReadProperty("TargetFramework"), declaredTestProject || referencesTestPackage || namedLikeTests);
     }
-    private static bool IsUnderExcludedDirectory(string relativePath) =>
-        relativePath.Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
-            .Any(segment => segment.Equals("bin", StringComparison.OrdinalIgnoreCase) ||
-                            segment.Equals("obj", StringComparison.OrdinalIgnoreCase) ||
-                            segment.Equals(".git", StringComparison.OrdinalIgnoreCase));
+    /// <summary>Directories that never hold a project to load but can hold tens of thousands of files, so the
+    /// walk does not descend into them.</summary>
+    private static readonly HashSet<string> PrunedDirectoryNames = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "bin", "obj", "node_modules", ".git", ".vs", ".hg", ".svn",
+    };
+
+    private static IEnumerable<string> EnumerateProjects(string root) =>
+        new FileSystemEnumerable<string>(
+            root,
+            static (ref FileSystemEntry entry) => entry.ToFullPath(),
+            new EnumerationOptions { RecurseSubdirectories = true, AttributesToSkip = 0 })
+        {
+            ShouldIncludePredicate = static (ref FileSystemEntry entry) =>
+                !entry.IsDirectory && entry.FileName.EndsWith(".csproj", StringComparison.OrdinalIgnoreCase),
+            ShouldRecursePredicate = static (ref FileSystemEntry entry) =>
+                !PrunedDirectoryNames.Contains(entry.FileName.ToString()),
+        };
 
     private static int ConfigurationRank(string configuration) =>
         configuration.Equals("Debug", StringComparison.OrdinalIgnoreCase) ? 0 :

@@ -124,14 +124,8 @@ public sealed class EfCoreMcpTools(
         RequireArgument(workspacePath, "workspacePath");
         try
         {
-            var candidates = assemblyDiscovery.Discover(workspacePath);
+            var candidates = assemblyDiscovery.Discover(workspacePath, pathFilter);
 
-            if (!string.IsNullOrWhiteSpace(pathFilter))
-            {
-                candidates = candidates
-                    .Where(candidate => candidate.ProjectPath.Contains(pathFilter, StringComparison.OrdinalIgnoreCase))
-                    .ToArray();
-            }
 
             var totalCandidateCount = candidates.Count;
 

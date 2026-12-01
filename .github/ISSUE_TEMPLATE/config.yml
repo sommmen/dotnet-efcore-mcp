@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Feedback skill for agents
+    url: https://github.com/sommmen/dotnet-efcore-mcp/blob/main/skills/dotnet-efcore-mcp-feedback/SKILL.md
+    about: Agents - read this skill before filing; it explains what to collect, how to write a repro without private code, and what to scrub.

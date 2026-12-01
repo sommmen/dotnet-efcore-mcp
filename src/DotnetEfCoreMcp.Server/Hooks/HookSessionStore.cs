@@ -19,6 +19,13 @@ public sealed class HookSessionState
     /// <summary>Whether the agent last reached this tool through its CLI rather than MCP, so reminders
     /// name shell commands instead of MCP tools.</summary>
     public bool UsesCli { get; set; }
+
+    /// <summary>The workspace last probed for EF Core, so a user-scope hook scans the tree once per
+    /// session rather than on every tool call.</summary>
+    public string? ProbedWorkspace { get; set; }
+
+    /// <summary>Whether <see cref="ProbedWorkspace"/> looked like an EF Core workspace.</summary>
+    public bool ProbedWorkspaceUsesEfCore { get; set; }
 }
 
 /// <summary>

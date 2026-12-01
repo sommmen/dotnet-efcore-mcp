@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using DotnetEfCoreMcp.Server.Onboarding;
 
 namespace DotnetEfCoreMcp.Server.Hooks;
 
@@ -91,7 +92,11 @@ public sealed class HookReminder
     /// Evaluates a hook payload and returns the JSON to write to stdout. Returns <c>{}</c> when no
     /// reminder is due, which every supported client treats as "no action".
     /// </summary>
-    public string Evaluate(string? payload, HookClient client)
+    /// <param name="payload">The raw hook payload.</param>
+    /// <param name="client">The client whose response envelope to emit.</param>
+    /// <param name="scope">The scope the hook was installed at. A user-scope hook fires in every
+    /// repository on the machine, so it stays silent unless the workspace looks like an EF Core one.</param>
+    public string Evaluate(string? payload, HookClient client, InstallScope scope = InstallScope.Workspace)
     {
         if (!HookToolCall.TryParse(payload, out var call) || call is null)
         {
@@ -105,6 +110,11 @@ public sealed class HookReminder
         }
 
         var state = _store.Load(call.SessionId);
+
+        if (scope is InstallScope.User && !IsEfCoreWorkspace(payload, call, state))
+        {
+            return EmptyResponse;
+        }
 
         // Using the MCP server or CLI is the behavior the reminder exists to produce, so it clears the
         // backlog and the cooldown: the agent has already validated against the real model.
@@ -149,6 +159,25 @@ public sealed class HookReminder
         _store.Save(call.SessionId, state);
 
         return BuildResponse(reminder, client);
+    }
+
+    /// <summary>
+    /// Whether the session's workspace uses EF Core. The probe walks the tree, so its result is kept in
+    /// the session state and only recomputed when the workspace changes.
+    /// </summary>
+    private bool IsEfCoreWorkspace(string? payload, HookToolCall call, HookSessionState state)
+    {
+        var workspace = call.Cwd is { Length: > 0 } cwd ? cwd : SessionActivation.ResolveWorkspace(payload);
+        if (state.ProbedWorkspace is { } known && string.Equals(known, workspace, StringComparison.Ordinal))
+        {
+            return state.ProbedWorkspaceUsesEfCore;
+        }
+
+        var applicable = EfCoreWorkspaceProbe.LooksLikeEfCoreWorkspace(workspace);
+        state.ProbedWorkspace = workspace;
+        state.ProbedWorkspaceUsesEfCore = applicable;
+        _store.Save(call.SessionId, state);
+        return applicable;
     }
 
     /// <summary>Clears all reminder state for the session named in the payload.</summary>

@@ -47,6 +47,35 @@ public sealed class AssemblyDiscoveryServiceTests : IDisposable
     }
 
     [Fact]
+    public void Discover_DoesNotDescendIntoNodeModulesOrOtherPrunedDirectories()
+    {
+        WriteProject("src/App/App.csproj");
+        WriteDll("src/App/bin/Debug/net8.0/App.dll", new DateTime(2026, 1, 1));
+        WriteProject("web/node_modules/pkg/Vendored.csproj");
+        WriteDll("web/node_modules/pkg/bin/Debug/net8.0/Vendored.dll", new DateTime(2026, 1, 1));
+        WriteProject(".git/modules/Hidden/Hidden.csproj");
+        WriteDll(".git/modules/Hidden/bin/Debug/net8.0/Hidden.dll", new DateTime(2026, 1, 1));
+
+        var candidates = _service.Discover(_workspace);
+
+        var candidate = Assert.Single(candidates);
+        Assert.EndsWith("App.dll", candidate.AssemblyPath);
+    }
+
+    [Fact]
+    public void Discover_WithPathFilter_OnlyReadsProjectsWhosePathMatches()
+    {
+        WriteProject("Northwind/Northwind.csproj");
+        WriteDll("Northwind/bin/Debug/net8.0/Northwind.dll", new DateTime(2026, 1, 1));
+        // A malformed project that matches nothing proves non-matching projects are skipped before they are parsed.
+        WriteProjectXml("Unrelated/Unrelated.csproj", "<Project");
+
+        var candidates = _service.Discover(_workspace, pathFilter: "northwind");
+
+        var candidate = Assert.Single(candidates);
+        Assert.EndsWith("Northwind.dll", candidate.AssemblyPath);
+    }
+    [Fact]
     public void Discover_ReturnsEmptyWhenProjectsHaveNotBeenBuilt()
     {
         WriteProject("App/App.csproj");
