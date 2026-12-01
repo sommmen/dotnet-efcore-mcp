@@ -186,7 +186,7 @@ public class HookReminderTests : IDisposable
         var workspace = CreateWorkspace(usesEfCore: false);
         var reminder = CreateReminder(out _);
 
-        Assert.Contains("LINQ validation", reminder.Evaluate(LinqWritePayload("u3", workspace), HookClient.Claude, InstallScope.Workspace), StringComparison.Ordinal);
+        Assert.Contains("LINQ validation", reminder.Evaluate(LinqWritePayload("u3", workspace), HookClient.Claude), StringComparison.Ordinal);
     }
 
     [Fact]

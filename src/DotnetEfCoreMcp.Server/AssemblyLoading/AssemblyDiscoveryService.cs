@@ -209,12 +209,12 @@ public sealed class AssemblyDiscoveryService
     private static IEnumerable<string> EnumerateProjects(string root) =>
         new FileSystemEnumerable<string>(
             root,
-            static (ref FileSystemEntry entry) => entry.ToFullPath(),
+            static (ref entry) => entry.ToFullPath(),
             new EnumerationOptions { RecurseSubdirectories = true, AttributesToSkip = 0 })
         {
-            ShouldIncludePredicate = static (ref FileSystemEntry entry) =>
+            ShouldIncludePredicate = static (ref entry) =>
                 !entry.IsDirectory && entry.FileName.EndsWith(".csproj", StringComparison.OrdinalIgnoreCase),
-            ShouldRecursePredicate = static (ref FileSystemEntry entry) =>
+            ShouldRecursePredicate = static (ref entry) =>
                 !PrunedDirectoryNames.Contains(entry.FileName.ToString()),
         };
 
