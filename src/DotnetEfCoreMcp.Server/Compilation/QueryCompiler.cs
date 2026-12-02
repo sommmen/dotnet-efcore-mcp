@@ -87,13 +87,74 @@ public sealed class QueryCompiler(QueryCompilationOptions options)
                 ? $" Available DbSet properties: {string.Join(", ", source.DbSetPropertyNames.Select(name => $"`{name}`"))}."
                 : string.Empty;
             var memberHints = GetEntityMemberHints(errors, compilation, syntaxTree, source, modelFactory, cancellationToken);
-            throw new QueryExecutionException($"The C# query could not be compiled: {string.Join(" ", messages)}{attribution}{dbSets}{memberHints}");
+            var entityRootHints = GetEntityTypeRootHints(errors, compilation, syntaxTree, source, cancellationToken);
+            throw new QueryExecutionException($"The C# query could not be compiled: {string.Join(" ", messages)}{attribution}{dbSets}{memberHints}{entityRootHints}");
         }
 
         EnsureNoSandboxedNamespaceUsage(compilation, syntaxTree, source);
 
         return new CompiledQuery(pe.ToArray(), pdb.ToArray());
     }
+
+    /// <summary>Names the DbSet property when the query starts from an entity type name (<c>Order</c>)
+    /// instead of its DbSet (<c>Orders</c>); Roslyn then reports a misleading CS0411 on the first LINQ
+    /// operator rather than anything about the root (#197).</summary>
+    private static string GetEntityTypeRootHints(Diagnostic[] errors, CSharpCompilation compilation, SyntaxTree tree,
+        GeneratedUserQuerySource source, CancellationToken cancellationToken)
+    {
+        if (source.DbSetPropertyNames.Count == 0) return string.Empty;
+
+        try
+        {
+            var root = tree.GetRoot(cancellationToken);
+            var lines = tree.GetText(cancellationToken).Lines;
+            if (source.QueryHeaderLineCount >= lines.Count) return string.Empty;
+            var queryStart = lines[source.QueryHeaderLineCount].Start;
+            var semanticModel = compilation.GetSemanticModel(tree);
+            var queryErrorSpans = errors
+                .Where(d => d.Location.IsInSource && d.Location.GetLineSpan().StartLinePosition.Line >= source.QueryHeaderLineCount)
+                .Select(d => d.Location.SourceSpan)
+                .ToArray();
+            var hints = new List<string>();
+            foreach (var identifier in root.DescendantNodes().OfType<IdentifierNameSyntax>())
+            {
+                if (identifier.SpanStart < queryStart
+                    || identifier.Parent is not MemberAccessExpressionSyntax member
+                    || member.Expression != identifier
+                    || identifier.Ancestors().OfType<AnonymousFunctionExpressionSyntax>().Any()
+                    || semanticModel.GetSymbolInfo(identifier, cancellationToken).Symbol is not INamedTypeSymbol type)
+                    continue;
+
+                var chain = member.AncestorsAndSelf()
+                    .TakeWhile(n => n is MemberAccessExpressionSyntax or InvocationExpressionSyntax)
+                    .Last();
+                if (!queryErrorSpans.Any(span => chain.Span.IntersectsWith(span))) continue;
+
+                var matches = source.DbSetPropertyNames
+                    .Where(name => semanticModel.LookupSymbols(queryStart, name: name)
+                        .Select(GetMemberType)
+                        .OfType<INamedTypeSymbol>()
+                        .Any(t => t.TypeArguments.Length == 1 && SymbolEqualityComparer.Default.Equals(t.TypeArguments[0], type)))
+                    .ToArray();
+                if (matches.Length == 0) continue;
+
+                var properties = string.Join(" or ", matches.Select(name => $"`{name}`"));
+                hints.Add($" `{type.Name}` is the entity type, not a query root. Use the DbSet property {properties} (or `Set<{type.Name}>()`).");
+            }
+            return string.Concat(hints.Distinct(StringComparer.Ordinal));
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            return string.Empty;
+        }
+    }
+
+    private static ITypeSymbol? GetMemberType(ISymbol symbol) => symbol switch
+    {
+        IPropertySymbol property => property.Type,
+        ILocalSymbol local => local.Type,
+        _ => null,
+    };
 
     private static string GetEntityMemberHints(Diagnostic[] errors, CSharpCompilation compilation, SyntaxTree tree,
         GeneratedUserQuerySource source, Func<Microsoft.EntityFrameworkCore.Metadata.IModel>? modelFactory, CancellationToken cancellationToken)
