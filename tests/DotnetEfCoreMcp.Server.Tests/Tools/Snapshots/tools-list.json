@@ -56,48 +56,6 @@
       }
     },
     {
-      "name": "delete_entity",
-      "description": "Deletes one metadata-validated entity from a Development ReadWrite connection. This destructive tool is disabled unless EntityMutations:Enabled is explicitly true; it always rejects Production and ReadOnly connections.",
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "contextName": {
-            "description": "CLR type name of the DbContext, as returned by list_contexts.",
-            "type": "string"
-          },
-          "entity": {
-            "description": "CLR type name of the entity to delete.",
-            "type": "string"
-          },
-          "key": {
-            "description": "Complete primary-key values by exact property name.",
-            "type": "object"
-          },
-          "concurrency": {
-            "description": "Original values for every concurrency-token property, when required.",
-            "type": [
-              "object",
-              "null"
-            ],
-            "default": null
-          },
-          "connectionName": {
-            "description": "Logical connection name from the server registry. Required whenever more than one connection is registered; if omitted and exactly one connection is registered, that connection is used.",
-            "type": [
-              "string",
-              "null"
-            ],
-            "default": null
-          }
-        },
-        "required": [
-          "contextName",
-          "entity",
-          "key"
-        ]
-      }
-    },
-    {
       "name": "describe_migration",
       "description": "Describes the structured Up or Down operations of an EF Core migration without generating or executing SQL. Accepts a full migration ID or a unique case-insensitive suffix/name. Always available, including Production and ReadOnly connections; connectionName only selects the provider and the database is never opened. SQL operation bodies are capped server-side.",
       "inputSchema": {
@@ -136,59 +94,6 @@
         "required": [
           "contextName",
           "migrationId"
-        ]
-      }
-    },
-    {
-      "name": "generate_migration_script",
-      "description": "Generates a preview SQL migration script between two migration IDs via IMigrator.GenerateScript. This is a preview only: the script is never executed, no transaction is opened, and the database is never mutated. Unavailable unless Migrations:Enabled is explicitly set to true on the server; always rejected for Production and ReadOnly connections. The generated SQL is capped server-side and truncated at a best-effort statement boundary when it exceeds the cap.",
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "contextName": {
-            "description": "CLR type name of the DbContext, as returned by list_contexts.",
-            "type": "string"
-          },
-          "connectionName": {
-            "description": "Logical connection name from the server's connection registry. Omit to use the active connection selected by swap_connection.",
-            "type": [
-              "string",
-              "null"
-            ],
-            "default": null
-          },
-          "fromMigration": {
-            "description": "Migration ID to script from (exclusive). Omit or pass \"0\" to script from the beginning of history.",
-            "type": [
-              "string",
-              "null"
-            ],
-            "default": null
-          },
-          "toMigration": {
-            "description": "Migration ID to script to (inclusive). Omit to script through the latest known migration.",
-            "type": [
-              "string",
-              "null"
-            ],
-            "default": null
-          },
-          "idempotent": {
-            "description": "If true (default), generate a script safe to run on an already-applied database (__EFMigrationsHistory-guarded). Not every provider supports idempotent scripts.",
-            "type": "boolean",
-            "default": true
-          },
-          "migrationsAssembly": {
-            "description": "Simple name or DLL path of the assembly containing the migrations, when they live in a different assembly than the DbContext type. Omit when migrations are in the same assembly as the DbContext (the default). A simple name is resolved as a dependency of the currently loaded target assembly; a path is loaded explicitly, subject to the same AssemblyLoader:AllowedRoots restriction as load_assembly.",
-            "type": [
-              "string",
-              "null"
-            ],
-            "default": null
-          }
-        },
-        "required": [
-          "contextName"
         ]
       }
     },
@@ -281,40 +186,6 @@
             "default": null
           }
         }
-      }
-    },
-    {
-      "name": "insert_entity",
-      "description": "Inserts one metadata-validated entity into a Development ReadWrite connection. This destructive tool is disabled unless EntityMutations:Enabled is explicitly true; it always rejects Production and ReadOnly connections.",
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "contextName": {
-            "description": "CLR type name of the DbContext, as returned by list_contexts.",
-            "type": "string"
-          },
-          "entity": {
-            "description": "CLR type name of the entity to insert.",
-            "type": "string"
-          },
-          "values": {
-            "description": "Values for writable scalar properties.",
-            "type": "object"
-          },
-          "connectionName": {
-            "description": "Logical connection name from the server registry. Required whenever more than one connection is registered; if omitted and exactly one connection is registered, that connection is used.",
-            "type": [
-              "string",
-              "null"
-            ],
-            "default": null
-          }
-        },
-        "required": [
-          "contextName",
-          "entity",
-          "values"
-        ]
       }
     },
     {
@@ -647,52 +518,6 @@
       }
     },
     {
-      "name": "run_sql_query",
-      "description": "Executes a parameterized raw SQL command against a Development ReadWrite connection. This potentially destructive tool is unavailable unless RawSqlExecution:Enabled is explicitly set to true on the server; it is always rejected for Production and ReadOnly connections. Use @p0, @p1, ... placeholders for values provided through parameters. Result rows are capped server-side.",
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "contextName": {
-            "description": "CLR type name of the DbContext, as returned by list_contexts.",
-            "type": "string"
-          },
-          "sql": {
-            "description": "Raw SQL command text. Use @p0, @p1, ... for values rather than embedding them in this string.",
-            "type": "string"
-          },
-          "connectionName": {
-            "description": "Logical connection name from the server's connection registry. Omit to use the active connection selected by swap_connection.",
-            "type": [
-              "string",
-              "null"
-            ],
-            "default": null
-          },
-          "parameters": {
-            "description": "Positional parameter values referenced by SQL placeholders @p0, @p1, ...",
-            "type": [
-              "array",
-              "null"
-            ],
-            "items": {},
-            "default": null
-          },
-          "targetName": {
-            "description": "Optional name of a target registered via load_assembly's targetName parameter. Omit to use the current default target.",
-            "type": [
-              "string",
-              "null"
-            ],
-            "default": null
-          }
-        },
-        "required": [
-          "contextName",
-          "sql"
-        ]
-      }
-    },
-    {
       "name": "search_schema",
       "description": "Searches the schema for a DbContext, matching entity names, property names, and relationship (navigation) names against a case-insensitive substring query. Reuses the schema already discovered by get_schema for this context if one is cached, otherwise builds and caches it on demand - a prior get_schema call is never required. Returns compact matches only (not full entity definitions); use get_entity_schema for a complete slice.",
       "inputSchema": {
@@ -796,53 +621,6 @@
         },
         "required": [
           "contextName"
-        ]
-      }
-    },
-    {
-      "name": "update_entity",
-      "description": "Updates one metadata-validated entity in a Development ReadWrite connection. This destructive tool is disabled unless EntityMutations:Enabled is explicitly true; it always rejects Production and ReadOnly connections.",
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "contextName": {
-            "description": "CLR type name of the DbContext, as returned by list_contexts.",
-            "type": "string"
-          },
-          "entity": {
-            "description": "CLR type name of the entity to update.",
-            "type": "string"
-          },
-          "key": {
-            "description": "Complete primary-key values by exact property name.",
-            "type": "object"
-          },
-          "values": {
-            "description": "Non-empty values for writable scalar properties to change.",
-            "type": "object"
-          },
-          "concurrency": {
-            "description": "Original values for every concurrency-token property, when required.",
-            "type": [
-              "object",
-              "null"
-            ],
-            "default": null
-          },
-          "connectionName": {
-            "description": "Logical connection name from the server registry. Required whenever more than one connection is registered; if omitted and exactly one connection is registered, that connection is used.",
-            "type": [
-              "string",
-              "null"
-            ],
-            "default": null
-          }
-        },
-        "required": [
-          "contextName",
-          "entity",
-          "key",
-          "values"
         ]
       }
     }

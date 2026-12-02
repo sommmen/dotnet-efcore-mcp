@@ -294,6 +294,16 @@ script support, unknown migration IDs), and proof that the tools never mutate th
 database (no `Migrate()`, `ExecuteSqlRaw`, transaction, or `SaveChanges` call, and no database
 file is created as a side effect of previewing a script).
 
+### Config-gated tools are not advertised
+
+`run_sql_query` (`RawSqlExecution:Enabled`), `generate_migration_script` (`Migrations:Enabled`) and
+`insert_entity` / `update_entity` / `delete_entity` (`EntityMutations:Enabled`) are left out of the MCP
+`tools/list` result while their option is off, so agents do not find the restriction by calling them.
+`ServerComposition.IsToolAdvertised` decides this when the MCP tools are registered, after configuration is
+bound; the in-handler guards remain as defence in depth, and the plain CLI still lists every command. The
+advertised surface is pinned by `Tools/Snapshots/tools-list.json` (default configuration, so the gated
+tools are absent there).
+
 ## P1 #12 — structured mutation tools
 
 The three structured, single-entity write tools — `insert_entity`, `update_entity`, and

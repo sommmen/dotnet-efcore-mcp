@@ -755,6 +755,10 @@ dotnet user-secrets set "RawSqlExecution:Enabled" "true"
 $env:DOTNETEFCOREMCP_RAWSQLEXECUTION__ENABLED = "true"
 ```
 
+Disabled gated tools (`run_sql_query`, `generate_migration_script`, `insert_entity`, `update_entity`,
+`delete_entity`) are not listed by `tools/list` at all, so an MCP client only sees them once the matching
+gate is enabled and the server restarted. The CLI still lists every command.
+
 Raw SQL positional values must use provider parameters named `@p0`, `@p1`, and so on (for
 example, `SELECT * FROM Users WHERE Id = @p0` with `parameters: [42]`); values are passed as
 ADO.NET parameters rather than interpolated. Result rows are materialized up to the configured

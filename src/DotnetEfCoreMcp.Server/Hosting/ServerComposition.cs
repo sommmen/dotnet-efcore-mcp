@@ -14,8 +14,10 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using System.Reflection;
 using DotNetAgentSurface.Mcp;
 using ModelContextProtocol.Protocol;
+using ModelContextProtocol.Server;
 using OpenTelemetry.Exporter;
 using OpenTelemetry.Metrics;
 using OpenTelemetry.Trace;
@@ -228,6 +230,10 @@ public static class ServerComposition
     /// <inheritdoc cref="AddEfCoreMcpServer(HostApplicationBuilder)"/>
     public static void AddEfCoreMcpServer(IServiceCollection services)
     {
+        var rawSqlExecutionEnabled = GetRegisteredOptions<RawSqlExecutionOptions>(services).Enabled;
+        var migrationsEnabled = GetRegisteredOptions<MigrationsOptions>(services).Enabled;
+        var entityMutationsEnabled = GetRegisteredOptions<EntityMutationsOptions>(services).Enabled;
+
         services.AddSingleton<DotNetAgentSurface.Core.IOperationInvocationFilter, LenientToolInputFilter>();
         services
             .AddMcpServer(options =>
@@ -261,6 +267,7 @@ public static class ServerComposition
                     {
                         options.SafetyMapping = McpToolSafetyMapping.None;
                         options.ResolveTargetsFromServices = true;
+                        options.Include = method => IsToolAdvertised(method, rawSqlExecutionEnabled, migrationsEnabled, entityMutationsEnabled);
                     }));
 
         // WithStdioServerTransport() above wires up the single-session hosted service that actually runs
@@ -275,6 +282,24 @@ public static class ServerComposition
             "DotnetEfCoreMcp.Server",
             provider.GetService<ILoggerFactory>()));
     }
+
+    /// <summary>Whether a tool is listed by <c>tools/list</c>: the config-gated tools are left out
+    /// while their option is off, so agents do not discover the restriction by calling them. The
+    /// in-handler guards stay as defence in depth.</summary>
+    internal static bool IsToolAdvertised(MethodInfo method, bool rawSqlExecutionEnabled, bool migrationsEnabled, bool entityMutationsEnabled) =>
+        method.GetCustomAttribute<McpServerToolAttribute>()?.Name switch
+        {
+            "run_sql_query" => rawSqlExecutionEnabled,
+            "generate_migration_script" => migrationsEnabled,
+            "insert_entity" or "update_entity" or "delete_entity" => entityMutationsEnabled,
+            _ => true,
+        };
+
+    // Options are bound and registered as instances by AddEfCoreServices; reading them from the collection
+    // keeps tool registration in step with the configuration the server actually runs with.
+    private static T GetRegisteredOptions<T>(IServiceCollection services)
+        where T : class, new() =>
+        services.LastOrDefault(descriptor => descriptor.ServiceType == typeof(T))?.ImplementationInstance as T ?? new T();
 
     /// <summary>Loads the configured target assemblies after the host is built. With
     /// <paramref name="throwOnConfiguredAssemblyFailure"/> a <c>TargetAssemblyPath</c> that cannot be
