@@ -100,6 +100,43 @@ public sealed class QueryCompilerTests
         Assert.Contains("`Customers`", ex.Message, StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData("SampleAppDbContext", "Order.Select(o => o.Amount)", "Order", "Orders")]
+    [InlineData("SampleAppDbContext", "Order.OrderBy(o => o.Amount).Select(o => o.Id)", "Order", "Orders")]
+    [InlineData("SampleAppDbContext", "var result = Customer.Select(c => c.Name); return result;", "Customer", "Customers")]
+    [InlineData("ApplicationFactoryDbContext", "Customer.Select(c => c.Name)", "Customer", "Customers")]
+    public async Task CompileAsync_EntityTypeNameAsQueryRoot_NamesTheDbSetProperty(
+        string contextName, string query, string entityName, string dbSetName)
+    {
+        var service = new AssemblyLoaderService();
+        var handle = service.Load(FixturePaths.SampleAppDllPath);
+        var contextType = DbContextScanner.FindDbContextTypes(handle.Assembly).Descriptors
+            .Single(d => d.Name == contextName).ClrType;
+        var source = UserQuerySourceGenerator.Generate(contextType, query, "entityroot");
+        var compiler = new QueryCompiler(new QueryCompilationOptions());
+
+        var ex = await Assert.ThrowsAsync<QueryExecutionException>(
+            () => compiler.CompileAsync(source, handle, DatabaseProvider.Sqlite, CancellationToken.None));
+
+        Assert.Contains($"`{entityName}` is the entity type, not a query root.", ex.Message, StringComparison.Ordinal);
+        Assert.Contains($"`{dbSetName}`", ex.Message, StringComparison.Ordinal);
+        Assert.Contains($"`Set<{entityName}>()`", ex.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task CompileAsync_EntityTypeNameInsideValidQuery_AddsNoEntityRootHint()
+    {
+        var (contextType, handle) = LoadSampleAppDbContext();
+        var source = UserQuerySourceGenerator.Generate(
+            contextType, "Orders.Select(o => o.Customer).OfType<Customer>().Missing()", "entitynoroot");
+        var compiler = new QueryCompiler(new QueryCompilationOptions());
+
+        var ex = await Assert.ThrowsAsync<QueryExecutionException>(
+            () => compiler.CompileAsync(source, handle, DatabaseProvider.Sqlite, CancellationToken.None));
+
+        Assert.DoesNotContain("is the entity type, not a query root", ex.Message, StringComparison.Ordinal);
+    }
+
     [Fact]
     public async Task CompileAsync_UnknownNameInLambda_DoesNotSuggestQueryRoots()
     {
