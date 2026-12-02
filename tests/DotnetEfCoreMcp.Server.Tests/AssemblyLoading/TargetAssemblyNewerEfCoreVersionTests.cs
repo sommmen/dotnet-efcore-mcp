@@ -105,6 +105,6 @@ public sealed class TargetAssemblyNewerEfCoreVersionTests
         var diagnostic = Assert.Single(
             handle.DependencyDiagnostics,
             d => d.Contains("Microsoft.EntityFrameworkCore", StringComparison.Ordinal));
-        Assert.Contains("10.0.14", diagnostic, StringComparison.Ordinal);
+        Assert.Contains("10.0.15", diagnostic, StringComparison.Ordinal);
     }
 }

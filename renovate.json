@@ -38,6 +38,50 @@
       "automerge": true
     },
     {
+      "description": "The default build is EF Core 10 / net10.0. Packages in Directory.Packages.props and the root global.json stay on the 10.x line, because a 11.x package does not restore for net10.0 (NU1202) and Npgsql 10.x refuses EF Core 11 (NU1608). The EF Core 11 build is declared separately in Directory.Packages.EfCore11.props.",
+      "matchFileNames": [
+        "Directory.Packages.props",
+        "global.json"
+      ],
+      "matchDepNames": [
+        "/^Microsoft\\.EntityFrameworkCore(\\.|$)/",
+        "/^Microsoft\\.AspNetCore\\.Identity\\.EntityFrameworkCore$/",
+        "/^Microsoft\\.Extensions\\.Configuration\\./",
+        "/^Microsoft\\.Extensions\\.Hosting$/",
+        "/^System\\.Reflection\\.MetadataLoadContext$/",
+        "/^System\\.Security\\.Cryptography\\.Pkcs$/",
+        "dotnet-sdk"
+      ],
+      "allowedVersions": "/^10\\./"
+    },
+    {
+      "description": "The EF Core 11 build (EfCoreMajor=11) stays on the 11.x line, so the 11.x package patches land here without ever touching the EF Core 10 defaults.",
+      "matchFileNames": [
+        "Directory.Packages.EfCore11.props"
+      ],
+      "allowedVersions": "/^11\\./"
+    },
+    {
+      "description": "tests/Fixtures/NewerEfCoreApp deliberately pins EF Core one patch ABOVE the server's pin (see its README), so it is raised by hand. A Renovate bump moves it in lockstep with the server and silently removes the coverage.",
+      "matchFileNames": [
+        "tests/Fixtures/NewerEfCoreApp/**"
+      ],
+      "enabled": false
+    },
+    {
+      "description": "Npgsql.EntityFrameworkCore.PostgreSQL 10.0.4 and later require Microsoft.EntityFrameworkCore >= 10.0.15, which is the newest 10.0 patch. tests/Fixtures/NewerEfCoreApp must pin EF Core above the server's, so the server cannot move to 10.0.15 until 10.0.16 exists. Hold the EF Core 10 provider at 10.0.3 until then, then drop this cap.",
+      "matchManagers": [
+        "nuget"
+      ],
+      "matchFileNames": [
+        "Directory.Packages.props"
+      ],
+      "matchDepNames": [
+        "Npgsql.EntityFrameworkCore.PostgreSQL"
+      ],
+      "allowedVersions": "/^10\\.0\\.[0-3]$/"
+    },
+    {
       "description": "EfCore.SchemaCompare reflects over EF Core's internal DesignTimeServicesBuilder and its major version tracks EF Core's, so it joins the 'dotnet monorepo' group that bumps EF Core and lands in the same PR. Not automerged, like the rest of that group.",
       "matchManagers": [
         "nuget"
