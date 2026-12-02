@@ -61,14 +61,12 @@ Adding a future major (EF Core 12) means one more `Directory.Packages.EfCore12.p
 
 ### Why the root `global.json` is untouched
 
-[#156](https://github.com/sommmen/dotnet-efcore-mcp/pull/156) (Renovate, "dotnet monorepo to v11")
-bumps `global.json` and the default package versions to 11 in one step. That would make EF Core 11
-the *default* flavour and drop EF Core 10. The side-by-side design is independent of it: this change
-works against the current pins and does not edit what that PR edits, except `Directory.Packages.props`
-(one `Import` at the top and one at the bottom) and the `publish.yml` setup step. If #156 lands first,
-the EF Core 10 flavour has to move to an `EfCoreMajor=10` override file and the default flips; that is
-a mechanical follow-up and should be a deliberate decision, not a Renovate side effect.
-
+[#156](https://github.com/sommmen/dotnet-efcore-mcp/pull/156) (Renovate, "dotnet monorepo to v11") bumped
+`global.json` and the default package versions to 11 in one step. That would make EF Core 11 the *default*
+flavour and drop EF Core 10, and it fails restore on `net10.0`. The side-by-side design is independent of it:
+`renovate.json` pins `Directory.Packages.props` and `global.json` to the 10.x line and
+`Directory.Packages.EfCore11.props` to the 11.x line, so each flavour only receives its own major. Making EF Core 11
+the default flavour has to be a deliberate decision, not a Renovate side effect.
 ## What differs between the flavours
 
 - **Microsoft.Data.SqlClient** moves from 6.x (EF Core 10) to 7.x (EF Core 11). 7.x no longer

@@ -24,3 +24,15 @@ enabled on the repository, and any protected branch must allow it.
 
 - <https://docs.renovatebot.com/key-concepts/automerge/>
 - <https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/configuring-pull-request-merges/managing-auto-merge-for-pull-requests-in-your-repository#managing-auto-merge>
+
+### EF Core 10 and EF Core 11 builds
+
+The repository builds against two EF Core majors (see
+[EF Core major versions](../development/efcore-major-versions.md)), so `renovate.json` keeps them apart:
+
+- `Directory.Packages.props` and the root `global.json` stay on the 10.x line (`allowedVersions`), because an 11.x
+  package does not restore for `net10.0` (NU1202) and Npgsql 10.x refuses EF Core 11 (NU1608).
+- `Directory.Packages.EfCore11.props` stays on the 11.x line.
+- `tests/Fixtures/NewerEfCoreApp` is excluded: it pins EF Core one patch above the server on purpose and is raised by hand.
+- Npgsql.EntityFrameworkCore.PostgreSQL 10.0.4+ needs `Microsoft.EntityFrameworkCore` >= 10.0.15, the newest 10.0 patch, so
+  the EF Core 10 provider is held at 10.0.3 until the server and the fixture can move to 10.0.15 and 10.0.16.
