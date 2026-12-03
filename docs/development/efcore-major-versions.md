@@ -104,6 +104,25 @@ The server also needs a **runtime at least as new as the target's**: targets loa
 `net11.0` target needs the .NET 11 runtime (the EF Core 11 build requires it anyway, and the EF Core
 10 build already rolls forward to the newest installed runtime, see #176).
 
+## Mismatched targets are handed to the matching build (#204)
+
+A server only hosts targets on its own EF Core major, and an agent cannot change the build its MCP client configured. Instead of
+leaving it at a dead end (where it was reading the stored connection strings and querying the database directly, bypassing the
+read-only and production protections), the server delegates:
+
+- `EfCoreMajorProbe` reads the target's EF Core major from its `.deps.json` (falling back to the `Microsoft.EntityFrameworkCore.dll` beside it) without loading it.
+- `CrossMajorRouter` (an invocation filter on both the MCP and the CLI surface) forwards every target-bound tool call for such a
+  target to the matching build, started as a stdio MCP child, and re-renders the child's JSON in the parent's output format.
+  Tools that need no target (`list_connections`, `swap_connection`, ...) stay in the parent.
+- The parent keeps the connection registry. Before each forwarded call it makes the child's active connection match its own,
+  and a production connection is only passed on with the `allowProduction` acknowledgement the parent already holds. Connection strings never cross
+  the boundary: the child reads the same user secrets and environment, plus the parent's in-memory `--config` overrides. `ToolOutput:Format`, update checks and telemetry are fixed for the child, and `CrossMajor:Enabled=false` stops it forwarding again.
+- The child is found at `CrossMajor:Ef<major>:Command` (+ `:Arguments`), else in the .NET global tools directory, else fetched with `dnx
+  <package>@<exact parent version>` when `CrossMajor:AutoInstall` is true (the default for `dnx` and npm launches). It must report the parent's package version.
+- If no child can be used, the error says so, tells the agent to ask the user to configure the matching build, and forbids reading stored connection strings as a workaround.
+- A CLI process starts the child on the first forwarded call and stops it when the command ends; `load_assembly` for such a target is remembered in the session like any other.
+- Not forwarded: the query host pool and `QueryExecution:OutOfProcessHostPath` stay the child's own, and `AssemblyLoader:Targets` entries for another major are only reachable through the session-recorded target.
+
 ## Testing
 
 The suite builds its fixtures for the flavour it runs in, so the same tests prove EF Core 11 support:
@@ -111,6 +130,7 @@ The suite builds its fixtures for the flavour it runs in, so the same tests prov
 - `EfCoreMajorTargetTests` asserts that the `SampleApp` fixture references the server's EF Core major,
   runs from `net<major>.0`, is discovered without load warnings, has a readable model, and returns rows
   through both the in-process and the out-of-process query host.
+- `CrossMajorTargetTests` relabel a copy of `SampleApp` as another EF Core major and forward it to this build's own server, over the CLI and a real MCP stdio client, including the refused production swap and the no-bypass error text.
 - `NewerEfCoreApp` pins an EF Core 10 *patch* above the server and only applies to the EF Core 10 build
   (its tests skip on the EF Core 11 build, which has no newer patch to pin yet).
 - Version-specific assertions (EF Core `ProductVersion`, update-command text, hook package id) are

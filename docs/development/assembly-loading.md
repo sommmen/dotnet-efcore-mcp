@@ -91,7 +91,7 @@ Tests: [`tests/DotnetEfCoreMcp.Server.Tests/AssemblyLoading`](../../tests/Dotnet
   - **EF Core major versions (#183):** the shared copy only unifies targets on the server's own EF Core
     major, so the server is built once per major (`-p:EfCoreMajor=11` gives the `net11.0` / EF Core 11
     build, shipped as `DotnetEfCoreMcp.Server.EfCore11`). A major-version gap still throws
-    `AssemblyLoadFailedException`, now naming the build that matches the target. Design, packaging and the
+    `AssemblyLoadFailedException`, now naming the build that matches the target. Tool calls for such a target are handed to that build out of process (#204). Design, packaging and the
     `compare_schema` limitation: [EF Core major versions](./efcore-major-versions.md).
 - [x] Handle assembly load failures gracefully (missing file, wrong TFM/runtime mismatch, missing dependencies) with clear error messages surfaced to the MCP client
 - [x] Detect and handle stale/locked DLLs (e.g. project was rebuilt while the server was running)

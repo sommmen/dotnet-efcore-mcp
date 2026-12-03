@@ -78,6 +78,7 @@ public static class ServerComposition
         }
 
         builder.Services.AddSingleton<ConnectionRegistry>();
+        builder.Services.AddSingleton<CrossMajorRouter>();
         builder.Services.AddSingleton<SchemaCache>();
         // Query safety limits (row/width caps, timeout margin) are configurable from the "QueryExecution"
         // section (env vars, user secrets, etc., same layering as "Connections" above) so they can be
@@ -235,6 +236,7 @@ public static class ServerComposition
         var entityMutationsEnabled = GetRegisteredOptions<EntityMutationsOptions>(services).Enabled;
 
         services.AddSingleton<DotNetAgentSurface.Core.IOperationInvocationFilter, LenientToolInputFilter>();
+        AddCrossMajorFilters(services);
         services
             .AddMcpServer(options =>
             {
@@ -281,6 +283,15 @@ public static class ServerComposition
             Console.OpenStandardOutput(),
             "DotnetEfCoreMcp.Server",
             provider.GetService<ILoggerFactory>()));
+    }
+
+    /// <summary>Registers the filters that hand a call for a target built against another EF Core major to the
+    /// matching build. The result filter goes first so it still runs after the routing filter short-circuits.</summary>
+    internal static void AddCrossMajorFilters(IServiceCollection services)
+    {
+        services.AddSingleton<DotNetAgentSurface.Core.IOperationInvocationFilter, CrossMajorResultFilter>();
+        services.AddSingleton<DotNetAgentSurface.Core.IOperationInvocationFilter>(provider =>
+            new CrossMajorRoutingFilter(provider.GetRequiredService<CrossMajorRouter>()));
     }
 
     /// <summary>Whether a tool is listed by <c>tools/list</c>: the config-gated tools are left out
@@ -334,7 +345,12 @@ public static class ServerComposition
             LoadFirstDiscoveredContextAssembly(services, workspacePath, logger);
         }
 
-        if (!string.IsNullOrWhiteSpace(configuredAssemblyPath))
+        var router = services.GetRequiredService<CrossMajorRouter>();
+        if (!string.IsNullOrWhiteSpace(configuredAssemblyPath) && router.TryRegister(configuredAssemblyPath, null, out var configuredMajor))
+        {
+            logger.LogInformation("Target assembly {Path} was compiled against EF Core {Major}; tool calls for it go to the matching build of this server.", configuredAssemblyPath, configuredMajor);
+        }
+        else if (!string.IsNullOrWhiteSpace(configuredAssemblyPath))
         {
             var loader = services.GetRequiredService<AssemblyLoaderService>();
             try
@@ -363,6 +379,11 @@ public static class ServerComposition
             if (string.IsNullOrWhiteSpace(targetOptions.Path))
             {
                 logger.LogWarning("Skipping AssemblyLoader:Targets entry '{TargetName}': no Path configured.", targetName);
+                continue;
+            }
+
+            if (router.TryRegister(targetOptions.Path, targetName, out _))
+            {
                 continue;
             }
 
@@ -407,6 +428,21 @@ public static class ServerComposition
         var loader = services.GetRequiredService<AssemblyLoaderService>();
         foreach (var candidate in discovered.Where(c => c.LikelyContainsDbContext).Take(MaxWorkspaceCandidatesToLoad))
         {
+            var outcome = services.GetRequiredService<CrossMajorRouter>().TryRegisterCandidate(candidate.AssemblyPath, out var candidateMajor);
+            if (outcome == CrossMajorRouter.CandidateOutcome.NoDbContext)
+            {
+                logger.LogInformation("Skipped candidate {AssemblyPath}: the EF Core {Major} build found no DbContext in it.", candidate.AssemblyPath, candidateMajor);
+                continue;
+            }
+
+            if (outcome == CrossMajorRouter.CandidateOutcome.Registered)
+            {
+                logger.LogInformation(
+                    "Automatically selected target assembly {AssemblyPath} from workspace {WorkspacePath}; it was compiled against EF Core {Major}, so tool calls for it go to the matching build of this server.",
+                    candidate.AssemblyPath, fullWorkspace, candidateMajor);
+                return;
+            }
+
             try
             {
                 var handle = loader.Load(candidate.AssemblyPath);
