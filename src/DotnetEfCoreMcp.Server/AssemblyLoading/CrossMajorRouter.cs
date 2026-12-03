@@ -43,6 +43,7 @@ internal sealed class CrossMajorRouter(
 
     private readonly IAgentSession _session = agentSession ?? new InMemoryAgentSession();
     private readonly System.Collections.Concurrent.ConcurrentDictionary<string, string> _foreign = new(StringComparer.Ordinal);
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<string, DateTimeOffset> _foreignLoadedAt = new(StringComparer.Ordinal);
     private readonly SemaphoreSlim _gate = new(1, 1);
     private readonly Lock _targetsLock = new();
     private readonly Dictionary<int, ChildServer> _children = [];
@@ -80,8 +81,70 @@ internal sealed class CrossMajorRouter(
             return false;
         }
 
-        _foreign[Normalize(targetName)] = Path.GetFullPath(path);
+        var name = Normalize(targetName);
+        _foreign[name] = Path.GetFullPath(path);
+        _foreignLoadedAt[name] = DateTimeOffset.UtcNow;
         return true;
+    }
+
+    internal enum CandidateOutcome
+    {
+        NotForeign,
+        Registered,
+        NoDbContext,
+    }
+
+    /// <summary>Like <see cref="TryRegister"/>, but has the matching build load the candidate first, so an assembly the
+    /// discovery heuristic wrongly flagged is not registered. When that build cannot be started the candidate is still
+    /// registered, so the call that needs it reports how to configure it.</summary>
+    internal CandidateOutcome TryRegisterCandidate(string path, out int major)
+    {
+        if (!IsRoutable(path, out major))
+        {
+            return CandidateOutcome.NotForeign;
+        }
+
+        if (!HasDbContextAsync(major, Path.GetFullPath(path), CancellationToken.None).GetAwaiter().GetResult())
+        {
+            return CandidateOutcome.NoDbContext;
+        }
+
+        TryRegister(path, null, out _);
+        return CandidateOutcome.Registered;
+    }
+
+    private async Task<bool> HasDbContextAsync(int major, string fullPath, CancellationToken cancellationToken)
+    {
+        await _gate.WaitAsync(cancellationToken);
+        try
+        {
+            var child = await GetChildAsync(major, cancellationToken);
+            var loaded = await EnsureLoadedAsync(child, fullPath, force: true, cancellationToken);
+            if (loaded is null || loaded.IsError == true)
+            {
+                return loaded is null;
+            }
+
+            try
+            {
+                using var json = JsonDocument.Parse(string.Join("\n", loaded.Content.OfType<TextContentBlock>().Select(block => block.Text)));
+                return !json.RootElement.TryGetProperty("discoveredDbContexts", out var contexts)
+                    || contexts.ValueKind != JsonValueKind.Array
+                    || contexts.GetArrayLength() > 0;
+            }
+            catch (JsonException)
+            {
+                return true;
+            }
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException and not OutOfMemoryException)
+        {
+            return true;
+        }
+        finally
+        {
+            _gate.Release();
+        }
     }
     private static string Normalize(string? name) =>
         string.IsNullOrWhiteSpace(name) || name == AssemblyLoaderService.DefaultTargetAlias ? AssemblyLoaderService.DefaultTargetName : name;
@@ -128,6 +191,11 @@ internal sealed class CrossMajorRouter(
             return null;
         }
 
+        if (operation.Equals("list_loaded_assemblies", StringComparison.OrdinalIgnoreCase))
+        {
+            return ListLoadedAssemblies();
+        }
+
         var targetName = StringInput(inputs, "targetName");
         var isLoad = operation.Equals("load_assembly", StringComparison.OrdinalIgnoreCase);
         var isSelect = operation.Equals("select_target", StringComparison.OrdinalIgnoreCase);
@@ -141,7 +209,14 @@ internal sealed class CrossMajorRouter(
         {
             if (isLoad)
             {
-                _foreign.TryRemove(Normalize(targetName), out _);
+                var replaced = string.IsNullOrWhiteSpace(targetName)
+                    ? _session.Get<string>(ToolSessionKeys.DefaultTarget) ?? loader.CurrentDefaultTargetName
+                    : Normalize(targetName);
+                if (_foreign.TryRemove(replaced, out _) && string.IsNullOrWhiteSpace(targetName)
+                    && replaced != loader.CurrentDefaultTargetName && !string.IsNullOrWhiteSpace(path))
+                {
+                    PromoteToNativeDefault(path, replaced);
+                }
             }
 
             return null;
@@ -179,6 +254,7 @@ internal sealed class CrossMajorRouter(
                 }
 
                 _foreign[name] = fullPath;
+                _foreignLoadedAt[name] = DateTimeOffset.UtcNow;
                 return ToResult(loaded!);
             }
 
@@ -203,6 +279,71 @@ internal sealed class CrossMajorRouter(
         {
             _gate.Release();
         }
+    }
+
+    // The tool's native load of an omitted targetName replaces the loader's default, which must be the target the session selected.
+    private void PromoteToNativeDefault(string path, string name)
+    {
+        try
+        {
+            loader.Load(path, name == AssemblyLoaderService.DefaultTargetName ? null : name);
+            loader.SelectDefault(name);
+        }
+        catch (Exception ex) when (ex is AssemblyLoadFailedException or UnknownAssemblyTargetException)
+        {
+        }
+    }
+
+    private OperationInvocationResult? ListLoadedAssemblies()
+    {
+        var native = loader.ListTargets();
+        var nativeNames = native.Select(target => target.Name).ToHashSet(StringComparer.Ordinal);
+        var foreign = new Dictionary<string, string>(StringComparer.Ordinal);
+        lock (_targetsLock)
+        {
+            foreach (var (name, path) in _session.Get<Dictionary<string, string>>(ToolSessionKeys.Targets) ?? [])
+            {
+                var key = Normalize(name);
+                if (!nativeNames.Contains(key) && IsRoutable(path, out _))
+                {
+                    foreign[key] = path;
+                }
+            }
+        }
+
+        foreach (var (name, path) in _foreign)
+        {
+            foreign[name] = path;
+        }
+
+        if (foreign.Count == 0)
+        {
+            return null;
+        }
+
+        var defaultName = _session.Get<string>(ToolSessionKeys.DefaultTarget) is { } selected ? Normalize(selected) : loader.CurrentDefaultTargetName;
+        if (!foreign.ContainsKey(defaultName) && !nativeNames.Contains(defaultName))
+        {
+            defaultName = loader.CurrentDefaultTargetName;
+        }
+
+        static string Display(string name) => name == AssemblyLoaderService.DefaultTargetName ? AssemblyLoaderService.DefaultTargetAlias : name;
+        var targets = native
+            .Where(target => !foreign.ContainsKey(target.Name))
+            .Select(target => (target.Name, Path: target.Handle.AssemblyPath, LoadedAt: (DateTimeOffset?)target.Handle.LoadedAtUtc))
+            .Concat(foreign.Select(pair => (
+                Name: pair.Key,
+                Path: pair.Value,
+                LoadedAt: _foreignLoadedAt.TryGetValue(pair.Key, out var loadedAt) ? loadedAt : (DateTimeOffset?)null)))
+            .Select(target => new
+            {
+                targetName = Display(target.Name),
+                assemblyPath = target.Path,
+                loadedAtUtc = target.LoadedAt,
+                isDefault = target.Name == defaultName,
+            })
+            .ToList();
+        return OperationInvocationResult.Success(formatter.Format(new { defaultTargetName = Display(defaultName), targets }));
     }
 
     internal static string ChildPackage(int major) => major == 10 ? "DotnetEfCoreMcp.Server" : $"DotnetEfCoreMcp.Server.EfCore{major}";

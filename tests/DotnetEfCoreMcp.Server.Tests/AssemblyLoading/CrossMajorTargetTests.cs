@@ -135,10 +135,13 @@ public sealed partial class CrossMajorTargetTests : IDisposable
 
         var load = await Text(client, "load_assembly", new() { ["assemblyPath"] = target });
         var count = await Text(client, "run_query", new() { ["contextName"] = "SampleAppDbContext", ["query"] = "Customers.Count()" });
+        var listing = await Text(client, "list_loaded_assemblies", new());
         var production = await client.CallToolAsync("swap_connection", new Dictionary<string, object?> { ["connectionName"] = "Prod" }, cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Contains("SampleAppDbContext", load, StringComparison.Ordinal);
         Assert.Contains("3", count, StringComparison.Ordinal);
+        Assert.Contains(Path.GetFileName(target), listing, StringComparison.Ordinal);
+        Assert.Contains(_directory.Replace("\\", "\\\\", StringComparison.Ordinal), listing.Replace("/", "\\", StringComparison.Ordinal), StringComparison.OrdinalIgnoreCase);
         Assert.True(production.IsError);
     }
 

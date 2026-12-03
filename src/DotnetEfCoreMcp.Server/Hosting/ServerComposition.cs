@@ -428,7 +428,14 @@ public static class ServerComposition
         var loader = services.GetRequiredService<AssemblyLoaderService>();
         foreach (var candidate in discovered.Where(c => c.LikelyContainsDbContext).Take(MaxWorkspaceCandidatesToLoad))
         {
-            if (services.GetRequiredService<CrossMajorRouter>().TryRegister(candidate.AssemblyPath, null, out var candidateMajor))
+            var outcome = services.GetRequiredService<CrossMajorRouter>().TryRegisterCandidate(candidate.AssemblyPath, out var candidateMajor);
+            if (outcome == CrossMajorRouter.CandidateOutcome.NoDbContext)
+            {
+                logger.LogInformation("Skipped candidate {AssemblyPath}: the EF Core {Major} build found no DbContext in it.", candidate.AssemblyPath, candidateMajor);
+                continue;
+            }
+
+            if (outcome == CrossMajorRouter.CandidateOutcome.Registered)
             {
                 logger.LogInformation(
                     "Automatically selected target assembly {AssemblyPath} from workspace {WorkspacePath}; it was compiled against EF Core {Major}, so tool calls for it go to the matching build of this server.",
