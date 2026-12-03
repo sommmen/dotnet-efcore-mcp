@@ -42,16 +42,22 @@ internal sealed class CrossMajorRouter(
     private static readonly int[] ShippedMajors = [10, 11];
 
     private readonly IAgentSession _session = agentSession ?? new InMemoryAgentSession();
-    private readonly Dictionary<string, string> _foreign = new(StringComparer.Ordinal);
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<string, string> _foreign = new(StringComparer.Ordinal);
     private readonly SemaphoreSlim _gate = new(1, 1);
+    private readonly Lock _targetsLock = new();
     private readonly Dictionary<int, ChildServer> _children = [];
 
-    internal bool IsEnabled => configuration.GetValue<bool?>(EnabledKey) != false;
+    internal bool IsEnabled => IsEnabledIn(configuration);
 
-    private bool IsRoutable(string path, out int major)
+    private static bool IsEnabledIn(IConfiguration configuration) => configuration.GetValue<bool?>(EnabledKey) != false;
+
+    private bool IsRoutable(string path, out int major) => IsRoutable(configuration, path, out major);
+
+    /// <summary>Whether a call for the target at <paramref name="path"/> is handed to another build, by the same rules the router applies.</summary>
+    internal static bool IsRoutable(IConfiguration configuration, string path, out int major)
     {
         major = 0;
-        if (!IsEnabled || !File.Exists(path) || EfCoreMajorProbe.Find(path) is not { } probed || probed == EfCoreMajorProbe.ServerMajor)
+        if (!IsEnabledIn(configuration) || !File.Exists(path) || EfCoreMajorProbe.Find(path) is not { } probed || probed == EfCoreMajorProbe.ServerMajor)
         {
             return false;
         }
@@ -102,14 +108,18 @@ internal sealed class CrossMajorRouter(
         {
         }
 
-        var remembered = _session.Get<Dictionary<string, string>>(ToolSessionKeys.Targets) ?? [];
-        if (remembered.TryGetValue(name, out var path))
+        lock (_targetsLock)
         {
-            return path;
-        }
+            var remembered = _session.Get<Dictionary<string, string>>(ToolSessionKeys.Targets) ?? [];
+            if (remembered.TryGetValue(name, out var path))
+            {
+                return path;
+            }
 
-        return string.IsNullOrWhiteSpace(targetName) && remembered.Count == 1 ? remembered.Values.Single() : null;
+            return string.IsNullOrWhiteSpace(targetName) && remembered.Count == 1 ? remembered.Values.Single() : null;
+        }
     }
+
     /// <returns>The forwarded result, or <see langword="null"/> when the call stays in this process.</returns>
     public async ValueTask<OperationInvocationResult?> RouteAsync(string operation, IReadOnlyDictionary<string, JsonElement>? inputs, CancellationToken cancellationToken)
     {
@@ -131,7 +141,7 @@ internal sealed class CrossMajorRouter(
         {
             if (isLoad)
             {
-                _foreign.Remove(Normalize(targetName));
+                _foreign.TryRemove(Normalize(targetName), out _);
             }
 
             return null;
@@ -159,9 +169,15 @@ internal sealed class CrossMajorRouter(
                 var name = string.IsNullOrWhiteSpace(targetName)
                     ? _session.Get<string>(ToolSessionKeys.DefaultTarget) ?? loader.CurrentDefaultTargetName
                     : Normalize(targetName);
-                var targets = _session.Get<Dictionary<string, string>>(ToolSessionKeys.Targets) ?? [];
-                targets[name] = fullPath;
-                _session.Set(ToolSessionKeys.Targets, targets);
+                lock (_targetsLock)
+                {
+                    var targets = new Dictionary<string, string>(_session.Get<Dictionary<string, string>>(ToolSessionKeys.Targets) ?? [])
+                    {
+                        [name] = fullPath,
+                    };
+                    _session.Set(ToolSessionKeys.Targets, targets);
+                }
+
                 _foreign[name] = fullPath;
                 return ToResult(loaded!);
             }

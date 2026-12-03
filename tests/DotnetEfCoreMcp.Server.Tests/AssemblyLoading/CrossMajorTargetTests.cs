@@ -25,7 +25,7 @@ public sealed partial class CrossMajorTargetTests : IDisposable
         {
             Directory.Delete(_directory, recursive: true);
         }
-        catch (IOException)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
         }
     }
@@ -88,6 +88,9 @@ public sealed partial class CrossMajorTargetTests : IDisposable
 
         var result = await _host.RunAsync(ChildFlags().Concat(["--assembly", target, "list_contexts"]).ToArray());
 
+        // No Ef98 command is configured, so a forwarded or fetched call would fail; success means this process served it natively.
+        Assert.Equal(0, result.ExitCode);
+        Assert.Contains("SampleAppDbContext", result.Output, StringComparison.Ordinal);
         Assert.DoesNotContain("could not be used", result.Error + result.Output, StringComparison.Ordinal);
     }
 

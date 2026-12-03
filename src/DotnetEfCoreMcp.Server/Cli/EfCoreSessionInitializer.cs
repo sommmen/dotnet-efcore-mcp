@@ -58,7 +58,7 @@ public sealed class EfCoreSessionInitializer(
         foreach (var (name, path) in targets)
         {
             // Targets seeded from --assembly or configuration win over remembered ones.
-            if (alreadyLoaded.Contains(name) || (File.Exists(path) && EfCoreMajorProbe.IsForeign(path)))
+            if (alreadyLoaded.Contains(name) || CrossMajorRouter.IsRoutable(configuration, path, out _))
             {
                 continue;
             }
@@ -79,7 +79,7 @@ public sealed class EfCoreSessionInitializer(
             return;
         }
 
-        if (targets.TryGetValue(defaultTarget, out var defaultPath) && File.Exists(defaultPath) && EfCoreMajorProbe.IsForeign(defaultPath))
+        if (targets.TryGetValue(defaultTarget, out var defaultPath) && CrossMajorRouter.IsRoutable(configuration, defaultPath, out _))
         {
             return;
         }
