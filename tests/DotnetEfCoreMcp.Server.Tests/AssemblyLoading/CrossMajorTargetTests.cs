@@ -141,8 +141,14 @@ public sealed partial class CrossMajorTargetTests : IDisposable
         Assert.Contains("SampleAppDbContext", load, StringComparison.Ordinal);
         Assert.Contains("3", count, StringComparison.Ordinal);
         Assert.Contains(Path.GetFileName(target), listing, StringComparison.Ordinal);
-        Assert.Contains(_directory.Replace("\\", "\\\\", StringComparison.Ordinal), listing.Replace("/", "\\", StringComparison.Ordinal), StringComparison.OrdinalIgnoreCase);
-        Assert.True(production.IsError);
+        Assert.Contains(
+            _directory.Replace('\\', '/'),
+            listing.Replace("\\\\", "/", StringComparison.Ordinal).Replace('\\', '/'),
+            StringComparison.OrdinalIgnoreCase);
+        var refusal = string.Concat(production.Content.OfType<TextContentBlock>().Select(block => block.Text));
+        Assert.True(production.IsError == true, refusal);
+        Assert.Contains("protected", refusal, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("allowProduction", refusal, StringComparison.Ordinal);
     }
 
     private static async Task<string> Text(McpClient client, string tool, Dictionary<string, object?> arguments)

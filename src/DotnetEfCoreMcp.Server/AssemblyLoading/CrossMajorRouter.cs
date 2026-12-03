@@ -97,6 +97,8 @@ internal sealed class CrossMajorRouter(
     /// <summary>Like <see cref="TryRegister"/>, but has the matching build load the candidate first, so an assembly the
     /// discovery heuristic wrongly flagged is not registered. When that build cannot be started the candidate is still
     /// registered, so the call that needs it reports how to configure it.</summary>
+    private static readonly TimeSpan CandidateVerificationTimeout = TimeSpan.FromSeconds(30);
+
     internal CandidateOutcome TryRegisterCandidate(string path, out int major)
     {
         if (!IsRoutable(path, out major))
@@ -104,7 +106,18 @@ internal sealed class CrossMajorRouter(
             return CandidateOutcome.NotForeign;
         }
 
-        if (!HasDbContextAsync(major, Path.GetFullPath(path), CancellationToken.None).GetAwaiter().GetResult())
+        using var verification = new CancellationTokenSource(CandidateVerificationTimeout);
+        bool hasDbContext;
+        try
+        {
+            hasDbContext = HasDbContextAsync(major, Path.GetFullPath(path), verification.Token).GetAwaiter().GetResult();
+        }
+        catch (OperationCanceledException)
+        {
+            hasDbContext = true;
+        }
+
+        if (!hasDbContext)
         {
             return CandidateOutcome.NoDbContext;
         }
@@ -137,7 +150,7 @@ internal sealed class CrossMajorRouter(
                 return true;
             }
         }
-        catch (Exception ex) when (ex is not OperationCanceledException and not OutOfMemoryException)
+        catch (Exception ex) when (ex is not OutOfMemoryException && !cancellationToken.IsCancellationRequested)
         {
             return true;
         }
@@ -280,7 +293,7 @@ internal sealed class CrossMajorRouter(
                 .ToDictionary(pair => pair.Key, pair => (object?)pair.Value, StringComparer.OrdinalIgnoreCase);
             return ToResult(await child.Client.CallToolAsync(operation, arguments, cancellationToken: cancellationToken));
         }
-        catch (Exception ex) when (ex is not OperationCanceledException and not OutOfMemoryException)
+        catch (Exception ex) when (ex is not OutOfMemoryException && !cancellationToken.IsCancellationRequested)
         {
             return OperationInvocationResult.VerbatimFailure(
                 $"The target was compiled against EF Core {major}, but this server build uses EF Core {EfCoreMajorProbe.ServerMajor}, and the matching build could not be used: " +
