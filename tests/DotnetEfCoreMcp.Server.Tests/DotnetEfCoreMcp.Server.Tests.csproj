@@ -37,6 +37,7 @@
          target below ensures it is built before the test assembly runs. -->
     <None Include="..\Fixtures\SampleApp\SampleApp.csproj" />
     <None Include="..\Fixtures\NoContextApp\NoContextApp.csproj" />
+    <None Include="..\Fixtures\OlderLoggingTargetApp\OlderLoggingTargetApp.csproj" />
     <None Include="..\Fixtures\BrokenDependencyApp\BrokenDependencyApp.csproj" />
     <None Include="..\Fixtures\BrokenDependencyApp.Dependency\BrokenDependencyApp.Dependency.csproj" />
     <None Include="..\Fixtures\PackageDependencyApp\PackageDependencyApp.csproj" />
@@ -57,6 +58,7 @@
   <Target Name="BuildFixtureAssemblies" BeforeTargets="Build">
     <Exec Command="dotnet build &quot;$(MSBuildThisFileDirectory)..\Fixtures\SampleApp\SampleApp.csproj&quot; $(FixtureBuildArguments)" WorkingDirectory="$(FixtureBuildWorkingDirectory)" />
     <Exec Command="dotnet build &quot;$(MSBuildThisFileDirectory)..\Fixtures\NoContextApp\NoContextApp.csproj&quot; $(FixtureBuildArguments)" WorkingDirectory="$(FixtureBuildWorkingDirectory)" />
+    <Exec Command="dotnet build &quot;$(MSBuildThisFileDirectory)..\Fixtures\OlderLoggingTargetApp\OlderLoggingTargetApp.csproj&quot; $(FixtureBuildArguments)" Condition="'$(EfCoreMajor)' == '10'" WorkingDirectory="$(FixtureBuildWorkingDirectory)" />
     <Exec Command="dotnet build &quot;$(MSBuildThisFileDirectory)..\Fixtures\BrokenDependencyApp\BrokenDependencyApp.csproj&quot; $(FixtureBuildArguments)" WorkingDirectory="$(FixtureBuildWorkingDirectory)" />
     <Exec Command="dotnet build &quot;$(MSBuildThisFileDirectory)..\Fixtures\PackageDependencyApp\PackageDependencyApp.csproj&quot; $(FixtureBuildArguments)" WorkingDirectory="$(FixtureBuildWorkingDirectory)" />
     <Exec Command="dotnet build &quot;$(MSBuildThisFileDirectory)..\Fixtures\IdentityApp\IdentityApp.csproj&quot; $(FixtureBuildArguments)" WorkingDirectory="$(FixtureBuildWorkingDirectory)" />

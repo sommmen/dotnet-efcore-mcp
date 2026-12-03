@@ -153,6 +153,31 @@ public sealed class SharedAssemblyResolverTests
             () => SharedAssemblyResolver.TryResolveFromDefaultContext(requested, out _, out _));
     }
 
+    [Fact]
+    public void TryResolveFromDefaultContext_RuntimeLibraryOlderMajorThanServerCopy_ReturnsServerCopyWithoutWarning()
+    {
+        var shipped = typeof(Microsoft.Extensions.Logging.ILogger).Assembly.GetName();
+        var requested = new AssemblyName(shipped.Name!) { Version = new Version(shipped.Version!.Major - 1, 0, 0, 0) };
+
+        var resolved = SharedAssemblyResolver.TryResolveFromDefaultContext(requested, out var assembly, out var warning);
+
+        // The server rolls forward to the newest installed runtime, so a target built a release earlier
+        // references a lower major of Microsoft.Extensions.* than the server holds (#202). That is
+        // forward compatible, unlike the same gap on EF Core, which the tests above keep rejecting.
+        Assert.True(resolved);
+        Assert.Same(typeof(Microsoft.Extensions.Logging.ILogger).Assembly, assembly);
+        Assert.Null(warning);
+    }
+
+    [Fact]
+    public void TryResolveFromDefaultContext_RuntimeLibraryNewerMajorThanServerCopy_StillThrows()
+    {
+        var shipped = typeof(Microsoft.Extensions.Logging.ILogger).Assembly.GetName();
+        var requested = new AssemblyName(shipped.Name!) { Version = new Version(shipped.Version!.Major + 1, 0, 0, 0) };
+
+        Assert.Throws<AssemblyLoadFailedException>(
+            () => SharedAssemblyResolver.TryResolveFromDefaultContext(requested, out _, out _));
+    }
     private static AssemblyName NewerThanServer() =>
         new("Microsoft.EntityFrameworkCore")
         {

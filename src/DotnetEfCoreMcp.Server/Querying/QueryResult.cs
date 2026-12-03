@@ -58,6 +58,11 @@ public static class QueryExceptionDetail
         if (cause is null)
             return null;
 
+        // The runtime rewraps anything thrown from AssemblyLoadContext.Load in a FileLoadException with a
+        // generic message; the server's own explanation is the inner AssemblyLoadFailedException (#202).
+        if (cause is FileLoadException { InnerException: AssemblyLoading.AssemblyLoadFailedException loadFailure })
+            cause = loadFailure;
+
         var detail = cause.Message.Trim();
         return string.IsNullOrEmpty(detail) ? null : $"{cause.GetType().Name}: {detail}";
     }

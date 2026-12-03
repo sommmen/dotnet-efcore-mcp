@@ -26,6 +26,18 @@ public static class FixturePaths
     private static string GetSourceProjectDllPath(string projectName, string assemblyFileName)
         => GetArtifactsDllPath(projectName, assemblyFileName);
 
+    /// <summary>References <c>Microsoft.Extensions.Logging.Abstractions</c> 9.0.0.0, a lower major than any copy the
+    /// server process can have loaded; see <c>SharedAssemblyResolver</c> and #202.</summary>
+    public static string OlderLoggingTargetAppDllPath
+    {
+        get
+        {
+            // The EF Core 11 SDK prunes the older Logging.Abstractions reference (NU1510), so only the EF Core 10 build builds this fixture.
+            Assert.SkipUnless(NewerEfCoreAppApplies, "OlderLoggingTargetApp pins an older Microsoft.Extensions major and only applies to the EF Core 10 build.");
+            return GetFixtureDllPath("OlderLoggingTargetApp", "OlderLoggingTargetApp.dll");
+        }
+    }
+
     public static string NoContextAppDllPath => GetFixtureDllPath("NoContextApp", "NoContextApp.dll");
 
     public static string BrokenDependencyAppDllPath => GetFixtureDllPath("BrokenDependencyApp", "BrokenDependencyApp.dll");
@@ -96,3 +108,4 @@ public static class FixturePaths
         return "net" + new FrameworkName(attribute.FrameworkName).Version.ToString(2);
     }
 }
+

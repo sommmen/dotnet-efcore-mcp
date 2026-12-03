@@ -103,7 +103,7 @@ internal static class SharedAssemblyResolver
             // load the target's own copy, splitting DbContext's type identity and reproducing the
             // very "no DbContext found" symptom this type exists to fix (#115). So fail loudly,
             // naming both versions and the remedy.
-            if (requestedVersion.Major != resolvedVersion.Major)
+            if (requestedVersion.Major != resolvedVersion.Major && !IsForwardCompatibleAcrossMajors(simpleName, requestedVersion, resolvedVersion))
             {
                 throw new AssemblyLoadFailedException(
                     $"The target was compiled against '{simpleName}' {requestedVersion}, but this MCP server ships " +
@@ -128,6 +128,13 @@ internal static class SharedAssemblyResolver
         assembly = resolved;
         return true;
     }
+
+    // Microsoft.Extensions.* versions with the runtime and stays compatible with older references (#202), so only
+    // a higher server copy qualifies; a target ahead of the server and EF Core assemblies still fail loudly.
+    private static bool IsForwardCompatibleAcrossMajors(string simpleName, Version requestedVersion, Version resolvedVersion) =>
+        resolvedVersion > requestedVersion
+        && simpleName.StartsWith("Microsoft.Extensions.", StringComparison.OrdinalIgnoreCase)
+        && !simpleName.Contains("EntityFrameworkCore", StringComparison.OrdinalIgnoreCase);
 
     private static Assembly? FindAlreadyLoaded(string simpleName) =>
         AssemblyLoadContext.Default.Assemblies.FirstOrDefault(candidate =>
