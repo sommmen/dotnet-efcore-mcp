@@ -8,7 +8,8 @@
     <!-- Regression fixture for #202. The assembly references Microsoft.Extensions.Logging.Abstractions
          9.0.0.0, an OLDER major than the copy the server process has loaded (the .NET 11 shared
          framework's 11.0.0.0 when the server rolls forward, 10.0.0.0 otherwise), without needing a
-         particular runtime installed. Opts out of CPM to pin the older package. -->
+         particular runtime installed. Opts out of CPM to pin the older package; the EF Core 11 SDK would prune it,
+         so only the EF Core 10 build builds this fixture. -->
     <ManagePackageVersionsCentrally>false</ManagePackageVersionsCentrally>
   </PropertyGroup>
 
@@ -17,4 +18,5 @@
   </ItemGroup>
 
 </Project>
+
 

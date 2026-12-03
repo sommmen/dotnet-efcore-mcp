@@ -58,7 +58,7 @@
   <Target Name="BuildFixtureAssemblies" BeforeTargets="Build">
     <Exec Command="dotnet build &quot;$(MSBuildThisFileDirectory)..\Fixtures\SampleApp\SampleApp.csproj&quot; $(FixtureBuildArguments)" WorkingDirectory="$(FixtureBuildWorkingDirectory)" />
     <Exec Command="dotnet build &quot;$(MSBuildThisFileDirectory)..\Fixtures\NoContextApp\NoContextApp.csproj&quot; $(FixtureBuildArguments)" WorkingDirectory="$(FixtureBuildWorkingDirectory)" />
-    <Exec Command="dotnet build &quot;$(MSBuildThisFileDirectory)..\Fixtures\OlderLoggingTargetApp\OlderLoggingTargetApp.csproj&quot; $(FixtureBuildArguments)" WorkingDirectory="$(FixtureBuildWorkingDirectory)" />
+    <Exec Command="dotnet build &quot;$(MSBuildThisFileDirectory)..\Fixtures\OlderLoggingTargetApp\OlderLoggingTargetApp.csproj&quot; $(FixtureBuildArguments)" Condition="'$(EfCoreMajor)' == '10'" WorkingDirectory="$(FixtureBuildWorkingDirectory)" />
     <Exec Command="dotnet build &quot;$(MSBuildThisFileDirectory)..\Fixtures\BrokenDependencyApp\BrokenDependencyApp.csproj&quot; $(FixtureBuildArguments)" WorkingDirectory="$(FixtureBuildWorkingDirectory)" />
     <Exec Command="dotnet build &quot;$(MSBuildThisFileDirectory)..\Fixtures\PackageDependencyApp\PackageDependencyApp.csproj&quot; $(FixtureBuildArguments)" WorkingDirectory="$(FixtureBuildWorkingDirectory)" />
     <Exec Command="dotnet build &quot;$(MSBuildThisFileDirectory)..\Fixtures\IdentityApp\IdentityApp.csproj&quot; $(FixtureBuildArguments)" WorkingDirectory="$(FixtureBuildWorkingDirectory)" />
