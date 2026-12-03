@@ -69,8 +69,7 @@ public sealed class ImplicitRowCapOrderingTests : IDisposable
     [Fact]
     public async Task ExecuteAsync_UnorderedQuery_IssuesCappedSqlOrderedByPrimaryKey()
     {
-        var commands = new List<string>();
-        using var listener = new SqlCommandDiagnosticListener(commands);
+        using var listener = new SqlCommandDiagnosticListener();
 
         // EF Core's DiagnosticListener is process-global, so this captures commands from every test
         // running concurrently, not just this one. The predicate below is matched against a literal
@@ -79,7 +78,7 @@ public sealed class ImplicitRowCapOrderingTests : IDisposable
             _handle, _throwingContextType, _db.ToRegistryEntry(), DatabaseProvider.Sqlite,
             new QueryRequest { Query = $"Customers.Where(c => c.Age > {UniqueAgeThreshold})" }, CancellationToken.None);
 
-        var command = Assert.Single(commands, text =>
+        var command = Assert.Single(listener.Commands, text =>
             text.Contains("FROM \"Customers\"", StringComparison.OrdinalIgnoreCase)
             && text.Contains($"> {UniqueAgeThreshold}", StringComparison.Ordinal));
         Assert.Matches(@"(?is)ORDER\s+BY\s+.*?\bId\b", command);

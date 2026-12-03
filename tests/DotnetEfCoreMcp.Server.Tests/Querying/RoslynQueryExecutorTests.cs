@@ -310,15 +310,14 @@ public sealed class RoslynQueryExecutorTests : IDisposable
     [Fact]
     public async Task ExecuteAsync_StructuredInclude_CollectionRowsAreBoundedInExecutedSqlBeforeMaterialization()
     {
-        var commands = new List<string>();
-        using var listener = new SqlCommandDiagnosticListener(commands);
+        using var listener = new SqlCommandDiagnosticListener();
         var result = await CreateExecutor(maxIncludedCollectionItems: 2).ExecuteAsync(
             _handle, _contextType, _db.ToRegistryEntry(), DatabaseProvider.Sqlite,
             new QueryRequest { Query = "Customers.OrderBy(c => c.Id)", Include = ["Orders"] },
             CancellationToken.None);
 
         Assert.Equal("C#", result.Entity);
-        Assert.Contains(commands, command =>
+        Assert.Contains(listener.Commands, command =>
             command.Contains("FROM \"Orders\"", StringComparison.OrdinalIgnoreCase)
             && command.Contains("LIMIT", StringComparison.OrdinalIgnoreCase));
     }
@@ -326,15 +325,14 @@ public sealed class RoslynQueryExecutorTests : IDisposable
     [Fact]
     public async Task ExecuteAsync_StructuredInclude_CollectionChildQueryIsRestrictedToReturnedParents()
     {
-        var commands = new List<string>();
-        using var listener = new SqlCommandDiagnosticListener(commands);
+        using var listener = new SqlCommandDiagnosticListener();
         var result = await CreateExecutor(maxIncludedCollectionItems: 2).ExecuteAsync(
             _handle, _contextType, _db.ToRegistryEntry(), DatabaseProvider.Sqlite,
             new QueryRequest { Query = "Customers.OrderBy(c => c.Id).Take(1)", Include = ["Orders"] },
             CancellationToken.None);
 
         Assert.Equal(1, result.RowCount);
-        var child = Assert.Single(commands, command => command.Contains("FROM \"Orders\"", StringComparison.OrdinalIgnoreCase)
+        var child = Assert.Single(listener.Commands, command => command.Contains("FROM \"Orders\"", StringComparison.OrdinalIgnoreCase)
             && command.Contains("ROW_NUMBER", StringComparison.OrdinalIgnoreCase));
         Assert.Matches(@"(?is)ROW_NUMBER\(\).*WHERE ""o"".""CustomerId"" IN \(\s*SELECT.*FROM ""Customers""", child);
     }
@@ -342,8 +340,7 @@ public sealed class RoslynQueryExecutorTests : IDisposable
     [Fact]
     public async Task ExecuteAsync_StructuredInclude_NestedCollectionChildQueriesAreRestrictedToReturnedParents()
     {
-        var commands = new List<string>();
-        using var listener = new SqlCommandDiagnosticListener(commands);
+        using var listener = new SqlCommandDiagnosticListener();
         var result = await CreateExecutor(maxIncludedCollectionItems: 2).ExecuteAsync(
             _handle, _contextType, _db.ToRegistryEntry(), DatabaseProvider.Sqlite,
             new QueryRequest { Query = "Customers.OrderBy(c => c.Id).Take(1)", Include = ["Orders.OrderLines"] },
@@ -352,7 +349,7 @@ public sealed class RoslynQueryExecutorTests : IDisposable
         var orders = Assert.IsAssignableFrom<System.Collections.IEnumerable>(result.Rows[0]["Orders"]).Cast<IReadOnlyDictionary<string, object?>>().ToList();
         Assert.Equal(2, orders.Count);
         Assert.All(orders, order => Assert.True(((System.Collections.IEnumerable)order["OrderLines"]!).Cast<object>().Any()));
-        Assert.Contains(commands, command => Regex.IsMatch(command, @"(?is)FROM ""OrderLines"" AS ""(\w+)""\s+WHERE ""\1"".""OrderId"" IN \(\s*SELECT.*JOIN ""Orders"""));
+        Assert.Contains(listener.Commands, command => Regex.IsMatch(command, @"(?is)FROM ""OrderLines"" AS ""(\w+)""\s+WHERE ""\1"".""OrderId"" IN \(\s*SELECT.*JOIN ""Orders"""));
     }
     [Fact]
     public async Task ExecuteAsync_ParameterlessOnConfiguringContext_OverridesHardcodedConnectionString()

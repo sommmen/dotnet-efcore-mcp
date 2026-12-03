@@ -7,16 +7,28 @@ namespace DotnetEfCoreMcp.Server.Tests.TestSupport;
 /// than on how the server built the expression tree.</summary>
 public sealed class SqlCommandDiagnosticListener : IObserver<DiagnosticListener>, IObserver<KeyValuePair<string, object?>>, IDisposable
 {
-    private readonly List<string> _commands;
+    private readonly List<string> _commands = [];
     private readonly IDisposable _allListenersSubscription;
     private readonly List<IDisposable> _efCoreSubscriptions = [];
     private readonly Lock _efCoreSubscriptionsLock = new();
     private bool _disposed;
 
-    public SqlCommandDiagnosticListener(List<string> commands)
+    public SqlCommandDiagnosticListener()
     {
-        _commands = commands;
         _allListenersSubscription = DiagnosticListener.AllListeners.Subscribe(this);
+    }
+
+    /// <summary>A snapshot of the commands captured so far. The listener is process-global, so commands
+    /// issued by concurrently running tests keep arriving; enumerate the snapshot, never the live list.</summary>
+    public IReadOnlyList<string> Commands
+    {
+        get
+        {
+            lock (_commands)
+            {
+                return [.. _commands];
+            }
+        }
     }
 
     public void OnNext(DiagnosticListener listener)
