@@ -58,7 +58,7 @@ public sealed class EfCoreSessionInitializer(
         foreach (var (name, path) in targets)
         {
             // Targets seeded from --assembly or configuration win over remembered ones.
-            if (alreadyLoaded.Contains(name))
+            if (alreadyLoaded.Contains(name) || (File.Exists(path) && EfCoreMajorProbe.IsForeign(path)))
             {
                 continue;
             }
@@ -75,6 +75,11 @@ public sealed class EfCoreSessionInitializer(
 
         var defaultTarget = session.Get<string>(ToolSessionKeys.DefaultTarget);
         if (string.IsNullOrWhiteSpace(defaultTarget) || !string.IsNullOrWhiteSpace(configuration["TargetAssemblyPath"]))
+        {
+            return;
+        }
+
+        if (targets.TryGetValue(defaultTarget, out var defaultPath) && File.Exists(defaultPath) && EfCoreMajorProbe.IsForeign(defaultPath))
         {
             return;
         }

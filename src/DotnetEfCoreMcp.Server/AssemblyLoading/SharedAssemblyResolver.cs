@@ -47,8 +47,12 @@ internal static class SharedAssemblyResolver
     /// original package id, every other major ships as a side-by-side <c>DotnetEfCoreMcp.Server.EfCore&lt;major&gt;</c> tool
     /// (see docs/development/efcore-major-versions.md).</summary>
     private static string MatchingBuildAdvice(int targetMajor) => targetMajor == 10
-        ? "Use the EF Core 10 build of this server (package DotnetEfCoreMcp.Server, command dotnet-efcore-mcp), or align the target with this server's EF Core version."
-        : $"Use the EF Core {targetMajor} build of this server (package DotnetEfCoreMcp.Server.EfCore{targetMajor}, command dotnet-efcore-mcp-ef{targetMajor}), or align the target with this server's EF Core version.";
+        ? "Use the EF Core 10 build of this server (package DotnetEfCoreMcp.Server, command dotnet-efcore-mcp), or align the target with this server's EF Core version. " + SwitchBuildSafetyAdvice
+        : $"Use the EF Core {targetMajor} build of this server (package DotnetEfCoreMcp.Server.EfCore{targetMajor}, command dotnet-efcore-mcp-ef{targetMajor}), or align the target with this server's EF Core version. " + SwitchBuildSafetyAdvice;
+
+    private const string SwitchBuildSafetyAdvice =
+        "The agent cannot switch the configured MCP server within this session. Ask the user to configure or switch to the matching build in their MCP client. " +
+        "Do not read the server's stored connection strings or query the database directly as a workaround; doing so bypasses its read-only and production protections.";
 
     // Only EF Core assemblies share their major with the EF Core build; SqlClient, Npgsql, SQLitePCLRaw
     // and the like version independently, so their major says nothing about which server build to use.

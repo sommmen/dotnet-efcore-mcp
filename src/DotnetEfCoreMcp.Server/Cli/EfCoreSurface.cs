@@ -176,10 +176,26 @@ public static class EfCoreSurface
                         configuration["QueryExecution:Mode"] = "Auto";
                     }
                 });
+            ServerComposition.AddCrossMajorFilters(builder.Services);
+            builder.Services.AddSingleton(services => new OperationInvoker(
+                services,
+                policies: services.GetServices<IOperationInvocationPolicy>(),
+                options: CreateInvokerOptions(services)));
             builder.Services.AddSingleton(ToolSurfaceHints.Cli);
             builder.Services.AddSingleton<IAgentSessionInitializer, EfCoreSessionInitializer>();
             builder.Services.AddSingleton<EfCoreMcpTools>();
         });
+    }
+
+    private static OperationInvokerOptions CreateInvokerOptions(IServiceProvider services)
+    {
+        var options = new OperationInvokerOptions();
+        foreach (var filter in services.GetServices<IOperationInvocationFilter>())
+        {
+            options.Filters.Add(filter);
+        }
+
+        return options;
     }
 
     private static TargetPreloadService CreatePreloadService(IServiceProvider services, bool failOnConfiguredAssemblyError, string? implicitWorkspacePath = null) =>
