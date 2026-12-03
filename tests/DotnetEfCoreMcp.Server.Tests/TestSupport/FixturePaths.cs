@@ -26,6 +26,10 @@ public static class FixturePaths
     private static string GetSourceProjectDllPath(string projectName, string assemblyFileName)
         => GetArtifactsDllPath(projectName, assemblyFileName);
 
+    /// <summary>References <c>Microsoft.Extensions.Logging.Abstractions</c> 9.0.0.0, a lower major than any copy the
+    /// server process can have loaded; see <c>SharedAssemblyResolver</c> and #202.</summary>
+    public static string OlderLoggingTargetAppDllPath => GetFixtureDllPath("OlderLoggingTargetApp", "OlderLoggingTargetApp.dll");
+
     public static string NoContextAppDllPath => GetFixtureDllPath("NoContextApp", "NoContextApp.dll");
 
     public static string BrokenDependencyAppDllPath => GetFixtureDllPath("BrokenDependencyApp", "BrokenDependencyApp.dll");
@@ -96,3 +100,4 @@ public static class FixturePaths
         return "net" + new FrameworkName(attribute.FrameworkName).Version.ToString(2);
     }
 }
+

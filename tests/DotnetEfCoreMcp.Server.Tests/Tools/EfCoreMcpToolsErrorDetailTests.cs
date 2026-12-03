@@ -33,6 +33,19 @@ public sealed class EfCoreMcpToolsErrorDetailTests
     }
 
     [Fact]
+    public void Describe_FileLoadExceptionWrappingAssemblyLoadFailure_ReportsTheServersExplanation()
+    {
+        // The runtime rewraps an exception thrown from AssemblyLoadContext.Load in a FileLoadException whose own
+        // text ("General Exception (0x80131500)") hides the cause (#202).
+        var wrapped = new System.Reflection.TargetInvocationException(new FileLoadException(
+            "Could not load file or assembly 'Contoso, Version=1.0.0.0'. General Exception (0x80131500)",
+            new AssemblyLoadFailedException("Align the target's package versions with the server's.")));
+
+        var detail = QueryExceptionDetail.Describe(wrapped);
+
+        Assert.Equal("AssemblyLoadFailedException: Align the target's package versions with the server's.", detail);
+    }
+    [Fact]
     public void Describe_ReturnsNullWhenThereIsNoUsableDetail()
     {
         Assert.Null(QueryExceptionDetail.Describe(null));

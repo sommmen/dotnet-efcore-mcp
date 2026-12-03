@@ -67,4 +67,21 @@ public sealed class TargetAssemblyLoadContextSharedTypesTests : IDisposable
 
         Assert.Equal(1, savedCount);
     }
+
+    [Fact]
+    public void Load_TargetReferencingOlderMajorOfRuntimeShippedAssembly_UsesTheNewerSharedCopy()
+    {
+        var handle = new AssemblyLoaderService().Load(FixturePaths.OlderLoggingTargetAppDllPath);
+        var consumerType = handle.Assembly.GetType("OlderLoggingTargetApp.LoggingConsumer", throwOnError: true)!;
+
+        // Resolving the target's Microsoft.Extensions.Logging.Abstractions 9.0.0.0 reference used to throw
+        // FileLoadException (the runtime's rewrap of the resolver's major-gap AssemblyLoadFailedException)
+        // because the server's copy is a higher major. The server rolls forward to the newest installed
+        // runtime, whose shared framework can carry a higher major of this assembly than the server restored
+        // (#202). Microsoft.Extensions.* is forward compatible, so the higher copy is a safe stand-in.
+        var instance = Activator.CreateInstance(consumerType)!;
+        var eventId = (Microsoft.Extensions.Logging.EventId)consumerType.GetMethod("Log")!.Invoke(instance, null)!;
+
+        Assert.Equal(1, eventId.Id);
+    }
 }

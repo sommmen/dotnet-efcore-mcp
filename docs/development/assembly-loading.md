@@ -79,6 +79,15 @@ Tests: [`tests/DotnetEfCoreMcp.Server.Tests/AssemblyLoading`](../../tests/Dotnet
     own text is generic. `DbContextScanner` appends the inner exception to each `Type load error:`
     warning, and `run_query`'s "No DbContexts were found" error carries the recorded
     `AssemblyLoadFailedException` message as its `Cause:` (#183).
+  - **Runtime libraries across majors (#202):** the server rolls forward to the newest installed runtime, so
+    its default context can hold a higher major of a `Microsoft.Extensions.*` assembly (for example
+    `Microsoft.Extensions.Logging.Abstractions` 11.0.0.0 from the .NET 11 shared framework) than a target
+    compiled a release earlier references. Those libraries are forward compatible, so
+    `SharedAssemblyResolver` shares the higher copy instead of throwing the major-gap error, which the
+    runtime surfaced as a bare `FileLoadException` when the in-process schema tools constructed the
+    `DbContext`. A target
+    *ahead* of the server and the EF Core family keep the strict major check. Tool errors now show the inner
+    `AssemblyLoadFailedException` message as the `Cause:` instead of `General Exception (0x80131500)`.
   - **EF Core major versions (#183):** the shared copy only unifies targets on the server's own EF Core
     major, so the server is built once per major (`-p:EfCoreMajor=11` gives the `net11.0` / EF Core 11
     build, shipped as `DotnetEfCoreMcp.Server.EfCore11`). A major-version gap still throws
