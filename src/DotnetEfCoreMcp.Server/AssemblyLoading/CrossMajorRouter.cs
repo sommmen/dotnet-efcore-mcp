@@ -146,6 +146,14 @@ internal sealed class CrossMajorRouter(
             _gate.Release();
         }
     }
+    private string? SessionDefaultTarget()
+    {
+        lock (_targetsLock)
+        {
+            return _session.Get<string>(ToolSessionKeys.DefaultTarget);
+        }
+    }
+
     private static string Normalize(string? name) =>
         string.IsNullOrWhiteSpace(name) || name == AssemblyLoaderService.DefaultTargetAlias ? AssemblyLoaderService.DefaultTargetName : name;
 
@@ -153,7 +161,7 @@ internal sealed class CrossMajorRouter(
     private string? ResolveTargetPath(string? targetName)
     {
         var name = string.IsNullOrWhiteSpace(targetName)
-            ? _session.Get<string>(ToolSessionKeys.DefaultTarget) ?? loader.CurrentDefaultTargetName
+            ? SessionDefaultTarget() ?? loader.CurrentDefaultTargetName
             : Normalize(targetName);
         if (_foreign.TryGetValue(name, out var foreign))
         {
@@ -210,7 +218,7 @@ internal sealed class CrossMajorRouter(
             if (isLoad)
             {
                 var replaced = string.IsNullOrWhiteSpace(targetName)
-                    ? _session.Get<string>(ToolSessionKeys.DefaultTarget) ?? loader.CurrentDefaultTargetName
+                    ? SessionDefaultTarget() ?? loader.CurrentDefaultTargetName
                     : Normalize(targetName);
                 if (_foreign.TryRemove(replaced, out _) && string.IsNullOrWhiteSpace(targetName)
                     && replaced != loader.CurrentDefaultTargetName && !string.IsNullOrWhiteSpace(path))
@@ -225,7 +233,11 @@ internal sealed class CrossMajorRouter(
         var fullPath = Path.GetFullPath(path);
         if (isSelect)
         {
-            _session.Set(ToolSessionKeys.DefaultTarget, Normalize(targetName));
+            lock (_targetsLock)
+            {
+                _session.Set(ToolSessionKeys.DefaultTarget, Normalize(targetName));
+            }
+
             return OperationInvocationResult.Success(formatter.Format(new { defaultTargetName = targetName }));
         }
 
@@ -242,7 +254,7 @@ internal sealed class CrossMajorRouter(
             if (isLoad)
             {
                 var name = string.IsNullOrWhiteSpace(targetName)
-                    ? _session.Get<string>(ToolSessionKeys.DefaultTarget) ?? loader.CurrentDefaultTargetName
+                    ? SessionDefaultTarget() ?? loader.CurrentDefaultTargetName
                     : Normalize(targetName);
                 lock (_targetsLock)
                 {
@@ -321,7 +333,7 @@ internal sealed class CrossMajorRouter(
             return null;
         }
 
-        var defaultName = _session.Get<string>(ToolSessionKeys.DefaultTarget) is { } selected ? Normalize(selected) : loader.CurrentDefaultTargetName;
+        var defaultName = SessionDefaultTarget() is { } selected ? Normalize(selected) : loader.CurrentDefaultTargetName;
         if (!foreign.ContainsKey(defaultName) && !nativeNames.Contains(defaultName))
         {
             defaultName = loader.CurrentDefaultTargetName;
