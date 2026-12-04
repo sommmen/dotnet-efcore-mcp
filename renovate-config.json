@@ -1,5 +1,6 @@
 {
   "platform": "github",
+  "ignorePrAuthor": true,
   "repositories": [
     "sommmen/dotnet-efcore-mcp"
   ]

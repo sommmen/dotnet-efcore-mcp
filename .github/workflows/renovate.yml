@@ -31,9 +31,9 @@ concurrency:
   group: renovate
   cancel-in-progress: false
 
-# The PAT does the pushing, so `GITHUB_TOKEN` only checks out the repo and,
-# through `packages: read`, would serve a private-feed host rule. Keep
-# `packages: read` even with no private feed so the repo is ready for one.
+# `GITHUB_TOKEN` only checks out the repo and, through `packages: read`, would
+# serve a private-feed host rule. Keep `packages: read` even with no private feed
+# so the repo is ready for one.
 permissions:
   contents: read
   packages: read
@@ -45,10 +45,17 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
 
+      - name: Create GitHub App token
+        id: app-token
+        uses: actions/create-github-app-token@v3.4.0
+        with:
+          client-id: ${{ vars.RENOVATE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RENOVATE_APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: ${{ github.event.repository.name }}
+
       - name: Self-hosted Renovate
         uses: renovatebot/github-action@1376d90bcd3a4d4e7393ae762eea56ac684aee38 # v48.0.0
         with:
           configurationFile: renovate-config.json
-          # A PAT (not GITHUB_TOKEN) is required so automerge can trigger
-          # further workflow runs (e.g. required status checks).
-          token: ${{ secrets.RENOVATE_TOKEN }}
+          token: ${{ steps.app-token.outputs.token }}

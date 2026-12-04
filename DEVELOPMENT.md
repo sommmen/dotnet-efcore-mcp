@@ -32,7 +32,8 @@ breakdown, implementation status, and where to track outstanding work.
   and `dotnet test dotnet-efcore-mcp.slnx --no-build -c Release`.
 - Package versions live in [`Directory.Packages.props`](./Directory.Packages.props); warnings are errors.
 - Dependency updates run through self-hosted Renovate, see [`docs/Renovate/Renovate.md`](./docs/Renovate/Renovate.md).
-  The workflow needs the `RENOVATE_TOKEN` Actions secret (a PAT).
+  The workflow authenticates as a GitHub App and needs the `RENOVATE_APP_CLIENT_ID` Actions variable and the
+  `RENOVATE_APP_PRIVATE_KEY` Actions secret.
 
 ## Branch protection
 

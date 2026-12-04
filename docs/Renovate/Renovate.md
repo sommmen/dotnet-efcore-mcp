@@ -1,13 +1,15 @@
 # Renovate
 
-## Secrets
+## GitHub App
 
-There are GitHub Actions secrets defined for the self-hosted Renovate run.
+The self-hosted Renovate run authenticates as a GitHub App, so automerge can trigger further required workflow runs.
 
-- `RENOVATE_TOKEN` — a PAT (not `GITHUB_TOKEN`) so automerge can trigger
-  further required workflow runs. The workflow passes it as `token:` to
-  `renovatebot/github-action`, with `permissions` limited to `contents: read` and
-  `packages: read`; there is no `GITHUB_TOKEN` fallback.
+- `RENOVATE_APP_CLIENT_ID` — Actions **variable** holding the App's client ID.
+- `RENOVATE_APP_PRIVATE_KEY` — Actions **secret** holding the App's private key.
+
+The workflow mints an installation token with `actions/create-github-app-token` and passes it as `token:` to
+`renovatebot/github-action`, with `permissions` limited to `contents: read` and `packages: read`; there is no
+`GITHUB_TOKEN` fallback. `ignorePrAuthor` in `renovate-config.json` lets the App adopt PRs opened by other authors.
 
 ### Validating the config
 
