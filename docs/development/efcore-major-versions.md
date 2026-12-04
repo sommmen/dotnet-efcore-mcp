@@ -75,14 +75,13 @@ the default flavour has to be a deliberate decision, not a Renovate side effect.
   marked `Optional` there because each flavour ships only one of them. They also join the SQL Server
   group in `ProviderReferenceGroups`; the all-or-nothing rule treats an absent optional member as
   satisfied instead of dropping the whole SQL Server surface.
-- **`compare_schema`** depends on [EfCore.SchemaCompare](https://github.com/JonPSmith/EfCore.SchemaCompare),
-  which reflects over EF Core internals and whose latest release (10.0.0) is built for EF Core 10.
-  On the EF Core 11 build it throws `MissingMethodException`; `SchemaComparer` converts that into a
-  explicit "unavailable until EfCore.SchemaCompare supports this EF Core major" error that tells an agent it is a
-  known limitation (not a database or connection fault), not to retry, and to use `list_migrations` /
-  `describe_migration` or the EF Core 10 build instead. Upstream request: ErikEJ/EfCore.SchemaCompare#48. The nine tests that need a real comparison are skipped on that build
-  (`SchemaCompareSupport`) and run as soon as a matching package is referenced. Every other tool
-  works. **This is a known limitation of the EF Core 11 build.**
+- **`compare_schema`** depends on [EfCore.SchemaCompare](https://github.com/ErikEJ/EfCore.SchemaCompare), which reflects over EF Core
+  internals, so each release only works with the EF Core major it was built for. The EF Core 10 build references `EfCore.SchemaCompare`
+  10.0.0; the EF Core 11 build references `ErikEJ.EfCore.SchemaCompare` 11.0.0 (the same library, published under a new package id, declared in
+  `Directory.Packages.EfCore11.props` and selected by `EfCoreMajor` in the Server project). Upstream request:
+  ErikEJ/EfCore.SchemaCompare#48 (resolved). `SchemaComparer` still converts a `MissingMethodException` from a mismatched library release into an
+  explicit "unavailable" error, and `SchemaCompareSupport` skips the tests that need a real comparison when the referenced library does not match the
+  EF Core major, so a future major without a matching release degrades the same way.
 - **Package identity at runtime.** `NuGetPackageId` is embedded next to `NuGetPackageVersion`, so the
   update check, `hooks install` (the `dnx <id>@<version>` it pins) and the install-method detector
   all follow the flavour that is actually running.
@@ -136,9 +135,8 @@ The suite builds its fixtures for the flavour it runs in, so the same tests prov
 - Version-specific assertions (EF Core `ProductVersion`, update-command text, hook package id) are
   derived from the running build instead of hard-coded.
 
-Last verified: EF Core 10 build 1038 tests, 0 failing, 1 skipped (the EF Core 11-only `compare_schema` message test); EF Core 11 build 1038 tests, 0 failing, 18 skipped
-(9 `compare_schema` tests that need a compatible EfCore.SchemaCompare, 9 `NewerEfCoreApp` tests that only
-apply to EF Core 10).
+Last verified: EF Core 10 build 1090 tests, 0 failing, 1 skipped (the `compare_schema` fallback message test, which only runs when the library does not match); EF Core 11 build 1090 tests, 0 failing, 11 skipped
+(9 `NewerEfCoreApp` tests that only apply to EF Core 10, the fallback message test and 1 shared-copy test).
 
 ## Support policy
 
@@ -154,5 +152,3 @@ hosting several EF Core copies would reintroduce the type-identity split that th
 ## Open decisions
 
 - When (if ever) EF Core 11 becomes the default flavour (see the #156 note above).
-- `compare_schema` on EF Core 11 once EfCore.SchemaCompare publishes a compatible release; until then
-  the alternative is vendoring or forking the comparison logic.

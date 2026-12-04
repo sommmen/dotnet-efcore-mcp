@@ -78,7 +78,8 @@
 
     <!-- compare_schema: SchemaCompare loads Microsoft.EntityFrameworkCore.Design by name at runtime,
          so it must flow to the output (and to test hosts) despite being a development dependency. -->
-    <PackageReference Include="EfCore.SchemaCompare" />
+    <PackageReference Include="EfCore.SchemaCompare" Condition="'$(EfCoreMajor)' == '10'" />
+    <PackageReference Include="ErikEJ.EfCore.SchemaCompare" Condition="'$(EfCoreMajor)' == '11'" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="none" />
 
     <!-- Keep Identity-based DbContext hierarchies in the default load context so target

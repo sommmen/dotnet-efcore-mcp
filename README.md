@@ -141,9 +141,7 @@ Pointing a build at a target on a different EF Core major does not strand the ag
 hands the call to the matching build (started as a child process, found next to the installed tools, or fetched with `dnx` at the same version
 when run through `dnx`/`npx`), so the connection registry, read-only and production protections stay in force and connection strings never leave the server.
 If the matching build cannot be started, the error names its package and command and tells the agent to ask you to configure it rather than reading
-the stored connection strings (`CrossMajor:Enabled=false` turns the hand-off off). Known limitation of the EF Core 11
-build: `compare_schema` is unavailable until EfCore.SchemaCompare publishes an EF Core 11 release (tracked upstream in
-[ErikEJ/EfCore.SchemaCompare#48](https://github.com/ErikEJ/EfCore.SchemaCompare/issues/48)); every other tool works. Details:
+the stored connection strings (`CrossMajor:Enabled=false` turns the hand-off off). Details:
 [EF Core major versions](docs/development/efcore-major-versions.md).
 
 ### Install via npm
