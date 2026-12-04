@@ -87,7 +87,7 @@
         "nuget"
       ],
       "matchDepNames": [
-        "EfCore.SchemaCompare"
+        "/^(ErikEJ\\.)?EfCore\\.SchemaCompare$/"
       ],
       "groupName": "dotnet monorepo"
     },

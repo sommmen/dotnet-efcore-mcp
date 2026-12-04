@@ -10,6 +10,8 @@
     <PackageVersion Update="Microsoft.EntityFrameworkCore.Sqlite" Version="11.0.0" />
     <PackageVersion Update="Microsoft.EntityFrameworkCore.SqlServer" Version="11.0.0" />
     <PackageVersion Update="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="11.0.0" />
+    <!-- Published under a different id than the EF Core 10 line (EfCore.SchemaCompare); see the Server csproj. -->
+    <PackageVersion Include="ErikEJ.EfCore.SchemaCompare" Version="11.0.0" />
     <PackageVersion Update="Npgsql.EntityFrameworkCore.PostgreSQL" Version="11.0.0" />
     <PackageVersion Update="Microsoft.Extensions.Configuration.EnvironmentVariables" Version="11.0.0" />
     <PackageVersion Update="Microsoft.Extensions.Configuration.UserSecrets" Version="11.0.0" />

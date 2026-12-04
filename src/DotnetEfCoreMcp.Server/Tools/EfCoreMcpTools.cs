@@ -837,9 +837,7 @@ public sealed class EfCoreMcpTools(
         "including Production and ReadOnly, because it only reads catalog metadata and __EFMigrationsHistory. " +
         "The whole catalog is read on every call, so on large databases pass tables to narrow the report. " +
         "Use it (after list_migrations) when a query fails with 'Invalid column name', 'Invalid object name', " +
-        "'no such column', 'no such table', or 'column ... does not exist'. " +
-        "Not available in the EF Core 11 build of the server until EfCore.SchemaCompare supports EF Core 11; there it returns " +
-        "an explicit \"unavailable\" error (a known limitation, not a connection problem), so use list_migrations and describe_migration instead.")]
+        "'no such column', 'no such table', or 'column ... does not exist'.")]
     public Task<string> CompareSchema(
         [Description("CLR type name of the DbContext, as returned by list_contexts.")] string contextName,
         [Description("Logical connection name from the server's connection registry. Omit to use the active connection selected by swap_connection.")] string? connectionName = null,
