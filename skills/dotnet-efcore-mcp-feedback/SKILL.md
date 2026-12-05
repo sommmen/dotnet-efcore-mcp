@@ -248,10 +248,11 @@ Then run the standalone check with every original name you renamed in step 3:
 
 ```powershell
 pwsh -NoProfile -File <skill-dir>/scripts/Test-FeedbackIssueBody.ps1 `
-  -Path <draft-path> -Repository sommmen/dotnet-efcore-mcp -Forbidden <name1>, <name2>
+  -Path <draft-path> -Repository sommmen/dotnet-efcore-mcp -Forbidden '<name1>,<name2>'
 ```
 
-Rewrite every finding and rerun until it reports `0 findings`.
+Quote the comma-separated list as one argument: `pwsh -File` splits
+`-Forbidden a, b` on the space and rejects the second name. Rewrite every finding and rerun until it reports `0 findings`.
 
 If the user pasted a credential anywhere in the conversation, keeping it out of
 the issue is not enough — it has already left their control. Tell them to rotate

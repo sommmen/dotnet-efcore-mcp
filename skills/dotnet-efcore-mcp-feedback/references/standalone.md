@@ -42,8 +42,11 @@ filing ends, including when filing fails or is abandoned. Then run:
 ```powershell
 pwsh -NoProfile -File <skill-dir>/scripts/Test-FeedbackIssueBody.ps1 `
   -Path <draft-path> -Repository sommmen/dotnet-efcore-mcp `
-  -Forbidden <every private name from the conversation>
+  -Forbidden '<every private name from the conversation, comma-separated>'
 ```
+
+Pass the names as one quoted, comma-separated argument; `pwsh -File` splits an
+unquoted `a, b` list on the space.
 
 `-Forbidden` takes the reporter's repository names, project and product names,
 `DbContext`, type and property names, host and database names, and branch
