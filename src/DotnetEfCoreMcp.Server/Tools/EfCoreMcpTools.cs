@@ -199,7 +199,7 @@ public sealed class EfCoreMcpTools(
         "Loads (or reloads) a compiled target .NET project's assembly (its bin/<Configuration>/<TFM>/*.dll output) " +
         "into an isolated, collectible AssemblyLoadContext, replacing any previously loaded assembly under the same " +
         "target. Returns warnings when no DbContexts are found or when assembly types could not load. " +
-        "Call this before list_contexts/get_schema/run_query, or again after rebuilding the target project. " +
+        "Call this before list_contexts/get_schema/run_query when they report that no target assembly is loaded (take the path from list_assembly_candidates), or again after rebuilding the target project. " +
         "Pass targetName to register/replace an additional named target instead of the default one, so multiple " +
         "compiled assemblies can be loaded and addressed simultaneously; omit it to preserve today's single-target " +
         "behavior.")]
@@ -1525,40 +1525,49 @@ public sealed class EfCoreMcpTools(
         if (!ReferenceEquals(_surfaceHints, ToolSurfaceHints.Mcp))
             return _surfaceHints.NoTargetLoaded;
 
-        var recommended = FindRecommendedCandidate(out var workspace);
+        var candidates = FindRecommendedCandidates(out var workspace);
+        if (candidates.Count == 0)
+            return _surfaceHints.NoTargetLoaded;
+
         var source = _workspaceRoots.Client is { Count: > 0 } ? "workspace root" : "server's working directory";
-        return recommended is null
-            ? _surfaceHints.NoTargetLoaded
-            : $"{_surfaceHints.NoTargetLoaded} Recommended candidate in the {source} '{workspace}': " +
-              $"load_assembly with assemblyPath '{recommended.AssemblyPath}' (project '{recommended.ProjectPath}').";
+        var message = $"{_surfaceHints.NoTargetLoaded} Recommended candidate in the {source} '{workspace}': " +
+            $"load_assembly with assemblyPath '{candidates[0].AssemblyPath}' (project '{candidates[0].ProjectPath}').";
+        return candidates.Count == 1
+            ? message
+            : $"{message} Other candidates: " +
+              string.Join("; ", candidates.Skip(1).Select(c => $"'{c.AssemblyPath}' (project '{c.ProjectPath}')")) + ".";
     }
 
-    /// <summary>The top-ranked DbContext candidate under the client's roots (or the working directory), searched
-    /// only in repository or solution roots so an error never triggers a walk of a home or system directory.</summary>
-    private AssemblyCandidate? FindRecommendedCandidate(out string? workspace)
+    /// <summary>The top-ranked DbContext candidates (one build per project, best first) under the first of the client's
+    /// roots (or the working directory) that has any, searched only in repository or solution roots so an error never
+    /// triggers a walk of a home or system directory.</summary>
+    private IReadOnlyList<AssemblyCandidate> FindRecommendedCandidates(out string? workspace)
     {
         workspace = null;
         try
         {
             foreach (var root in _workspaceRoots.Searchable(WorkingDirectory()))
             {
-                var preferred = assemblyDiscovery.Discover(root).FirstOrDefault();
-                if (preferred is { LikelyContainsDbContext: true, IsTestProject: false })
+                var candidates = assemblyDiscovery.Discover(root)
+                    .Where(c => c is { LikelyContainsDbContext: true, IsTestProject: false })
+                    .DistinctBy(c => c.ProjectPath, StringComparer.OrdinalIgnoreCase)
+                    .Take(MaxCandidatesInNoTargetError)
+                    .ToArray();
+                if (candidates.Length > 0)
                 {
                     workspace = root;
-                    return preferred;
+                    return candidates;
                 }
             }
 
-            return null;
+            return [];
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             logger.LogDebug(ex, "Could not look up a recommended target assembly for the no-target-loaded error.");
-            return null;
+            return [];
         }
     }
-
     /// <summary>Schema retrieval shared by <c>get_schema</c>, <c>get_entity_schema</c>, and
     /// <c>search_schema</c>: returns the already-built schema for <paramref name="contextType"/> +
     /// <paramref name="entry"/> if one is cached, otherwise builds it lazily (constructing a
@@ -1644,6 +1653,8 @@ public sealed class EfCoreMcpTools(
         var formatted = AppendSchemaDriftHint(FormatQueryErrorCore(exception));
         return SensitiveTextRedactor.Redact(formatted) ?? formatted;
     }
+
+    private const int MaxCandidatesInNoTargetError = 3;
 
     private const string SchemaDriftHint =
         "If the model expects a column or table the database lacks, the database may be missing migrations: call list_migrations and compare_schema for this connection.";

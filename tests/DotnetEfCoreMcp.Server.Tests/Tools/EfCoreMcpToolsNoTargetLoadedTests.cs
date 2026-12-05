@@ -61,6 +61,23 @@ public sealed class EfCoreMcpToolsNoTargetLoadedTests : IDisposable
     }
 
     [Fact]
+    public void ListContexts_WithNothingLoaded_WithSeveralProjects_ListsTheOtherDbContextCandidatesToo()
+    {
+        var first = AddBuiltProject("Contoso.Data", FixturePaths.SampleAppDllPath);
+        var second = AddBuiltProject("Contoso.Identity", FixturePaths.IdentityAppDllPath);
+        AddBuiltProject("Contoso.Tools", FixturePaths.NoContextAppDllPath);
+        File.WriteAllText(Path.Combine(_workspace, "Contoso.slnx"), "<Solution />");
+        var tools = CreateTools(_workspace);
+
+        var exception = Assert.Throws<McpException>(() => tools.ListContexts());
+
+        Assert.Contains(first, exception.Message, StringComparison.Ordinal);
+        Assert.Contains(second, exception.Message, StringComparison.Ordinal);
+        Assert.Contains("Other candidates", exception.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain("NoContextApp.dll", exception.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task RunQuery_WithNothingLoaded_InARepositoryWorkingDirectory_IncludesTheRecommendedCandidate()
     {
         var expected = AddBuiltProject("Contoso.Data", FixturePaths.SampleAppDllPath);
