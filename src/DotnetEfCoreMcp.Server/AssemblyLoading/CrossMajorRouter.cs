@@ -99,31 +99,34 @@ internal sealed class CrossMajorRouter(
     /// registered, so the call that needs it reports how to configure it.</summary>
     private static readonly TimeSpan CandidateVerificationTimeout = TimeSpan.FromSeconds(30);
 
-    internal CandidateOutcome TryRegisterCandidate(string path, out int major)
+    internal readonly record struct CandidateResult(CandidateOutcome Outcome, int Major);
+
+    internal async Task<CandidateResult> TryRegisterCandidateAsync(string path, CancellationToken cancellationToken)
     {
-        if (!IsRoutable(path, out major))
+        if (!IsRoutable(path, out var major))
         {
-            return CandidateOutcome.NotForeign;
+            return new CandidateResult(CandidateOutcome.NotForeign, major);
         }
 
-        using var verification = new CancellationTokenSource(CandidateVerificationTimeout);
+        using var verification = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        verification.CancelAfter(CandidateVerificationTimeout);
         bool hasDbContext;
         try
         {
-            hasDbContext = HasDbContextAsync(major, Path.GetFullPath(path), verification.Token).GetAwaiter().GetResult();
+            hasDbContext = await HasDbContextAsync(major, Path.GetFullPath(path), verification.Token);
         }
-        catch (OperationCanceledException)
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
         {
             hasDbContext = true;
         }
 
         if (!hasDbContext)
         {
-            return CandidateOutcome.NoDbContext;
+            return new CandidateResult(CandidateOutcome.NoDbContext, major);
         }
 
         TryRegister(path, null, out _);
-        return CandidateOutcome.Registered;
+        return new CandidateResult(CandidateOutcome.Registered, major);
     }
 
     private async Task<bool> HasDbContextAsync(int major, string fullPath, CancellationToken cancellationToken)

@@ -409,7 +409,7 @@ public static class ServerComposition
     }
 
     /// <summary>Loads the best-ranked assembly under <paramref name="workspacePath"/> that really contains a
-    /// DbContext; see <see cref="WorkspaceAutoLoader.LoadFirstContextAssembly"/>.</summary>
+    /// DbContext; see <see cref="WorkspaceAutoLoader.LoadFirstContextAssemblyAsync"/>.</summary>
     private static void LoadFirstDiscoveredContextAssembly(IServiceProvider services, string workspacePath, ILogger logger)
     {
         IReadOnlyList<AssemblyCandidate> discovered;
@@ -430,7 +430,7 @@ public static class ServerComposition
             return;
         }
 
-        if (services.GetRequiredService<WorkspaceAutoLoader>().LoadFirstContextAssembly(discovered, fullWorkspace, contextName: null) is not null)
+        if (services.GetRequiredService<WorkspaceAutoLoader>().LoadFirstContextAssemblyAsync(discovered, fullWorkspace, contextName: null).GetAwaiter().GetResult() is not null)
         {
             return;
         }

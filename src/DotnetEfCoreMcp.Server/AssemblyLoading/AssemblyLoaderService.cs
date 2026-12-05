@@ -460,6 +460,23 @@ public sealed class AssemblyLoaderService
         }
     }
 
+    /// <summary>Unloads the current default target only if it is still <paramref name="handle"/>, atomically with
+    /// respect to loads, so a target loaded meanwhile is never removed.</summary>
+    internal bool UnloadIf(LoadedAssemblyHandle handle)
+    {
+        lock (_gate)
+        {
+            if (_targets.TryGetValue(_defaultTargetName, out var entry) && ReferenceEquals(entry.Handle, handle))
+            {
+                _targets.Remove(_defaultTargetName);
+                entry.Handle.Unload();
+                return true;
+            }
+
+            return false;
+        }
+    }
+
     /// <summary>Whether <paramref name="assemblyPath"/> passes the server-wide <c>AssemblyLoader:AllowedRoots</c> check.</summary>
     internal bool IsAllowed(string assemblyPath) =>
         _allowedRoots.Count == 0 || MatchesAnyRoot(Path.GetFullPath(assemblyPath), _allowedRoots);

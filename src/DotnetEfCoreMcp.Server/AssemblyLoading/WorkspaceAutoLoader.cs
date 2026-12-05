@@ -80,7 +80,7 @@ internal sealed class WorkspaceAutoLoader(
                 }
             }
 
-            return LoadFirstContextAssembly(candidates, string.Join(", ", workspaces), contextName, cancellationToken);
+            return await LoadFirstContextAssemblyAsync(candidates, string.Join(", ", workspaces), contextName, cancellationToken);
         }
         finally
         {
@@ -92,7 +92,7 @@ internal sealed class WorkspaceAutoLoader(
     /// <paramref name="contextName"/>. Discovery's metadata heuristic only ranks, so each plausible candidate is
     /// loaded and scanned, and one that turns out to hold none is unloaded again rather than kept as the target.
     /// Candidates outside <c>AssemblyLoader:AllowedRoots</c> are never touched.</summary>
-    internal string? LoadFirstContextAssembly(IReadOnlyList<AssemblyCandidate> discovered, string workspace, string? contextName, CancellationToken cancellationToken = default)
+    internal async Task<string?> LoadFirstContextAssemblyAsync(IReadOnlyList<AssemblyCandidate> discovered, string workspace, string? contextName, CancellationToken cancellationToken = default)
     {
         var started = Stopwatch.GetTimestamp();
         var plausible = discovered
@@ -114,7 +114,7 @@ internal sealed class WorkspaceAutoLoader(
                 break;
             }
 
-            var outcome = router.TryRegisterCandidate(candidate.AssemblyPath, out var candidateMajor);
+            var (outcome, candidateMajor) = await router.TryRegisterCandidateAsync(candidate.AssemblyPath, cancellationToken);
             if (outcome == CrossMajorRouter.CandidateOutcome.NoDbContext)
             {
                 logger.LogInformation("Skipped candidate {AssemblyPath}: the EF Core {Major} build found no DbContext in it.", candidate.AssemblyPath, candidateMajor);
@@ -139,10 +139,7 @@ internal sealed class WorkspaceAutoLoader(
                 }
 
                 // A concurrent load_assembly or select_target may have replaced the default meanwhile; only drop our own load.
-                if (ReferenceEquals(loader.Current, handle))
-                {
-                    loader.Unload();
-                }
+                loader.UnloadIf(handle);
             }
             catch (AssemblyLoadFailedException ex)
             {
