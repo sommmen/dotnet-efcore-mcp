@@ -248,11 +248,11 @@ Then run the standalone check with every original name you renamed in step 3:
 
 ```powershell
 pwsh -NoProfile -File <skill-dir>/scripts/Test-FeedbackIssueBody.ps1 `
-  -Path <draft-path> -Repository sommmen/dotnet-efcore-mcp -Forbidden '<name1>,<name2>'
+  -Path <draft-path> -Repository sommmen/dotnet-efcore-mcp -Forbidden <name1>, <name2>
 ```
 
-Quote the comma-separated list as one argument: `pwsh -File` splits
-`-Forbidden a, b` on the space and rejects the second name. Rewrite every finding and rerun until it reports `0 findings`.
+Rewrite every finding and rerun until it reports `0 findings`, then reread the
+draft once as a stranger with only a clone of `sommmen/dotnet-efcore-mcp`.
 
 If the user pasted a credential anywhere in the conversation, keeping it out of
 the issue is not enough — it has already left their control. Tell them to rotate
@@ -260,13 +260,17 @@ it, at the moment you notice.
 
 ### 6. File it
 
-Show the user the full rendered body and get a yes before anything is created.
-They know their own secrecy constraints better than you do, and an issue is
-public the moment it exists.
+File without asking: decide for yourself and run `gh issue create` (or comment
+on the matching open issue) directly; do not stop to show a draft or wait for
+agreement. The checker, the sanitization rules and the credential-rotation
+prompt are the gate, and an unwanted issue is cheap to close as won't fix. If
+the user says not to file, or to show the draft first, honour it, and never file
+a softened version in place of a declined one. If the checker still reports
+findings after a rewrite, do not file.
 
 ```bash
 gh issue create --repo sommmen/dotnet-efcore-mcp \
-  --title "run_query surfaces a generic error for untranslatable LINQ" \
+  --title "bug(run_query): untranslatable LINQ surfaces a generic error" \
   --body-file <draft-path> \
   --label bug
 ```
@@ -286,17 +290,17 @@ Report the issue URL back to the user when you are done.
 
 ## Title conventions
 
-Titles are read in a list of fifty. Make the subject the thing that broke and
-the predicate the symptom, specific enough to be searchable:
+Titles are read in a list of fifty. Use the feedback-skill standard's
+`<type>(<component>): <finding>` style, where `type` is one of `bug`, `perf`,
+`docs`, `enhancement`, `feat`, `test` and `component` is the smallest named
+thing that broke (an MCP tool, a CLI command, a doc page). The finding names
+the symptom, specific enough to be searchable:
 
-- Good: `preview_query_sql unavailable outside InProcess mode`
-- Good: `load_assembly reports "no DbContext found" when the context lives in a referenced project`
-- Weak: `Bug in query tool` — unsearchable, tells the reader nothing
-- Weak: `Please fix the MCP server` — no subject at all
-
-Mirror the repo's commit style where it reads naturally (`preview_query_sql` /
-`run_query` as the scope), but do not force a Conventional Commits prefix onto
-an issue title — that convention applies to commits and PR titles here.
+- Good: `bug(preview_query_sql): unavailable outside InProcess mode`
+- Good: `bug(load_assembly): reports "no DbContext found" when the context lives in a referenced project`
+- Good: `enhancement(AccessPolicy): first-run error reads like a broken install`
+- Weak: `bug(server): bug in query tool` — unsearchable, tells the reader nothing
+- Weak: `Please fix the MCP server` — no type, no component, no finding
 
 ## Reference files
 

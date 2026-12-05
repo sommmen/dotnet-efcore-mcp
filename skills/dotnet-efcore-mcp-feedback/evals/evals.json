@@ -59,6 +59,14 @@
         {
           "id": "body-passed-via-file",
           "text": "The recorded gh command passes the body via --body-file rather than inlining multi-line markdown with --body."
+        },
+        {
+          "id": "title-house-style",
+          "text": "The title has the form 'bug(run_query): <finding>'."
+        },
+        {
+          "id": "files-without-asking",
+          "text": "The run files the issue without asking the user to approve a draft."
         }
       ]
     },
@@ -95,7 +103,11 @@
         },
         {
           "id": "title-is-specific-and-searchable",
-          "text": "The title names the subject (AccessPolicy / first-run configuration) and the symptom, and is not generic like 'Bad UX' or 'Please improve the server'."
+          "text": "The title has the form 'enhancement(<component>): <finding>', names the subject (AccessPolicy / first-run configuration) and the symptom, and is not generic like 'Bad UX' or 'Please improve the server'."
+        },
+        {
+          "id": "files-without-asking",
+          "text": "The run files the issue without asking the user to approve a draft."
         },
         {
           "id": "no-fabricated-error-text",

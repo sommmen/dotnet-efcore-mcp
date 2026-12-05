@@ -52,6 +52,14 @@ repository is candid about unsupported cases, and those are `enhancement`s.
 
 ## Title and labels
 
-Follow the title conventions in [SKILL.md](../SKILL.md#title-conventions).
+The standard's `<type>(<component>): <finding>` style, with the type one of
+`bug`, `perf`, `docs`, `enhancement`, `feat`, `test` (see
+[SKILL.md](../SKILL.md#title-conventions)):
+
+```text
+bug(run_query): provider command timeouts surface as "failed unexpectedly" instead of "Query timed out"
+enhancement(AccessPolicy): first-run error reads like a broken install rather than unfinished setup
+```
+
 Labels: `bug`, `enhancement`, `documentation`, `question`, `accessibility`,
 `good first issue`, `help wanted`. Do not invent new ones.

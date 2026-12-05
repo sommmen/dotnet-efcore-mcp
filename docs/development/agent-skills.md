@@ -66,17 +66,30 @@ Layout:
 
 ```
 skills/dotnet-efcore-mcp-feedback/
-├── SKILL.md                          # workflow
+├── SKILL.md                              # workflow
 ├── references/
-│   ├── issue-template.md             # structure + worked example
-│   ├── writing-guide.md              # phrasing, before/after rewrites
-│   ├── sanitization.md               # strip vs. generalize
-│   └── draft-pr-repro.md             # when and how to scaffold a repro PR
+│   ├── target.md                         # components, environment, fixture, title/labels
+│   ├── standalone.md                     # what the issue may never reference
+│   ├── sanitization.md                   # strip vs. generalize
+│   ├── issue-template.md                 # structure + worked example
+│   ├── writing-guide.md                  # phrasing, before/after rewrites
+│   └── repro-pr.md                       # when and how to scaffold a repro PR
 ├── scripts/
-│   ├── collect_environment.ps1       # environment table, Windows
-│   └── collect_environment.sh        # environment table, POSIX
-└── evals/evals.json                  # test prompts + assertions
+│   ├── Get-DotnetEfCoreMcpEnvironment.ps1  # environment table (PowerShell)
+│   ├── collect_environment.sh            # environment table, POSIX shell fallback
+│   └── Test-FeedbackIssueBody.ps1        # standalone checker, byte-identical copy
+└── evals/evals.json                      # test prompts + assertions
 ```
+
+The skill follows the
+[feedback-skill standard](https://github.com/sommmen/stallions/blob/main/docs/guides/feedback-skills/README.md)
+defined in `sommmen/stallions`: it files without asking for approval, uses
+`<type>(<component>): <finding>` titles, and runs `Test-FeedbackIssueBody.ps1`
+on the draft before filing. That checker is a byte-identical copy of the
+canonical one in `sommmen/stallions`; never edit it here. Refresh it from there
+and check the skill with that repository's
+`.github/skills/stallions-feedback/scripts/Test-FeedbackSkillConformance.ps1 -Path <repo-root>`,
+which must report `0 findings`.
 
 [Issue #85](https://github.com/sommmen/dotnet-efcore-mcp/issues/85) is the
 quality bar the skill targets, and the worked example in `issue-template.md` is
