@@ -1,7 +1,7 @@
 namespace DotnetEfCoreMcp.Server.Tools;
 
 /// <summary>Surface-specific wording for errors that tell the caller how to fix a missing target or
-/// connection. The MCP text is the original, byte-identical wording; the CLI names its flags.</summary>
+/// connection. The MCP text names the MCP tools to call next; the CLI names its flags.</summary>
 public interface IToolSurfaceHints
 {
     /// <summary>Error for a tool call made before any target assembly is loaded.</summary>
@@ -26,7 +26,7 @@ public static class ToolSurfaceHints
     private sealed class McpHints : IToolSurfaceHints
     {
         public string NoTargetLoaded =>
-            "No target assembly is loaded yet. Call load_assembly with the path to a compiled target project's DLL first.";
+            "No target assembly is loaded yet. Call list_assembly_candidates with the workspace or repository path to find the compiled target project's DLL, then call load_assembly with its assemblyPath.";
 
         public string NoActiveConnection =>
             "No connection is active yet. Call swap_connection, or pass an explicit connectionName. (Connections available via list_connections; call reload_connections if one you configured is missing from it.)";
