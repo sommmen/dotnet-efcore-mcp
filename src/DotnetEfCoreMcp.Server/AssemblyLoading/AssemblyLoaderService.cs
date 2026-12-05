@@ -91,8 +91,14 @@ public sealed class AssemblyLoaderService
     /// </exception>
     public LoadedAssemblyHandle Load(string assemblyPath, string? targetName = null)
     {
-        return LoadCore(assemblyPath, targetName, additionalAllowedRoots: null, autoReloadOverride: null);
+        return LoadCore(assemblyPath, targetName, additionalAllowedRoots: null, autoReloadOverride: null)!;
     }
+
+    /// <summary>Loads <paramref name="assemblyPath"/> as the default target only when none is registered, deciding
+    /// atomically with every other load so an explicit load that wins the race is never replaced. Returns
+    /// <see langword="null"/> when a default target already exists.</summary>
+    internal LoadedAssemblyHandle? LoadIfNoDefault(string assemblyPath) =>
+        LoadCore(assemblyPath, targetName: null, additionalAllowedRoots: null, autoReloadOverride: null, onlyIfNoDefault: true);
 
     /// <summary>Startup-seeding overload used by <c>Program.cs</c> to load a named target from
     /// <see cref="AssemblyLoaderOptions.Targets"/>, applying that target's optional narrowing
@@ -103,10 +109,10 @@ public sealed class AssemblyLoaderService
         ArgumentException.ThrowIfNullOrWhiteSpace(targetName);
         ArgumentNullException.ThrowIfNull(targetOptions);
 
-        return LoadCore(assemblyPath, targetName, targetOptions.AllowedRoots, targetOptions.AutoReloadEnabled);
+        return LoadCore(assemblyPath, targetName, targetOptions.AllowedRoots, targetOptions.AutoReloadEnabled)!;
     }
 
-    private LoadedAssemblyHandle LoadCore(string assemblyPath, string? targetName, IReadOnlyList<string>? additionalAllowedRoots, bool? autoReloadOverride)
+    private LoadedAssemblyHandle? LoadCore(string assemblyPath, string? targetName, IReadOnlyList<string>? additionalAllowedRoots, bool? autoReloadOverride, bool onlyIfNoDefault = false)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(assemblyPath);
 
@@ -158,6 +164,11 @@ public sealed class AssemblyLoaderService
         lock (_gate)
         {
             resolvedName = string.IsNullOrWhiteSpace(targetName) ? _defaultTargetName : targetName;
+            if (onlyIfNoDefault && _targets.ContainsKey(resolvedName))
+            {
+                return null;
+            }
+
             var previous = _targets.TryGetValue(resolvedName, out var previousEntry) ? previousEntry : null;
 
             var contextName = $"TargetAssembly_{Guid.NewGuid():N}";
@@ -459,6 +470,27 @@ public sealed class AssemblyLoaderService
             }
         }
     }
+
+    /// <summary>Unloads the current default target only if it is still <paramref name="handle"/>, atomically with
+    /// respect to loads, so a target loaded meanwhile is never removed.</summary>
+    internal bool UnloadIf(LoadedAssemblyHandle handle)
+    {
+        lock (_gate)
+        {
+            if (_targets.TryGetValue(_defaultTargetName, out var entry) && ReferenceEquals(entry.Handle, handle))
+            {
+                _targets.Remove(_defaultTargetName);
+                entry.Handle.Unload();
+                return true;
+            }
+
+            return false;
+        }
+    }
+
+    /// <summary>Whether <paramref name="assemblyPath"/> passes the server-wide <c>AssemblyLoader:AllowedRoots</c> check.</summary>
+    internal bool IsAllowed(string assemblyPath) =>
+        _allowedRoots.Count == 0 || MatchesAnyRoot(Path.GetFullPath(assemblyPath), _allowedRoots);
 
     private void ValidateAllowedRoots(string fullPath, IReadOnlyList<string>? additionalAllowedRoots)
     {

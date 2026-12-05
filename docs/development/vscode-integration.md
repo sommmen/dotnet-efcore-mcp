@@ -18,5 +18,9 @@ the CLI discovers a target in the current directory when none is named.
   - `list_assembly_candidates` returns one preferred build per project by default, with `otherBuildsOfThisProject` recording hidden variants. Agents can pass `includeAllBuilds: true` to inspect every configuration/TFM output or `pathFilter` to restrict candidates by a case-insensitive project-path substring.
 - [x] Automatically load the preferred candidate at startup when `TargetAssemblyPath` is unset
   - An explicit target remains the highest-priority override; no candidates or discovery failures are non-fatal.
+- [x] Load a target lazily over MCP when neither `TargetAssemblyPath` nor `WorkspacePath` is set
+  - `LazyTargetLoadFilter` runs before the cross-major routing filter on calls that need a target, when none is loaded and no `targetName` is given. `WorkspaceAutoLoader` then searches the client's `roots/list` roots (when the client advertises roots) or the working directory, and only repository or solution roots (`.git`, `*.sln`, `*.slnx`).
+  - It shares the startup loop: at most 10 candidates that really contain a DbContext are tried, and a candidate outside `AssemblyLoader:AllowedRoots` is skipped before it is touched. A `contextName` argument moves candidates that declare that type (short or full name, read from metadata) to the front.
+  - The no-target-loaded hint searches the same workspaces. It names `list_assembly_candidates` as the next tool and lists up to three DbContext candidate DLLs (one build per project, best first, test projects left out). The server instructions and the `load_assembly` description give the same recovery path.
 - [x] Expose `list_assembly_candidates` so agents can inspect alternatives and switch with `load_assembly`
 - [x] Cover ranking, filtering, custom assembly names, empty output, and invalid workspace behavior with focused tests

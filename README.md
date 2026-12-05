@@ -582,9 +582,15 @@ they contain a `DbContext`-derived type are preferred first; Debug builds are th
 the newest output and higher target framework breaking remaining ties. Dependency and `ref`
 assemblies are excluded. If nothing has been built yet, the server still starts—build the target
 project and restart the server, or use `list_assembly_candidates` followed by `load_assembly`.
-A tool that needs a target and finds none loaded says so and names that pair of tools; when the
-server's working directory is a repository or solution root, the error also names the recommended
-candidate's `assemblyPath`.
+Without `TargetAssemblyPath`, `WorkspacePath` or `AssemblyLoader:Targets`, the first MCP tool call that needs a target and
+finds none loaded loads one itself and then continues. It searches the client's workspace roots
+(`roots/list`, when the client advertises roots) or else the server's working directory. Only a
+repository or solution root (a `.git`, `*.sln` or `*.slnx` at its top) is searched. It loads the
+first ranked candidate that really contains a DbContext (at most 10 are tried), never one outside
+`AssemblyLoader:AllowedRoots`. When the call passes `contextName`, a candidate declaring that
+DbContext is tried first. If nothing qualifies, the tool says that no target is loaded and names
+`list_assembly_candidates` and `load_assembly`, plus the recommended candidate's `assemblyPath`
+when there is one.
 By default, the candidate tool returns one preferred output per project, noting other available
 builds in `otherBuildsOfThisProject`; pass `includeAllBuilds: true` to inspect every
 configuration/TFM output or `pathFilter` to narrow a monorepo to projects whose path contains a
