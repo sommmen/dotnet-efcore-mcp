@@ -1545,7 +1545,7 @@ public sealed class EfCoreMcpTools(
             var preferred = assemblyDiscovery.Discover(root).FirstOrDefault();
             return preferred is { LikelyContainsDbContext: true, IsTestProject: false } ? preferred : null;
         }
-        catch (Exception ex) when (ex is AssemblyDiscoveryException or IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+        catch (Exception ex) when (ex is not OperationCanceledException)
         {
             logger.LogDebug(ex, "Could not look up a recommended target assembly for the no-target-loaded error.");
             return null;
