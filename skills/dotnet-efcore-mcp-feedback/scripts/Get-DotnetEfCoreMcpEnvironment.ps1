@@ -17,7 +17,7 @@
     report the EF Core version and target framework.
 
 .EXAMPLE
-    ./collect_environment.ps1 -ProjectPath ../MyApp/MyApp.csproj
+    ./Get-DotnetEfCoreMcpEnvironment.ps1 -ProjectPath ../MyApp/MyApp.csproj
 #>
 [CmdletBinding()]
 param(

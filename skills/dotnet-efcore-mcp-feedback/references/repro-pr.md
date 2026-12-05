@@ -1,4 +1,4 @@
-# Draft PR reproduction
+# Repro PR
 
 For failures that prose cannot pin down. Most issues do not need this — an
 unnecessary repro project is a maintenance cost for someone else, and a written
