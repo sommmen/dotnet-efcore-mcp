@@ -141,10 +141,17 @@ internal sealed class WorkspaceAutoLoader(
                     return null;
                 }
 
-                if (DbContextScanner.FindDbContextTypes(handle.Assembly).Descriptors.Count > 0)
+                try
                 {
-                    logger.LogInformation("Automatically selected target assembly {AssemblyPath} from workspace {WorkspacePath}.", candidate.AssemblyPath, workspace);
-                    return candidate.AssemblyPath;
+                    if (DbContextScanner.FindDbContextTypes(handle.Assembly).Descriptors.Count > 0)
+                    {
+                        logger.LogInformation("Automatically selected target assembly {AssemblyPath} from workspace {WorkspacePath}.", candidate.AssemblyPath, workspace);
+                        return candidate.AssemblyPath;
+                    }
+                }
+                catch (Exception ex) when (ex is not OperationCanceledException)
+                {
+                    logger.LogInformation("Skipped candidate {AssemblyPath}: scanning it for a DbContext failed. {Reason}", candidate.AssemblyPath, ex.Message);
                 }
 
                 // A concurrent load_assembly or select_target may have replaced the default meanwhile; only drop our own load.
