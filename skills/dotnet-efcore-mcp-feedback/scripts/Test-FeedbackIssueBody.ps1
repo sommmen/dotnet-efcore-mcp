@@ -41,11 +41,7 @@ param(
     [ValidatePattern('^[\w.-]+/[\w.-]+$')]
     [string]$Repository,
 
-    [string[]]$Forbidden = @(),
-
-    # Catches the tokens after "-Forbidden a, b", which pwsh -File splits on the space.
-    [Parameter(ValueFromRemainingArguments, DontShow)]
-    [string[]]$AdditionalForbidden = @()
+    [string[]]$Forbidden = @()
 )
 
 #---------------------------------------------------------[Initialization]--------------------------------------------------------
@@ -105,7 +101,7 @@ if (Get-Command git -ErrorAction SilentlyContinue) {
 }
 
 # pwsh -File passes "-Forbidden a,b" as one string, so accept comma-separated values too.
-$Forbidden = @(@($Forbidden) + @($AdditionalForbidden) | ForEach-Object { $_ -split ',' } | ForEach-Object { $_.Trim() } | Where-Object { $_ })
+$Forbidden = @($Forbidden | ForEach-Object { $_ -split ',' } | ForEach-Object { $_.Trim() } | Where-Object { $_ })
 
 $lines = @(Get-Content -LiteralPath $Path)
 $rules = Get-Rule
