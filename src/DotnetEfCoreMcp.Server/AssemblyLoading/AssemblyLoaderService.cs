@@ -91,8 +91,14 @@ public sealed class AssemblyLoaderService
     /// </exception>
     public LoadedAssemblyHandle Load(string assemblyPath, string? targetName = null)
     {
-        return LoadCore(assemblyPath, targetName, additionalAllowedRoots: null, autoReloadOverride: null);
+        return LoadCore(assemblyPath, targetName, additionalAllowedRoots: null, autoReloadOverride: null)!;
     }
+
+    /// <summary>Loads <paramref name="assemblyPath"/> as the default target only when none is registered, deciding
+    /// atomically with every other load so an explicit load that wins the race is never replaced. Returns
+    /// <see langword="null"/> when a default target already exists.</summary>
+    internal LoadedAssemblyHandle? LoadIfNoDefault(string assemblyPath) =>
+        LoadCore(assemblyPath, targetName: null, additionalAllowedRoots: null, autoReloadOverride: null, onlyIfNoDefault: true);
 
     /// <summary>Startup-seeding overload used by <c>Program.cs</c> to load a named target from
     /// <see cref="AssemblyLoaderOptions.Targets"/>, applying that target's optional narrowing
@@ -103,10 +109,10 @@ public sealed class AssemblyLoaderService
         ArgumentException.ThrowIfNullOrWhiteSpace(targetName);
         ArgumentNullException.ThrowIfNull(targetOptions);
 
-        return LoadCore(assemblyPath, targetName, targetOptions.AllowedRoots, targetOptions.AutoReloadEnabled);
+        return LoadCore(assemblyPath, targetName, targetOptions.AllowedRoots, targetOptions.AutoReloadEnabled)!;
     }
 
-    private LoadedAssemblyHandle LoadCore(string assemblyPath, string? targetName, IReadOnlyList<string>? additionalAllowedRoots, bool? autoReloadOverride)
+    private LoadedAssemblyHandle? LoadCore(string assemblyPath, string? targetName, IReadOnlyList<string>? additionalAllowedRoots, bool? autoReloadOverride, bool onlyIfNoDefault = false)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(assemblyPath);
 
@@ -158,6 +164,11 @@ public sealed class AssemblyLoaderService
         lock (_gate)
         {
             resolvedName = string.IsNullOrWhiteSpace(targetName) ? _defaultTargetName : targetName;
+            if (onlyIfNoDefault && _targets.ContainsKey(resolvedName))
+            {
+                return null;
+            }
+
             var previous = _targets.TryGetValue(resolvedName, out var previousEntry) ? previousEntry : null;
 
             var contextName = $"TargetAssembly_{Guid.NewGuid():N}";

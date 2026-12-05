@@ -92,6 +92,7 @@ internal sealed class CrossMajorRouter(
         NotForeign,
         Registered,
         NoDbContext,
+        TargetAlreadyLoaded,
     }
 
     /// <summary>Like <see cref="TryRegister"/>, but has the matching build load the candidate first, so an assembly the
@@ -125,8 +126,9 @@ internal sealed class CrossMajorRouter(
             return new CandidateResult(CandidateOutcome.NoDbContext, major);
         }
 
-        TryRegister(path, null, out _);
-        return new CandidateResult(CandidateOutcome.Registered, major);
+        return TryRegisterIfNoDefault(path)
+            ? new CandidateResult(CandidateOutcome.Registered, major)
+            : new CandidateResult(CandidateOutcome.TargetAlreadyLoaded, major);
     }
 
     private async Task<bool> HasDbContextAsync(int major, string fullPath, CancellationToken cancellationToken)
@@ -179,6 +181,16 @@ internal sealed class CrossMajorRouter(
         catch (UnknownAssemblyTargetException)
         {
             return IsRoutable(path, out _);
+        }
+    }
+
+    /// <summary>Registers the foreign default only while none exists, deciding under the same lock explicit loads
+    /// record their target in, so an explicit load that got there first is not overwritten.</summary>
+    private bool TryRegisterIfNoDefault(string path)
+    {
+        lock (_targetsLock)
+        {
+            return !HasTarget(null) && TryRegister(path, null, out _);
         }
     }
 

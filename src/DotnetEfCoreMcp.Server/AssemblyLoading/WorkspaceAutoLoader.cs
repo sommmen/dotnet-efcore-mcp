@@ -121,6 +121,11 @@ internal sealed class WorkspaceAutoLoader(
                 continue;
             }
 
+            if (outcome == CrossMajorRouter.CandidateOutcome.TargetAlreadyLoaded)
+            {
+                return null;
+            }
+
             if (outcome == CrossMajorRouter.CandidateOutcome.Registered)
             {
                 logger.LogInformation(
@@ -131,7 +136,11 @@ internal sealed class WorkspaceAutoLoader(
 
             try
             {
-                var handle = loader.Load(candidate.AssemblyPath);
+                if (loader.LoadIfNoDefault(candidate.AssemblyPath) is not { } handle)
+                {
+                    return null;
+                }
+
                 if (DbContextScanner.FindDbContextTypes(handle.Assembly).Descriptors.Count > 0)
                 {
                     logger.LogInformation("Automatically selected target assembly {AssemblyPath} from workspace {WorkspacePath}.", candidate.AssemblyPath, workspace);
