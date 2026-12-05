@@ -582,6 +582,9 @@ they contain a `DbContext`-derived type are preferred first; Debug builds are th
 the newest output and higher target framework breaking remaining ties. Dependency and `ref`
 assemblies are excluded. If nothing has been built yet, the server still starts—build the target
 project and restart the server, or use `list_assembly_candidates` followed by `load_assembly`.
+A tool that needs a target and finds none loaded says so and names that pair of tools; when the
+server's working directory is a repository or solution root, the error also names the recommended
+candidate's `assemblyPath`.
 By default, the candidate tool returns one preferred output per project, noting other available
 builds in `otherBuildsOfThisProject`; pass `includeAllBuilds: true` to inspect every
 configuration/TFM output or `pathFilter` to narrow a monorepo to projects whose path contains a

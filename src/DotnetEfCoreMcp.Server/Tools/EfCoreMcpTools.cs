@@ -56,6 +56,10 @@ public sealed class EfCoreMcpTools(
     private readonly IToolSurfaceHints _surfaceHints = surfaceHints ?? ToolSurfaceHints.Mcp;
     private readonly SchemaComparer _schemaComparer = schemaComparer ?? new SchemaComparer(migrationsOptions, NullLogger<SchemaComparer>.Instance);
 
+    /// <summary>The server's working directory, searched for a recommended candidate when a tool needs a target
+    /// and none is loaded. A seam for tests, which cannot safely change the process-wide current directory.</summary>
+    internal Func<string> WorkingDirectory { get; init; } = Directory.GetCurrentDirectory;
+
     internal EfCoreMcpTools(
         AssemblyLoaderService assemblyLoader,
         AssemblyDiscoveryService assemblyDiscovery,
@@ -1505,13 +1509,54 @@ public sealed class EfCoreMcpTools(
         try
         {
             return assemblyLoader.Get(targetName)
-                ?? throw new McpException(_surfaceHints.NoTargetLoaded);
+                ?? throw new McpException(BuildNoTargetLoadedMessage());
         }
         catch (UnknownAssemblyTargetException ex)
         {
             throw new McpException(ex.Message);
         }
     }
+
+    private string BuildNoTargetLoadedMessage()
+    {
+        // The CLI already discovers in --workspace (or the current directory) before the call runs.
+        if (!ReferenceEquals(_surfaceHints, ToolSurfaceHints.Mcp))
+            return _surfaceHints.NoTargetLoaded;
+
+        var recommended = FindRecommendedCandidate(out var workspace);
+        return recommended is null
+            ? _surfaceHints.NoTargetLoaded
+            : $"{_surfaceHints.NoTargetLoaded} Recommended candidate in the server's working directory '{workspace}': " +
+              $"load_assembly with assemblyPath '{recommended.AssemblyPath}' (project '{recommended.ProjectPath}').";
+    }
+
+    /// <summary>The top-ranked DbContext candidate under the working directory, searched only when that directory
+    /// is a repository or solution root so an error never triggers a walk of a home or system directory.</summary>
+    private AssemblyCandidate? FindRecommendedCandidate(out string? workspace)
+    {
+        workspace = null;
+        try
+        {
+            var root = Path.GetFullPath(WorkingDirectory());
+            if (!LooksLikeWorkspaceRoot(root))
+                return null;
+
+            workspace = root;
+            var preferred = assemblyDiscovery.Discover(root).FirstOrDefault();
+            return preferred is { LikelyContainsDbContext: true, IsTestProject: false } ? preferred : null;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            logger.LogDebug(ex, "Could not look up a recommended target assembly for the no-target-loaded error.");
+            return null;
+        }
+    }
+
+    private static bool LooksLikeWorkspaceRoot(string directory) =>
+        Directory.Exists(directory)
+        && (Path.Exists(Path.Combine(directory, ".git"))
+            || Directory.EnumerateFiles(directory, "*.sln").Any()
+            || Directory.EnumerateFiles(directory, "*.slnx").Any());
 
     /// <summary>Schema retrieval shared by <c>get_schema</c>, <c>get_entity_schema</c>, and
     /// <c>search_schema</c>: returns the already-built schema for <paramref name="contextType"/> +

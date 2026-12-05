@@ -352,10 +352,10 @@ public sealed class CliOperationTests : IDisposable
     }
 
     [Fact]
-    public void McpWording_IsByteIdenticalToTheOriginalMessages()
+    public void McpWording_NamesTheMcpToolsToCallNext()
     {
         Assert.Equal(
-            "No target assembly is loaded yet. Call load_assembly with the path to a compiled target project's DLL first.",
+            "No target assembly is loaded yet. Call list_assembly_candidates with the workspace or repository path to find the compiled target project's DLL, then call load_assembly with its assemblyPath.",
             ToolSurfaceHints.Mcp.NoTargetLoaded);
         Assert.Equal(
             "No connection is active yet. Call swap_connection, or pass an explicit connectionName. (Connections available via list_connections; call reload_connections if one you configured is missing from it.)",
