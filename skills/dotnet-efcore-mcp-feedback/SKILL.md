@@ -85,7 +85,8 @@ from the environment, not from memory:
 | OS and .NET SDK | `dotnet --version` |
 | MCP client | VS Code, Claude Code, Copilot CLI, Codex CLI, … |
 
-Run `scripts/collect_environment.ps1` (or the `.sh`) rather than assembling this
+Run `scripts/Get-DotnetEfCoreMcpEnvironment.ps1` (or `scripts/collect_environment.sh`
+on a POSIX shell without PowerShell) rather than assembling this
 by hand — it reads the installed version, SDK, OS, and target TFM directly and
 marks anything it cannot determine, which is both faster and harder to get
 wrong than recalling them.
@@ -168,7 +169,7 @@ project and link it from the issue. Keep it small and obviously disposable:
   a supplement, never a replacement — an issue that says "see the PR" is not
   self-contained.
 
-Use `references/draft-pr-repro.md` for the exact commands and scaffolding.
+Use `references/repro-pr.md` for the exact commands and scaffolding.
 
 Do not open a draft PR when plain steps suffice. Most issues do not need one,
 and an unnecessary repro project is a maintenance cost for someone else.
@@ -230,12 +231,27 @@ an agent following the server's own instructions could not detect the bug" tells
 the maintainer where it sits on their priority list far better than any severity
 label.
 
+Write the body to a draft file outside every git working tree: the OS temp
+directory (`New-TemporaryFile`, or a name under `[IO.Path]::GetTempPath()`) or
+the agent's session workspace, never the current directory or any repository,
+where it would show up in `git status`.
+
 Scrub the draft before filing — `references/sanitization.md` lists what to strip
-and what is safe to keep. Read the draft as a stranger would and search it for
+and what is safe to keep, and `references/standalone.md` what the issue may
+never depend on. Read the draft as a stranger would and search it for
 each of the user's original names one at a time, rather than skimming for
 anything that "looks private". You renamed the types in step 3, but names leak
 back in while drafting: quoted in an error, mentioned in a hypothesis, left
 behind in a `HasValue<...>` line inside a configuration snippet.
+
+Then run the standalone check with every original name you renamed in step 3:
+
+```powershell
+pwsh -NoProfile -File <skill-dir>/scripts/Test-FeedbackIssueBody.ps1 `
+  -Path <draft-path> -Repository sommmen/dotnet-efcore-mcp -Forbidden <name1>, <name2>
+```
+
+Rewrite every finding and rerun until it reports `0 findings`.
 
 If the user pasted a credential anywhere in the conversation, keeping it out of
 the issue is not enough — it has already left their control. Tell them to rotate
@@ -250,13 +266,14 @@ public the moment it exists.
 ```bash
 gh issue create --repo sommmen/dotnet-efcore-mcp \
   --title "run_query surfaces a generic error for untranslatable LINQ" \
-  --body-file issue-body.md \
+  --body-file <draft-path> \
   --label bug
 ```
 
-Write the body to a file rather than passing it inline — multi-line markdown
+Pass the body through the draft file rather than inline — multi-line markdown
 through shell quoting mangles code fences, and on PowerShell it mangles them
-differently than on bash.
+differently than on bash. Delete the draft file once filing ends, including
+when it fails or is abandoned.
 
 Labels available on the repo: `bug`, `enhancement`, `documentation`, `question`,
 `accessibility`, `good first issue`, `help wanted`. Pick one, maybe two. For
@@ -288,7 +305,14 @@ an issue title — that convention applies to commits and PR titles here.
   rewrites of weak reports.
 - `references/sanitization.md` — what must be stripped, what is safe to keep, and
   how to generalize a domain model without losing the detail that matters.
-- `references/draft-pr-repro.md` — scaffolding a minimal repro project and
-  opening it as a draft PR.
-- `scripts/collect_environment.ps1` / `scripts/collect_environment.sh` — gather
-  the environment table automatically; run one instead of assembling it by hand.
+- `references/standalone.md` — what the issue may never reference, and the
+  mechanical check that enforces it.
+- `references/target.md` — this repository's components, environment script,
+  repro fixture, and labels.
+- `references/repro-pr.md` — scaffolding a minimal repro project and opening it
+  as a draft PR.
+- `scripts/Get-DotnetEfCoreMcpEnvironment.ps1` / `scripts/collect_environment.sh`
+  — gather the environment table automatically; run one instead of assembling
+  it by hand.
+- `scripts/Test-FeedbackIssueBody.ps1` — the shared standalone checker, a
+  byte-identical copy of the one in `sommmen/stallions`; do not edit it here.
