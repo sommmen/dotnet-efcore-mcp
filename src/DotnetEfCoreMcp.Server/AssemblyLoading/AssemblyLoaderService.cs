@@ -460,6 +460,10 @@ public sealed class AssemblyLoaderService
         }
     }
 
+    /// <summary>Whether <paramref name="assemblyPath"/> passes the server-wide <c>AssemblyLoader:AllowedRoots</c> check.</summary>
+    internal bool IsAllowed(string assemblyPath) =>
+        _allowedRoots.Count == 0 || MatchesAnyRoot(Path.GetFullPath(assemblyPath), _allowedRoots);
+
     private void ValidateAllowedRoots(string fullPath, IReadOnlyList<string>? additionalAllowedRoots)
     {
         if (_allowedRoots.Count > 0 && !MatchesAnyRoot(fullPath, _allowedRoots))

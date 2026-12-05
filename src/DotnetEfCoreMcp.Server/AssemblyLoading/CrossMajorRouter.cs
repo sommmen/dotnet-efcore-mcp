@@ -28,7 +28,7 @@ internal sealed class CrossMajorRouter(
 
     private const string AutoInstallKey = "CrossMajor:AutoInstall";
 
-    private static readonly HashSet<string> TargetOperations = new(StringComparer.OrdinalIgnoreCase)
+    internal static readonly HashSet<string> TargetOperations = new(StringComparer.OrdinalIgnoreCase)
     {
         "list_contexts", "get_schema", "list_entities", "get_entity_schema", "search_schema", "run_query",
         "preview_query_sql", "run_sql_query", "list_migrations", "describe_migration", "compare_schema",
@@ -159,6 +159,26 @@ internal sealed class CrossMajorRouter(
             _gate.Release();
         }
     }
+    /// <summary>Whether a call naming <paramref name="targetName"/> (or the default, when omitted) has a target to
+    /// run against, in this process or in the build of another EF Core major.</summary>
+    internal bool HasTarget(string? targetName)
+    {
+        var path = ResolveTargetPath(targetName);
+        if (path is null)
+        {
+            return false;
+        }
+
+        try
+        {
+            return loader.Get(targetName) is not null || IsRoutable(path, out _);
+        }
+        catch (UnknownAssemblyTargetException)
+        {
+            return IsRoutable(path, out _);
+        }
+    }
+
     private string? SessionDefaultTarget()
     {
         lock (_targetsLock)

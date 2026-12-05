@@ -266,6 +266,45 @@ public sealed class AssemblyDiscoveryService
         }
     }
 
+    /// <summary>Whether the assembly's metadata declares a top-level type whose short or full name is
+    /// <paramref name="typeName"/>. Never loads the assembly and never throws for an unreadable file.</summary>
+    internal static bool DeclaresType(string assemblyPath, string typeName)
+    {
+        try
+        {
+            using var stream = File.OpenRead(assemblyPath);
+            using var peReader = new PEReader(stream);
+            if (!peReader.HasMetadata)
+            {
+                return false;
+            }
+
+            var reader = peReader.GetMetadataReader();
+            foreach (var typeDefHandle in reader.TypeDefinitions)
+            {
+                var typeDef = reader.GetTypeDefinition(typeDefHandle);
+                if (!typeDef.GetDeclaringType().IsNil)
+                {
+                    continue;
+                }
+
+                var name = reader.GetString(typeDef.Name);
+                var ns = reader.GetString(typeDef.Namespace);
+                if (string.Equals(name, typeName, StringComparison.Ordinal)
+                    || (ns.Length > 0 && string.Equals($"{ns}.{name}", typeName, StringComparison.Ordinal)))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or BadImageFormatException)
+        {
+            return false;
+        }
+    }
+
     private static bool DerivesFromDbContext(MetadataReader reader, EntityHandle baseTypeHandle, Func<string, string?> resolve, DbContextMetadataCache cache, int depth)
     {
         // Bound recursion: a legitimate DbContext base chain is a handful of types deep at most,
