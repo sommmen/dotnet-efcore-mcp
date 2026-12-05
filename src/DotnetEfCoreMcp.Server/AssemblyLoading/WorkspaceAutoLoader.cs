@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using DotnetEfCoreMcp.Server.DbContextDiscovery;
 using Microsoft.Extensions.Logging;
 
@@ -45,6 +46,8 @@ internal sealed class WorkspaceAutoLoader(
 {
     internal const int MaxCandidatesToLoad = 10;
 
+    private static readonly TimeSpan TotalProbeBudget = TimeSpan.FromMinutes(1);
+
     private readonly SemaphoreSlim _gate = new(1, 1);
 
     /// <summary>Loads the best candidate across <paramref name="workspaces"/> when no default target is loaded yet.
@@ -77,7 +80,7 @@ internal sealed class WorkspaceAutoLoader(
                 }
             }
 
-            return LoadFirstContextAssembly(candidates, string.Join(", ", workspaces), contextName);
+            return LoadFirstContextAssembly(candidates, string.Join(", ", workspaces), contextName, cancellationToken);
         }
         finally
         {
@@ -89,8 +92,9 @@ internal sealed class WorkspaceAutoLoader(
     /// <paramref name="contextName"/>. Discovery's metadata heuristic only ranks, so each plausible candidate is
     /// loaded and scanned, and one that turns out to hold none is unloaded again rather than kept as the target.
     /// Candidates outside <c>AssemblyLoader:AllowedRoots</c> are never touched.</summary>
-    internal string? LoadFirstContextAssembly(IReadOnlyList<AssemblyCandidate> discovered, string workspace, string? contextName)
+    internal string? LoadFirstContextAssembly(IReadOnlyList<AssemblyCandidate> discovered, string workspace, string? contextName, CancellationToken cancellationToken = default)
     {
+        var started = Stopwatch.GetTimestamp();
         var plausible = discovered
             .Where(candidate => candidate.LikelyContainsDbContext && loader.IsAllowed(candidate.AssemblyPath))
             .ToArray();
@@ -103,6 +107,13 @@ internal sealed class WorkspaceAutoLoader(
 
         foreach (var candidate in plausible.Take(MaxCandidatesToLoad))
         {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (Stopwatch.GetElapsedTime(started) > TotalProbeBudget)
+            {
+                logger.LogInformation("Stopped probing candidates under workspace {WorkspacePath}: the {Budget} time budget was spent.", workspace, TotalProbeBudget);
+                break;
+            }
+
             var outcome = router.TryRegisterCandidate(candidate.AssemblyPath, out var candidateMajor);
             if (outcome == CrossMajorRouter.CandidateOutcome.NoDbContext)
             {
@@ -127,7 +138,11 @@ internal sealed class WorkspaceAutoLoader(
                     return candidate.AssemblyPath;
                 }
 
-                loader.Unload();
+                // A concurrent load_assembly or select_target may have replaced the default meanwhile; only drop our own load.
+                if (ReferenceEquals(loader.Current, handle))
+                {
+                    loader.Unload();
+                }
             }
             catch (AssemblyLoadFailedException ex)
             {
