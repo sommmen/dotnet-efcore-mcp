@@ -28,7 +28,7 @@ internal sealed class CrossMajorRouter(
 
     private const string AutoInstallKey = "CrossMajor:AutoInstall";
 
-    private static readonly HashSet<string> TargetOperations = new(StringComparer.OrdinalIgnoreCase)
+    internal static readonly HashSet<string> TargetOperations = new(StringComparer.OrdinalIgnoreCase)
     {
         "list_contexts", "get_schema", "list_entities", "get_entity_schema", "search_schema", "run_query",
         "preview_query_sql", "run_sql_query", "list_migrations", "describe_migration", "compare_schema",
@@ -92,6 +92,7 @@ internal sealed class CrossMajorRouter(
         NotForeign,
         Registered,
         NoDbContext,
+        TargetAlreadyLoaded,
     }
 
     /// <summary>Like <see cref="TryRegister"/>, but has the matching build load the candidate first, so an assembly the
@@ -99,31 +100,35 @@ internal sealed class CrossMajorRouter(
     /// registered, so the call that needs it reports how to configure it.</summary>
     private static readonly TimeSpan CandidateVerificationTimeout = TimeSpan.FromSeconds(30);
 
-    internal CandidateOutcome TryRegisterCandidate(string path, out int major)
+    internal readonly record struct CandidateResult(CandidateOutcome Outcome, int Major);
+
+    internal async Task<CandidateResult> TryRegisterCandidateAsync(string path, CancellationToken cancellationToken)
     {
-        if (!IsRoutable(path, out major))
+        if (!IsRoutable(path, out var major))
         {
-            return CandidateOutcome.NotForeign;
+            return new CandidateResult(CandidateOutcome.NotForeign, major);
         }
 
-        using var verification = new CancellationTokenSource(CandidateVerificationTimeout);
+        using var verification = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        verification.CancelAfter(CandidateVerificationTimeout);
         bool hasDbContext;
         try
         {
-            hasDbContext = HasDbContextAsync(major, Path.GetFullPath(path), verification.Token).GetAwaiter().GetResult();
+            hasDbContext = await HasDbContextAsync(major, Path.GetFullPath(path), verification.Token);
         }
-        catch (OperationCanceledException)
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
         {
             hasDbContext = true;
         }
 
         if (!hasDbContext)
         {
-            return CandidateOutcome.NoDbContext;
+            return new CandidateResult(CandidateOutcome.NoDbContext, major);
         }
 
-        TryRegister(path, null, out _);
-        return CandidateOutcome.Registered;
+        return TryRegisterIfNoDefault(path)
+            ? new CandidateResult(CandidateOutcome.Registered, major)
+            : new CandidateResult(CandidateOutcome.TargetAlreadyLoaded, major);
     }
 
     private async Task<bool> HasDbContextAsync(int major, string fullPath, CancellationToken cancellationToken)
@@ -159,6 +164,36 @@ internal sealed class CrossMajorRouter(
             _gate.Release();
         }
     }
+    /// <summary>Whether a call naming <paramref name="targetName"/> (or the default, when omitted) has a target to
+    /// run against, in this process or in the build of another EF Core major.</summary>
+    internal bool HasTarget(string? targetName)
+    {
+        var path = ResolveTargetPath(targetName);
+        if (path is null)
+        {
+            return false;
+        }
+
+        try
+        {
+            return loader.Get(targetName) is not null || IsRoutable(path, out _);
+        }
+        catch (UnknownAssemblyTargetException)
+        {
+            return IsRoutable(path, out _);
+        }
+    }
+
+    /// <summary>Registers the foreign default only while none exists, deciding under the same lock explicit loads
+    /// record their target in, so an explicit load that got there first is not overwritten.</summary>
+    private bool TryRegisterIfNoDefault(string path)
+    {
+        lock (_targetsLock)
+        {
+            return !HasTarget(null) && TryRegister(path, null, out _);
+        }
+    }
+
     private string? SessionDefaultTarget()
     {
         lock (_targetsLock)

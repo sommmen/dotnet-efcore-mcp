@@ -1,0 +1,13 @@
+version = 1
+
+[merge]
+method = "squash"
+
+[merge.message]
+title = "pull_request_title"
+body = "pull_request_body"
+
+[update]
+always = true
+require_automerge_label = false
+ignored_usernames = ["renovate", "sommmen-renovate", "opg-self-hosted-renovate", "dependabot"]
