@@ -50,8 +50,10 @@ public sealed class EfCoreMcpTools(
     UpdateNotificationService? updateNotifications = null,
     SchemaComparer? schemaComparer = null,
     IToolSurfaceHints? surfaceHints = null,
-    IAgentSession? agentSession = null)
+    IAgentSession? agentSession = null,
+    WorkspaceRoots? workspaceRoots = null)
 {
+    private readonly WorkspaceRoots _workspaceRoots = workspaceRoots ?? new WorkspaceRoots();
     private readonly OnboardingOptions onboardingOptions = onboardingOptions ?? new OnboardingOptions();
     private readonly IToolSurfaceHints _surfaceHints = surfaceHints ?? ToolSurfaceHints.Mcp;
     private readonly SchemaComparer _schemaComparer = schemaComparer ?? new SchemaComparer(migrationsOptions, NullLogger<SchemaComparer>.Instance);
@@ -1524,26 +1526,31 @@ public sealed class EfCoreMcpTools(
             return _surfaceHints.NoTargetLoaded;
 
         var recommended = FindRecommendedCandidate(out var workspace);
+        var source = _workspaceRoots.Client is { Count: > 0 } ? "workspace root" : "server's working directory";
         return recommended is null
             ? _surfaceHints.NoTargetLoaded
-            : $"{_surfaceHints.NoTargetLoaded} Recommended candidate in the server's working directory '{workspace}': " +
+            : $"{_surfaceHints.NoTargetLoaded} Recommended candidate in the {source} '{workspace}': " +
               $"load_assembly with assemblyPath '{recommended.AssemblyPath}' (project '{recommended.ProjectPath}').";
     }
 
-    /// <summary>The top-ranked DbContext candidate under the working directory, searched only when that directory
-    /// is a repository or solution root so an error never triggers a walk of a home or system directory.</summary>
+    /// <summary>The top-ranked DbContext candidate under the client's roots (or the working directory), searched
+    /// only in repository or solution roots so an error never triggers a walk of a home or system directory.</summary>
     private AssemblyCandidate? FindRecommendedCandidate(out string? workspace)
     {
         workspace = null;
         try
         {
-            var root = Path.GetFullPath(WorkingDirectory());
-            if (!LooksLikeWorkspaceRoot(root))
-                return null;
+            foreach (var root in _workspaceRoots.Searchable(WorkingDirectory()))
+            {
+                var preferred = assemblyDiscovery.Discover(root).FirstOrDefault();
+                if (preferred is { LikelyContainsDbContext: true, IsTestProject: false })
+                {
+                    workspace = root;
+                    return preferred;
+                }
+            }
 
-            workspace = root;
-            var preferred = assemblyDiscovery.Discover(root).FirstOrDefault();
-            return preferred is { LikelyContainsDbContext: true, IsTestProject: false } ? preferred : null;
+            return null;
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
@@ -1551,12 +1558,6 @@ public sealed class EfCoreMcpTools(
             return null;
         }
     }
-
-    private static bool LooksLikeWorkspaceRoot(string directory) =>
-        Directory.Exists(directory)
-        && (Path.Exists(Path.Combine(directory, ".git"))
-            || Directory.EnumerateFiles(directory, "*.sln").Any()
-            || Directory.EnumerateFiles(directory, "*.slnx").Any());
 
     /// <summary>Schema retrieval shared by <c>get_schema</c>, <c>get_entity_schema</c>, and
     /// <c>search_schema</c>: returns the already-built schema for <paramref name="contextType"/> +

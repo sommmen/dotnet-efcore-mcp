@@ -79,6 +79,8 @@ public static class ServerComposition
 
         builder.Services.AddSingleton<ConnectionRegistry>();
         builder.Services.AddSingleton<CrossMajorRouter>();
+        builder.Services.AddSingleton<WorkspaceRoots>();
+        builder.Services.AddSingleton<WorkspaceAutoLoader>();
         builder.Services.AddSingleton<SchemaCache>();
         // Query safety limits (row/width caps, timeout margin) are configurable from the "QueryExecution"
         // section (env vars, user secrets, etc., same layering as "Connections" above) so they can be
@@ -236,6 +238,12 @@ public static class ServerComposition
         var entityMutationsEnabled = GetRegisteredOptions<EntityMutationsOptions>(services).Enabled;
 
         services.AddSingleton<DotNetAgentSurface.Core.IOperationInvocationFilter, LenientToolInputFilter>();
+        services.AddSingleton<DotNetAgentSurface.Core.IOperationInvocationFilter>(provider => new LazyTargetLoadFilter(
+            provider.GetRequiredService<WorkspaceAutoLoader>(),
+            provider.GetRequiredService<WorkspaceRoots>(),
+            provider.GetRequiredService<CrossMajorRouter>(),
+            provider.GetRequiredService<IConfiguration>(),
+            provider.GetRequiredService<ILogger<LazyTargetLoadFilter>>()));
         AddCrossMajorFilters(services);
         services
             .AddMcpServer(options =>
@@ -400,11 +408,8 @@ public static class ServerComposition
         }
     }
 
-    private const int MaxWorkspaceCandidatesToLoad = 10;
-
     /// <summary>Loads the best-ranked assembly under <paramref name="workspacePath"/> that really contains a
-    /// DbContext. Discovery's metadata heuristic only ranks, so each plausible candidate is loaded and
-    /// scanned, and one that turns out to hold none is unloaded again rather than silently kept as the target.</summary>
+    /// DbContext; see <see cref="WorkspaceAutoLoader.LoadFirstContextAssemblyAsync"/>.</summary>
     private static void LoadFirstDiscoveredContextAssembly(IServiceProvider services, string workspacePath, ILogger logger)
     {
         IReadOnlyList<AssemblyCandidate> discovered;
@@ -425,40 +430,9 @@ public static class ServerComposition
             return;
         }
 
-        var loader = services.GetRequiredService<AssemblyLoaderService>();
-        foreach (var candidate in discovered.Where(c => c.LikelyContainsDbContext).Take(MaxWorkspaceCandidatesToLoad))
+        if (services.GetRequiredService<WorkspaceAutoLoader>().LoadFirstContextAssemblyAsync(discovered, fullWorkspace, contextName: null).GetAwaiter().GetResult() is not null)
         {
-            var outcome = services.GetRequiredService<CrossMajorRouter>().TryRegisterCandidate(candidate.AssemblyPath, out var candidateMajor);
-            if (outcome == CrossMajorRouter.CandidateOutcome.NoDbContext)
-            {
-                logger.LogInformation("Skipped candidate {AssemblyPath}: the EF Core {Major} build found no DbContext in it.", candidate.AssemblyPath, candidateMajor);
-                continue;
-            }
-
-            if (outcome == CrossMajorRouter.CandidateOutcome.Registered)
-            {
-                logger.LogInformation(
-                    "Automatically selected target assembly {AssemblyPath} from workspace {WorkspacePath}; it was compiled against EF Core {Major}, so tool calls for it go to the matching build of this server.",
-                    candidate.AssemblyPath, fullWorkspace, candidateMajor);
-                return;
-            }
-
-            try
-            {
-                var handle = loader.Load(candidate.AssemblyPath);
-                if (DbContextScanner.FindDbContextTypes(handle.Assembly).Descriptors.Count > 0)
-                {
-                    logger.LogInformation(
-                        "Automatically selected target assembly {AssemblyPath} from workspace {WorkspacePath}.", candidate.AssemblyPath, fullWorkspace);
-                    return;
-                }
-
-                loader.Unload();
-            }
-            catch (AssemblyLoadFailedException ex)
-            {
-                logger.LogInformation("Skipped candidate {AssemblyPath}: it could not be loaded. {Reason}", candidate.AssemblyPath, ex.Message);
-            }
+            return;
         }
 
         logger.LogWarning(

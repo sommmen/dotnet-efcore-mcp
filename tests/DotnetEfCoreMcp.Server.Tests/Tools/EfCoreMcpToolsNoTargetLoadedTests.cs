@@ -74,6 +74,20 @@ public sealed class EfCoreMcpToolsNoTargetLoadedTests : IDisposable
     }
 
     [Fact]
+    public void ListContexts_WithNothingLoaded_SearchesTheClientRootsInsteadOfTheWorkingDirectory()
+    {
+        var expected = AddBuiltProject("Contoso.Data", FixturePaths.SampleAppDllPath);
+        Directory.CreateDirectory(Path.Combine(_workspace, ".git"));
+        var elsewhere = Directory.CreateDirectory(Path.Combine(_workspace, "src", "unrelated")).FullName;
+        var tools = CreateTools(elsewhere, roots: new WorkspaceRoots { Client = [_workspace] });
+
+        var exception = Assert.Throws<McpException>(() => tools.ListContexts());
+
+        Assert.Contains("workspace root", exception.Message, StringComparison.Ordinal);
+        Assert.Contains(expected, exception.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void ListContexts_WithNothingLoaded_OverTheCli_KeepsTheCliWording()
     {
         AddBuiltProject("Contoso.Data", FixturePaths.SampleAppDllPath);
@@ -99,7 +113,7 @@ public sealed class EfCoreMcpToolsNoTargetLoadedTests : IDisposable
         return Path.Combine(output, Path.GetFileName(sourceDll));
     }
 
-    private static EfCoreMcpTools CreateTools(string workingDirectory, IToolSurfaceHints? hints = null)
+    private static EfCoreMcpTools CreateTools(string workingDirectory, IToolSurfaceHints? hints = null, WorkspaceRoots? roots = null)
     {
         var configuration = new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?>
@@ -133,7 +147,8 @@ public sealed class EfCoreMcpToolsNoTargetLoadedTests : IDisposable
             new EntityMutationsOptions(),
             new EntityMutationExecutor(NullLogger<EntityMutationExecutor>.Instance),
             NullMcpMetrics.Instance,
-            surfaceHints: hints)
+            surfaceHints: hints,
+            workspaceRoots: roots)
         {
             WorkingDirectory = () => workingDirectory,
         };
