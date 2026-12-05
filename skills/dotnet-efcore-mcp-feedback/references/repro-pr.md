@@ -120,8 +120,8 @@ Notes on the mechanics:
 - **Say it is not meant to merge** in the body. Draft status implies it; stating
   it removes all doubt.
 - **The commit message follows the repo's Conventional Commits convention**
-  (`test(fixtures): …`), because this one is a real commit. Issue titles do not
-  need the prefix; commits and PR titles do.
+  (`test(fixtures): …`), because this one is a real commit. The issue title
+  uses the standard's `<type>(<component>): <finding>` style instead.
 - **File the issue first** so the PR can reference its number, then edit the
   issue to link back. Two-way links mean neither can be found without the other.
 

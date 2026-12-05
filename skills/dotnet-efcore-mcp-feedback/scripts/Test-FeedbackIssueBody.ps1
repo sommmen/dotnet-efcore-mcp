@@ -41,7 +41,11 @@ param(
     [ValidatePattern('^[\w.-]+/[\w.-]+$')]
     [string]$Repository,
 
-    [string[]]$Forbidden = @()
+    [string[]]$Forbidden = @(),
+
+    # pwsh -File splits "-Forbidden a, b" into separate tokens; the rest land here.
+    [Parameter(ValueFromRemainingArguments, DontShow)]
+    [string[]]$ForbiddenRest = @()
 )
 
 #---------------------------------------------------------[Initialization]--------------------------------------------------------
@@ -100,8 +104,13 @@ if (Get-Command git -ErrorAction SilentlyContinue) {
     }
 }
 
-# pwsh -File passes "-Forbidden a,b" as one string, so accept comma-separated values too.
-$Forbidden = @($Forbidden | ForEach-Object { $_ -split ',' } | ForEach-Object { $_.Trim() } | Where-Object { $_ })
+$unknownParameter = @($ForbiddenRest | Where-Object { $_ -match '^-\w' })
+if ($unknownParameter) {
+    throw "Unknown parameter: $($unknownParameter -join ', ')"
+}
+
+# pwsh -File passes "-Forbidden a,b" as one string and "-Forbidden a, b" as "a," plus "b", so accept both.
+$Forbidden = @(@($Forbidden) + @($ForbiddenRest) | ForEach-Object { $_ -split ',' } | ForEach-Object { $_.Trim() } | Where-Object { $_ })
 
 $lines = @(Get-Content -LiteralPath $Path)
 $rules = Get-Rule
