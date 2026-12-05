@@ -256,6 +256,10 @@ public static class ServerComposition
                     one-off inspection code. When adding or changing LINQ queries, always validate them
                     using dotnet-efcore-mcp at the end of the session.
 
+                    If a tool reports that no target assembly is loaded, call list_assembly_candidates,
+                    then load_assembly with the assemblyPath of the candidate it recommends, and retry
+                    instead of falling back to reading entity source.
+
                     This server also ships optional agent integrations that are off until installed:
                     lifecycle hooks that re-deliver the instruction above at the moment a LINQ query is
                     written, and a feedback skill for filing a usable issue about this server without
