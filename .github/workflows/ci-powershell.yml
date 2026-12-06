@@ -1,0 +1,88 @@
+# yaml-language-server: $schema=https://json.schemastore.org/github-workflow.json
+
+name: ci-powershell
+
+on:
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-powershell-${{ github.ref }}${{ github.ref == 'refs/heads/main' && format('-{0}', github.run_id) || '' }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+env:
+  # One pin for the module this job installs; local runs and Outrider use the same version.
+  PESTER_VERSION: '5.7.1'
+  PSSA_VERSION: '1.25.0'
+  # Paths holding vendored or deliberately broken scripts; neither the lint nor the test step visits them.
+  EXCLUDED_PATHS: '(^|/)(\.git|\.agents|node_modules|fixtures|testdata)/'
+
+jobs:
+  powershell:
+    name: Test PowerShell (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        # Keep ubuntu-latest and windows-latest only while the scripts claim to run on both.
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      # Suites that drive real git commits in throwaway repositories need an identity.
+      - name: Configure git identity
+        shell: pwsh
+        run: |
+          git config --global user.email ci@example.invalid
+          git config --global user.name ci
+          git config --global init.defaultBranch main
+
+      - name: Install PowerShell modules
+        shell: pwsh
+        run: |
+          if (-not (Get-Module -ListAvailable Pester | Where-Object Version -eq $env:PESTER_VERSION)) {
+              Install-Module Pester -RequiredVersion $env:PESTER_VERSION -Force -Scope CurrentUser -SkipPublisherCheck
+          }
+          Install-Module PSScriptAnalyzer -RequiredVersion $env:PSSA_VERSION -Force -Scope CurrentUser
+
+      # Analyses every script, not only changed ones, so a rule added to the settings file is enforced.
+      - name: Lint PowerShell
+        shell: pwsh
+        run: |
+          if (-not (Test-Path ./PSScriptAnalyzerSettings.psd1)) { throw 'PSScriptAnalyzerSettings.psd1 is missing from the repository root.' }
+          $findings = @(
+              Get-ChildItem -Recurse -File | Where-Object { $_.Extension -in '.ps1', '.psm1' } |
+                  Where-Object { ([IO.Path]::GetRelativePath($PWD.Path, $_.FullName) -replace '\\', '/') -notmatch $env:EXCLUDED_PATHS } |
+                  ForEach-Object { Invoke-ScriptAnalyzer -Path $_.FullName -Settings ./PSScriptAnalyzerSettings.psd1 }
+          )
+          $findings | Format-Table RuleName, Severity, ScriptName, Line -AutoSize | Out-String -Width 200 | Write-Output
+          if ($findings.Count -gt 0) { throw "PSScriptAnalyzer reported $($findings.Count) finding(s)." }
+
+      # Every *.Tests.ps1 is discovered, so a new suite needs no workflow edit. List a suite in
+      # $excluded only when another workflow already runs it.
+      - name: Run every Pester suite
+        shell: pwsh
+        run: |
+          Import-Module Pester -RequiredVersion $env:PESTER_VERSION
+          $excluded = '^$'
+          $suites = @(
+              Get-ChildItem -Recurse -File -Filter '*.Tests.ps1' |
+                  ForEach-Object { [IO.Path]::GetRelativePath($PWD.Path, $_.FullName) -replace '\\', '/' } |
+                  Where-Object { $_ -notmatch $env:EXCLUDED_PATHS -and $_ -notmatch $excluded } |
+                  Sort-Object
+          )
+          if ($suites.Count -eq 0) { throw 'No Pester suites were discovered.' }
+          Write-Output "Running $($suites.Count) suites:"
+          $suites | ForEach-Object { Write-Output "  $_" }
+          $config = New-PesterConfiguration
+          $config.Run.Path = $suites
+          $config.Run.Exit = $true
+          $config.Output.Verbosity = 'Normal'
+          Invoke-Pester -Configuration $config

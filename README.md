@@ -20,6 +20,37 @@ Most existing EF Core + MCP integrations require the tools to be baked into the 
 
 This project fills that gap. See [DEVELOPMENT.md](./DEVELOPMENT.md) for the module guides and the [status](#status) below for what ships today.
 
+## Quick start
+
+Default install path: the .NET tool (needs the .NET SDK 10; `dnx` and `npx` alternatives are under [Getting started](#getting-started)).
+
+```powershell
+dotnet tool install --global DotnetEfCoreMcp.Server --prerelease
+```
+
+Register it with an MCP client, for example `.vscode/mcp.json` for VS Code. Every connection needs an `AccessPolicy` naming the `DbContext` it may use:
+
+```jsonc
+{
+  "servers": {
+    "dotnet-efcore": {
+      "type": "stdio",
+      "command": "dotnet-efcore-mcp",
+      "cwd": "${workspaceFolder}",
+      "env": {
+        "DOTNETEFCOREMCP_WORKSPACEPATH": "${workspaceFolder}",
+        "DOTNETEFCOREMCP_CONNECTIONS__Workspace__PROVIDER": "SqlServer",
+        "DOTNETEFCOREMCP_CONNECTIONS__Workspace__CONNECTIONSTRING": "<connection string>",
+        "DOTNETEFCOREMCP_CONNECTIONS__Workspace__ACCESSMODE": "ReadOnly",
+        "DOTNETEFCOREMCP_CONNECTIONS__Workspace__ENVIRONMENT": "Development",
+        "DOTNETEFCOREMCP_CONNECTIONS__Workspace__ACCESSPOLICY__ALLOWCONTEXTS__0": "MyApp.Data.AppDbContext"
+      }
+    }
+  }
+}
+```
+
+Build the target project first, then ask the agent to list its contexts. Check the install with `dotnet-efcore-mcp version`. The full setup, including prompting for the connection string instead of storing it, is in [Visual Studio Code setup](#visual-studio-code-setup).
 ## How it works
 
 ```
@@ -41,8 +72,8 @@ Target application's database
 
 ## Status
 
-**Feature complete and in production use.** Every planned module has landed and is covered by
-tests (`dotnet test`), and the server is being used day to day against real applications:
+**Preview (0.1-preview), used day to day against real applications; tool and CLI contracts may still change.** Every planned module has landed and is covered by
+tests (`dotnet test`):
 
 | Area | What's in place |
 |---|---|
@@ -57,8 +88,7 @@ tests (`dotnet test`), and the server is being used day to day against real appl
 | Observability | Structured logging plus optional OpenTelemetry metrics and tracing (export disabled by default). |
 | Distribution | Published to NuGet.org as a .NET tool / `dnx`-runnable MCP server, with an update-notification check and an `onboard` verb that installs agent hooks and skills. |
 
-See [DEVELOPMENT.md](./DEVELOPMENT.md) for the module-by-module breakdown. The [work
-tracker](./docs/development/WORK-TRACKER.md) has no open items; new gaps and feature requests
+See [DEVELOPMENT.md](./DEVELOPMENT.md) for the module-by-module breakdown. Open gaps and feature requests
 are tracked as [GitHub issues](https://github.com/sommmen/dotnet-efcore-mcp/issues).
 
 ## Prior art / inspiration
@@ -869,3 +899,7 @@ and build/test instructions, and use the Conventional Commit style described in
 If something about this server itself is broken or awkward, the
 [`dotnet-efcore-mcp-feedback`](./skills/dotnet-efcore-mcp-feedback) skill can turn the encounter
 into a reproducible issue without exposing your code or connection strings.
+
+## License
+
+MIT, see [LICENSE](./LICENSE).

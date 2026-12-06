@@ -12,16 +12,27 @@ on:
   merge_group:
   workflow_dispatch:
 
+# Cancels superseded pull request runs, never a push to the default branch or a merge_group run.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+  pull-requests: read
+
 jobs:
   build-and-test:
     name: Build and Test (.NET)
     runs-on: ubuntu-latest
+    timeout-minutes: 30
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
         with:
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Setup .NET SDK
         uses: actions/setup-dotnet@v6
@@ -43,6 +54,20 @@ jobs:
         # failing to build - are caught here, not only when .github/workflows/publish.yml
         # runs against main.
         run: dotnet pack dotnet-efcore-mcp.slnx --no-build --no-restore --configuration Release --output ./artifacts
+
+  # Fails while a review thread is unresolved (see AGENTS.md). Pull requests only.
+  review-threads:
+    name: review-threads
+    if: github.event_name == 'pull_request'
+    uses: ./.github/workflows/ci-review-threads.yml
+
+  ci-efcore11:
+    name: ci-efcore11
+    uses: ./.github/workflows/ci-efcore11.yml
+
+  ci-powershell:
+    name: ci-powershell
+    uses: ./.github/workflows/ci-powershell.yml
 
   # Mirrors .github/workflows/pr-title-lint.yml so the `ci` rollup can gate on the PR title;
   # a job in another workflow cannot be listed in `needs`. Keep both patterns in sync.
@@ -74,7 +99,7 @@ jobs:
   # Terminal rollup: the ruleset requires this `ci` check as the only required status.
   ci:
     name: ci
-    needs: [build-and-test, pr-title]
+    needs: [build-and-test, ci-efcore11, ci-powershell, review-threads, pr-title]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -83,10 +108,17 @@ jobs:
       - name: Report CI result
         env:
           BUILD_RESULT: ${{ needs.build-and-test.result }}
+          EFCORE11_RESULT: ${{ needs.ci-efcore11.result }}
+          POWERSHELL_RESULT: ${{ needs.ci-powershell.result }}
+          THREADS_RESULT: ${{ needs.review-threads.result }}
           TITLE_RESULT: ${{ needs.pr-title.result }}
         run: |
-          if [[ "$BUILD_RESULT" != "success" ]]; then
+          if [[ "$BUILD_RESULT" != "success" || "$EFCORE11_RESULT" != "success" || "$POWERSHELL_RESULT" != "success" ]]; then
             echo "CI checks failed"
+            exit 1
+          fi
+          if [[ "$THREADS_RESULT" != "success" && "$THREADS_RESULT" != "skipped" ]]; then
+            echo "Review threads are unresolved"
             exit 1
           fi
           if [[ "$TITLE_RESULT" != "success" && "$TITLE_RESULT" != "skipped" ]]; then

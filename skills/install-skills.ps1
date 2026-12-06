@@ -81,15 +81,15 @@ if ($Skill) {
     }
 }
 
-function Resolve-TargetRoots {
-    param([string]$Which)
+function Resolve-TargetRoot {
+    param([string]$Which, [string]$RepoPath)
 
     # $HOME is a read-only automatic variable in PowerShell, so use another name.
     $userHome = if ($env:HOME) { $env:HOME } else { $env:USERPROFILE }
     switch ($Which) {
         'claude' { @(Join-Path $userHome '.claude/skills') }
         'agents' { @(Join-Path $userHome '.agents/skills') }
-        'repo'   { @(Join-Path (Resolve-Path $Path) '.github/skills') }
+        'repo'   { @(Join-Path (Resolve-Path $RepoPath) '.github/skills') }
         'all'    {
             @(
                 (Join-Path $userHome '.claude/skills'),
@@ -99,7 +99,7 @@ function Resolve-TargetRoots {
     }
 }
 
-$roots = Resolve-TargetRoots -Which $Target
+$roots = Resolve-TargetRoot -Which $Target -RepoPath $Path
 
 foreach ($root in $roots) {
     if (-not $Uninstall -and -not (Test-Path $root)) {
@@ -129,26 +129,26 @@ foreach ($root in $roots) {
         }
 
         if ($Uninstall) {
-            Write-Host "removed  $destination"
+            Write-Output "removed  $destination"
             continue
         }
 
         if ($Link) {
             $linkType = if ($IsWindows) { 'Junction' } else { 'SymbolicLink' }
             New-Item -ItemType $linkType -Path $destination -Target $skillDir.FullName | Out-Null
-            Write-Host "linked   $destination -> $($skillDir.FullName)"
+            Write-Output "linked   $destination -> $($skillDir.FullName)"
         } else {
             Copy-Item -Recurse -Path $skillDir.FullName -Destination $destination
             # Eval scaffolding is for skill development, not for users of the skill.
             $evals = Join-Path $destination 'evals'
             if (Test-Path $evals) { Remove-Item -Recurse -Force $evals }
             New-Item -ItemType File -Path (Join-Path $destination '.dotnet-efcore-mcp-skill-install') | Out-Null
-            Write-Host "installed $destination"
+            Write-Output "installed $destination"
         }
     }
 }
 
 if (-not $Uninstall) {
-    Write-Host ''
-    Write-Host 'Restart your agent CLI (or reload the window) so it rescans the skills directory.'
+    Write-Output ''
+    Write-Output 'Restart your agent CLI (or reload the window) so it rescans the skills directory.'
 }

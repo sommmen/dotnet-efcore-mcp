@@ -69,11 +69,7 @@ Each module has its own implementation checklist, design decisions, and notes:
 
 ## Ongoing work
 
-Outstanding/in-progress items across all modules are tracked in a single place:
-
-**[Work tracker](./docs/development/WORK-TRACKER.md)**
-
-Keep that document (not this hub) up to date as work starts, progresses, and completes.
+Outstanding and in-progress work is tracked as [GitHub issues](https://github.com/sommmen/dotnet-efcore-mcp/issues).
 
 ## Security
 

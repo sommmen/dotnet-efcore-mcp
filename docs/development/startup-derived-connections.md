@@ -17,8 +17,7 @@ Code: `src/DotnetEfCoreMcp.Server/Connections/ConnectionSource.cs`,
 > `get_entity_schema`, `run_sql_query`, `list_migrations`, `generate_migration_script`, mutation
 > tools) rejects `ApplicationFactory` connections before constructing a `DbContext` in the MCP
 > server process, since only `run_query`'s out-of-process path currently has an isolated-host
-> route to construct one safely. See [WORK-TRACKER.md](./WORK-TRACKER.md) for the open-items
-> summary.
+> route to construct one safely. See the repository's GitHub issues for the open items.
 
 ## Goal
 
@@ -296,7 +295,7 @@ discriminator, defaulting to today's implicit behavior:
    "invoke real startup pipeline" and "bridge mode" options from the Non-goals section
    before committing to either.
 
-## Work-tracker entry
+## Tracking
 
 Phase 1 above has landed: `ConnectionRegistryEntry.Source`/`ConnectionSource.ApplicationFactory`,
 the `DbContextActivator` trusted-factory override, source-generator and `RoslynQueryExecutor`
@@ -304,5 +303,4 @@ support for `DesignTimeFactory`-shaped contexts, the protocol version bump to `4
 out-of-process/tool-layer enforcement described above are all implemented and covered by focused
 tests. Phase 2 (secret-store-aware diagnostics such as a `validate_connection` tool, and any
 future "invoke real startup pipeline"/"bridge mode" work from the Non-goals section) remains
-unscoped and is not tracked as an open item until there is concrete demand. The **P2 #16** row has
-been removed from [WORK-TRACKER.md](./WORK-TRACKER.md) accordingly.
+unscoped and is not tracked as an open item until there is concrete demand.

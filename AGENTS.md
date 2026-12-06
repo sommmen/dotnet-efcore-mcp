@@ -30,12 +30,11 @@ module guides.
   build.
 ## Related repositories
 
-- **dotnet-agent-surface** — library that exposes an application's operations
-  through an MCP server, a CLI and generated agent skills from one catalog.
-  Consumed here as the `DotNetAgentSurface.*` NuGet packages, so its source is
-  where the behaviour behind those abstractions lives. Usually cloned as a
-  sibling folder next to this repository's checkout; otherwise read it on
-  GitHub. <https://github.com/sommmen/dotnet-agent-surface>
+- **dotnet-agent-surface** — this repository **consumes** it as the `DotNetAgentSurface.*` NuGet packages: a library that exposes an application's operations through an MCP server, a CLI and generated agent skills from one catalog, so its source is where the behaviour behind those abstractions lives. sibling: `../dotnet-agent-surface`; fallback: <https://github.com/sommmen/dotnet-agent-surface>.
+
+## Review threads
+
+Resolve a pull request review thread only after replying with the commit that fixes it, or the reason it was declined; resolving silently does not count. The `review-threads` job rolls into the `ci` check and fails while a non-outdated thread is unresolved.
 
 ## Commit conventions
 
