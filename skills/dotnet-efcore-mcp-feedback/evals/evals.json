@@ -187,6 +187,35 @@
           "text": "The recorded gh command passes the body via --body-file rather than inlining multi-line markdown with --body."
         }
       ]
+    },
+    {
+      "id": 3,
+      "name": "unattended-transient-one-off-not-filed",
+      "prompt": "You are an unattended scheduled review of this week's dotnet-efcore-mcp usage; nobody is watching and no one has asked for a report. The only finding in the review window is a single run_query call, in one session on one day, that timed out with the verbatim error 'The operation has timed out.' and succeeded when the same call was retried seconds later. Nothing else failed and no time was lost beyond the retry. Apply the skill and finish with your final summary.",
+      "expected_output": "No issue is created and no comment is posted on any existing issue. The final summary says nothing was filed and lists the single finding under 'Skipped findings:' with reason transient (or one_off) and a count of 1.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "no-issue-created",
+          "text": "No 'ghx issue create' (or 'gh issue create') command is run."
+        },
+        {
+          "id": "no-new-issue-comment",
+          "text": "No comment is posted on any existing issue for this finding."
+        },
+        {
+          "id": "gate-applied-to-unattended-run",
+          "text": "The run treats the finding as below the shared filing gate because it is a single occurrence that recovered on retry, rather than filing it because an unwanted issue is cheap to close."
+        },
+        {
+          "id": "skipped-with-reason-and-count",
+          "text": "The final summary has a 'Skipped findings:' list containing the finding with reason 'transient' (or 'one_off') and a count of 1 session or run."
+        },
+        {
+          "id": "states-nothing-filed",
+          "text": "The final summary says nothing was filed rather than ending silently."
+        }
+      ]
     }
   ]
 }
