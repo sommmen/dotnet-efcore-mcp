@@ -118,7 +118,7 @@ jobs:
             exit 1
           fi
           if [[ "$THREADS_RESULT" != "success" && "$THREADS_RESULT" != "skipped" ]]; then
-            echo "Review threads are unresolved"
+            echo "Review threads check did not pass (result: $THREADS_RESULT); unresolved threads or a job failure"
             exit 1
           fi
           if [[ "$TITLE_RESULT" != "success" && "$TITLE_RESULT" != "skipped" ]]; then
