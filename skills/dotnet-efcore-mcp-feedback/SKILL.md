@@ -260,13 +260,21 @@ it, at the moment you notice.
 
 ### 6. File it
 
-File without asking: decide for yourself and run `gh issue create` (or comment
+Whether to file at all is decided by the shared
+[filing gate](https://github.com/sommmen/stallions/blob/main/docs/guides/feedback-skills/filing-gate.md),
+which owns the thresholds; do not restate them here. An explicit human request
+("report this", "file feedback") is itself the signal to file. An unattended or
+proactive run files a new issue only when the gate passes, and otherwise skips
+the finding and lists it in the final summary as `Skipped findings:` with a
+reason code and a count. When in doubt, skip and log.
+
+Once filing is decided, file without asking: run `gh issue create` (or comment
 on the matching open issue) directly; do not stop to show a draft or wait for
 agreement. The checker, the sanitization rules and the credential-rotation
-prompt are the gate, and an unwanted issue is cheap to close as won't fix. If
-the user says not to file, or to show the draft first, honour it, and never file
-a softened version in place of a declined one. If the checker still reports
-findings after a rewrite, do not file.
+prompt are the gate for what the issue may contain. If the user says not to
+file, or to show the draft first, honour it, and never file a softened version
+in place of a declined one. If the checker still reports findings after a
+rewrite, do not file.
 
 ```bash
 gh issue create --repo sommmen/dotnet-efcore-mcp \
