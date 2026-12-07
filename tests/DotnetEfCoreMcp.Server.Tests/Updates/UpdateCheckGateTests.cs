@@ -26,10 +26,7 @@ public class UpdateCheckGateTests
     }
 
     [Fact]
-    public void Allows_a_check_by_default_for_a_global_install()
-    {
-        Assert.True(Create().IsAllowed(Version, InstallMethod.GlobalTool));
-    }
+    public void Allows_a_check_by_default_for_a_global_install() => Assert.True(Create().IsAllowed(Version, InstallMethod.GlobalTool));
 
     [Fact]
     public void Blocks_when_the_opt_out_variable_is_set_to_anything()
@@ -48,10 +45,7 @@ public class UpdateCheckGateTests
     }
 
     [Fact]
-    public void Blocks_when_configuration_disables_it()
-    {
-        Assert.False(Create(enabledByConfiguration: false).IsAllowed(Version, InstallMethod.GlobalTool));
-    }
+    public void Blocks_when_configuration_disables_it() => Assert.False(Create(enabledByConfiguration: false).IsAllowed(Version, InstallMethod.GlobalTool));
 
     [Fact]
     public void Blocks_when_dotnet_telemetry_is_opted_out()
@@ -97,24 +91,16 @@ public class UpdateCheckGateTests
     }
 
     [Fact]
-    public void Blocks_when_the_version_cannot_be_parsed()
-    {
-        Assert.False(Create().IsAllowed("not-a-version", InstallMethod.GlobalTool));
-    }
+    public void Blocks_when_the_version_cannot_be_parsed() => Assert.False(Create().IsAllowed("not-a-version", InstallMethod.GlobalTool));
 
     [Theory]
     [InlineData(InstallMethod.Unknown)]
     [InlineData(InstallMethod.Dnx)]
     [InlineData(InstallMethod.Npm)]
-    public void Blocks_for_install_methods_that_would_get_no_notice_anyway(InstallMethod method)
-    {
+    public void Blocks_for_install_methods_that_would_get_no_notice_anyway(InstallMethod method) =>
         // No point spending a request to compute something that will never be shown.
         Assert.False(Create().IsAllowed(Version, method));
-    }
 
     [Fact]
-    public void Allows_a_check_for_a_local_tool_install()
-    {
-        Assert.True(Create().IsAllowed(Version, InstallMethod.LocalTool));
-    }
+    public void Allows_a_check_for_a_local_tool_install() => Assert.True(Create().IsAllowed(Version, InstallMethod.LocalTool));
 }

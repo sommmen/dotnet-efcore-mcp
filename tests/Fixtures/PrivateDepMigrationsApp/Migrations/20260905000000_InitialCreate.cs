@@ -31,9 +31,7 @@ namespace PrivateDepMigrationsApp.Migrations
         }
 
         protected override void Down(MigrationBuilder migrationBuilder)
-        {
-            migrationBuilder.DropTable(name: "Widgets");
-        }
+            => migrationBuilder.DropTable(name: "Widgets");
 
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
         {

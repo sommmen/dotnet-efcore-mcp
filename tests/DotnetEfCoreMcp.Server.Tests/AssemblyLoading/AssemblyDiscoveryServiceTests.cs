@@ -273,7 +273,7 @@ public sealed class AssemblyDiscoveryServiceTests : IDisposable
         var assemblyBuilder = new PersistedAssemblyBuilder(assemblyName, typeof(object).Assembly);
         var moduleBuilder = assemblyBuilder.DefineDynamicModule(assemblyName.Name!);
 
-        Type? baseType = baseTypeName switch
+        var baseType = baseTypeName switch
         {
             "Microsoft.EntityFrameworkCore.DbContext" => typeof(Microsoft.EntityFrameworkCore.DbContext),
             null => typeof(object),

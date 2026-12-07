@@ -71,7 +71,7 @@ internal static class IncludeQueryProcessor
         if (parsed.Select(p => string.Join('.', p.Navigations.Select(n => n.Name))).Distinct(StringComparer.Ordinal).Count() != parsed.Count)
             throw new QueryExecutionException("Include paths must not contain duplicates.");
 
-        IQueryable composed = query;
+        var composed = query;
         foreach (var path in parsed) composed = ApplyPath(composed, parentPage, path, options.MaxIncludedCollectionItems);
 
         if (parsed.Any(path => path.Navigations.Any(navigation => navigation.IsCollection)))

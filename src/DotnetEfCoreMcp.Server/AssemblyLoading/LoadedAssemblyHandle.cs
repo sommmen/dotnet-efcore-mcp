@@ -12,8 +12,6 @@ namespace DotnetEfCoreMcp.Server.AssemblyLoading;
 /// instances from a handle after calling <see cref="Unload"/>.</summary>
 public sealed class LoadedAssemblyHandle
 {
-    private readonly TargetAssemblyLoadContext _context;
-
     internal LoadedAssemblyHandle(
         TargetAssemblyLoadContext context,
         Assembly assembly,
@@ -22,7 +20,7 @@ public sealed class LoadedAssemblyHandle
         DateTime loadedWriteTimeUtc,
         IReadOnlyList<string>? additionalAllowedRoots = null)
     {
-        _context = context;
+        Context = context;
         Assembly = assembly;
         AssemblyPath = assemblyPath;
         LoadedAtUtc = loadedAtUtc;
@@ -52,26 +50,26 @@ public sealed class LoadedAssemblyHandle
     /// <summary>Non-fatal problems found while preparing dependency resolution for this target
     /// (e.g. a shared framework the target needs that is not installed). Empty for a target whose
     /// dependencies could all be located.</summary>
-    public IReadOnlyList<string> DependencyDiagnostics => _context.DependencyDiagnostics;
+    public IReadOnlyList<string> DependencyDiagnostics => Context.DependencyDiagnostics;
 
     /// <summary>File-system paths of every assembly loaded into this target's context so far (the
     /// target assembly itself plus its non-shared dependencies). Used by the Roslyn query compiler
     /// to build a curated <c>MetadataReference</c> list for compiling user-authored queries against
     /// this exact target - see <c>docs/development/roslyn-user-query.md</c>.</summary>
-    public IReadOnlyCollection<string> LoadedAssemblyPaths => _context.LoadedAssemblyPaths;
+    public IReadOnlyCollection<string> LoadedAssemblyPaths => Context.LoadedAssemblyPaths;
 
     /// <summary>Locates a <see cref="SharedFrameworkAssemblyNames"/> entry within this target's own
     /// dependency closure without loading it, so the Roslyn query compiler can reference the exact
     /// copy the target was built against rather than the server's - which Roslyn rejects outright
     /// when the target's is newer. See
     /// <see cref="TargetAssemblyLoadContext.TryResolveReferencePath"/>.</summary>
-    internal string? TryResolveReferencePath(string simpleName) => _context.TryResolveReferencePath(simpleName);
+    internal string? TryResolveReferencePath(string simpleName) => Context.TryResolveReferencePath(simpleName);
 
     /// <summary>Whether this target's own dependency manifest describes <paramref name="simpleName"/>,
     /// used by the Roslyn query compiler to decide whether a provider surface the active connection
     /// does not use still belongs in the compilation. See
     /// <see cref="TargetAssemblyLoadContext.ReferencesAssembly"/>.</summary>
-    internal bool ReferencesAssembly(string simpleName) => _context.ReferencesAssembly(simpleName);
+    internal bool ReferencesAssembly(string simpleName) => Context.ReferencesAssembly(simpleName);
 
     /// <summary>The target's own <see cref="AssemblyLoadContext"/>, exposed internally so the
     /// Roslyn query compiler's per-request <c>CompiledQueryLoadContext</c> can fall back to it when
@@ -80,12 +78,12 @@ public sealed class LoadedAssemblyHandle
     /// <c>docs/development/roslyn-user-query.md</c>). Not exposed publicly for the same reason
     /// <see cref="CreateWeakContextReference"/> exists instead of a public <c>Context</c> property:
     /// long-lived external references to a collectible context would defeat unloading.</summary>
-    internal TargetAssemblyLoadContext Context => _context;
+    internal TargetAssemblyLoadContext Context { get; }
 
     /// <summary>Begins unloading the assembly's <see cref="AssemblyLoadContext"/>. This is
     /// asynchronous with respect to the CLR's GC - the memory isn't necessarily reclaimed the
     /// instant this call returns.</summary>
-    internal void Unload() => _context.Unload();
+    internal void Unload() => Context.Unload();
 
-    internal WeakReference CreateWeakContextReference() => new(_context, trackResurrection: true);
+    internal WeakReference CreateWeakContextReference() => new(Context, trackResurrection: true);
 }

@@ -178,8 +178,5 @@ public sealed class PolicyEnforcementTests : IDisposable
         Assert.Contains("Order", names);
     }
 
-    public void Dispose()
-    {
-        _db?.Dispose();
-    }
+    public void Dispose() => _db?.Dispose();
 }
