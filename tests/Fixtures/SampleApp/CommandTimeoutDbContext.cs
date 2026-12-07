@@ -21,9 +21,7 @@ public class CommandTimeoutDbContext : DbContext
     public DbSet<Order> Orders => Set<Order>();
 
     protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
-    {
-        optionsBuilder.AddInterceptors(new CommandTimeoutInterceptor());
-    }
+        => optionsBuilder.AddInterceptors(new CommandTimeoutInterceptor());
 
     /// <summary>Mirrors the shape of <c>Microsoft.Data.SqlClient.SqlException</c>.</summary>
     private sealed class SimulatedSqlException()

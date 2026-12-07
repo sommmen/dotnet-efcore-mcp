@@ -109,7 +109,7 @@ public static class DbContextScanner
 
     private static AssemblyLoadFailedException? FindAssemblyLoadFailure(Exception exception)
     {
-        for (Exception? current = exception; current is not null; current = current.InnerException)
+        for (var current = exception; current is not null; current = current.InnerException)
         {
             if (current is AssemblyLoadFailedException failure)
             {

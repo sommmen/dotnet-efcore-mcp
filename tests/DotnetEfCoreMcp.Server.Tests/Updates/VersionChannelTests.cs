@@ -64,10 +64,7 @@ public class VersionChannelTests
     }
 
     [Fact]
-    public void Reports_nothing_when_already_on_the_newest_version()
-    {
-        Assert.Null(VersionChannel.SelectUpdate("0.1.39-preview", ["0.1.20-preview", "0.1.39-preview"]));
-    }
+    public void Reports_nothing_when_already_on_the_newest_version() => Assert.Null(VersionChannel.SelectUpdate("0.1.39-preview", ["0.1.20-preview", "0.1.39-preview"]));
 
     [Fact]
     public void Reports_nothing_when_the_installed_version_is_unparseable()
@@ -79,10 +76,7 @@ public class VersionChannelTests
     }
 
     [Fact]
-    public void Reports_nothing_when_the_feed_lists_no_versions()
-    {
-        Assert.Null(VersionChannel.SelectUpdate("0.1.32-preview", []));
-    }
+    public void Reports_nothing_when_the_feed_lists_no_versions() => Assert.Null(VersionChannel.SelectUpdate("0.1.32-preview", []));
 
     [Fact]
     public void Skips_versions_it_cannot_parse_rather_than_failing()
@@ -124,10 +118,7 @@ public class VersionChannelTests
     [InlineData("1.0.0", false)]
     [InlineData("not-a-version", false)]
     [InlineData(null, false)]
-    public void Classifies_the_channel_from_the_version(string? version, bool expected)
-    {
-        Assert.Equal(expected, VersionChannel.IsPrerelease(version));
-    }
+    public void Classifies_the_channel_from_the_version(string? version, bool expected) => Assert.Equal(expected, VersionChannel.IsPrerelease(version));
 
     [Fact]
     public void Checks_preview_builds_more_often_than_stable_ones()

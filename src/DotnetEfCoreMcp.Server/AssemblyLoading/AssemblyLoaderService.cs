@@ -90,9 +90,7 @@ public sealed class AssemblyLoaderService
     /// dependencies could not be resolved.
     /// </exception>
     public LoadedAssemblyHandle Load(string assemblyPath, string? targetName = null)
-    {
-        return LoadCore(assemblyPath, targetName, additionalAllowedRoots: null, autoReloadOverride: null)!;
-    }
+        => LoadCore(assemblyPath, targetName, additionalAllowedRoots: null, autoReloadOverride: null)!;
 
     /// <summary>Loads <paramref name="assemblyPath"/> as the default target only when none is registered, deciding
     /// atomically with every other load so an explicit load that wins the race is never replaced. Returns

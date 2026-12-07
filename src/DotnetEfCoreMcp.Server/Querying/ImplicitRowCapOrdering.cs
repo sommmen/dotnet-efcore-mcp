@@ -92,7 +92,7 @@ internal static class ImplicitRowCapOrdering
                 .Select(p => (Func<ParameterExpression, Expression>)(group => Expression.Property(Expression.Property(group, keyProperty), p)))
                 .ToArray();
 
-        Expression ordered = expression;
+        var ordered = expression;
         var applied = 0;
         foreach (var keyPart in keyParts)
         {
@@ -149,7 +149,7 @@ internal static class ImplicitRowCapOrdering
         if (key is null)
             return null;
 
-        Expression ordered = expression;
+        var ordered = expression;
         var applied = 0;
         foreach (var property in key.Properties)
         {

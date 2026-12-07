@@ -140,10 +140,7 @@ public class InstallMethodDetectorTests : IDisposable
     }
 
     [Fact]
-    public void Returns_unknown_for_an_empty_path()
-    {
-        Assert.Equal(InstallMethod.Unknown, Create(string.Empty).Detect());
-    }
+    public void Returns_unknown_for_an_empty_path() => Assert.Equal(InstallMethod.Unknown, Create(string.Empty).Detect());
 
     [Theory]
     [InlineData(InstallMethod.GlobalTool, "global")]
@@ -178,10 +175,7 @@ public class InstallMethodDetectorTests : IDisposable
     [Theory]
     [InlineData(InstallMethod.GlobalTool)]
     [InlineData(InstallMethod.LocalTool)]
-    public void Notifies_only_for_methods_with_a_real_upgrade_command(InstallMethod method)
-    {
-        Assert.True(InstallMethodDetector.ShouldNotify(method));
-    }
+    public void Notifies_only_for_methods_with_a_real_upgrade_command(InstallMethod method) => Assert.True(InstallMethodDetector.ShouldNotify(method));
 
     public void Dispose()
     {

@@ -37,10 +37,7 @@ public sealed class CliHookTests : IDisposable
     [InlineData("git status")]
     [InlineData("grep run-query docs/cli.md")]
     [InlineData("dotnet-efcore-mcp cli; run-query")]
-    public void Classify_IgnoresShellCommandsThatAreNotCliQueryOperations(string command)
-    {
-        Assert.NotEqual(ToolCallKind.EfCoreCliToolUse, ToolCallClassifier.Classify(CreateCall("Bash", new { command })));
-    }
+    public void Classify_IgnoresShellCommandsThatAreNotCliQueryOperations(string command) => Assert.NotEqual(ToolCallKind.EfCoreCliToolUse, ToolCallClassifier.Classify(CreateCall("Bash", new { command })));
 
     [Fact]
     public void Classify_DoesNotTreatACliCommandAsAShellToolInANonShellTool()
@@ -104,7 +101,7 @@ public sealed class CliHookTests : IDisposable
         reminder.Evaluate(Payload("c5", "Bash", new { command = "dotnet-efcore-mcp cli get-schema --context-name X" }), HookClient.Claude);
         var read = Payload("c5", "Read", new { file_path = "/repo/src/Entities/Order.cs" });
 
-        string response = "{}";
+        var response = "{}";
         for (var i = 0; i < HookReminder.EntityReadThreshold; i++)
         {
             response = reminder.Evaluate(read, HookClient.Claude);

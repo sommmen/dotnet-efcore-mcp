@@ -25,7 +25,6 @@ public sealed class UpdateCheckCache
         WriteIndented = true,
     };
 
-    private readonly string _filePath;
     private readonly TimeProvider _timeProvider;
 
     /// <summary>
@@ -43,12 +42,12 @@ public sealed class UpdateCheckCache
     /// <param name="timeProvider">Clock used for freshness checks.</param>
     internal UpdateCheckCache(string filePath, TimeProvider timeProvider)
     {
-        _filePath = filePath;
+        FilePath = filePath;
         _timeProvider = timeProvider;
     }
 
     /// <summary>Path of the cache file.</summary>
-    public string FilePath => _filePath;
+    public string FilePath { get; }
 
     /// <summary>
     /// Returns the default cache path for the current user.
@@ -69,12 +68,12 @@ public sealed class UpdateCheckCache
     {
         try
         {
-            if (!File.Exists(_filePath))
+            if (!File.Exists(FilePath))
             {
                 return null;
             }
 
-            return JsonSerializer.Deserialize<UpdateCheckCacheEntry>(File.ReadAllText(_filePath));
+            return JsonSerializer.Deserialize<UpdateCheckCacheEntry>(File.ReadAllText(FilePath));
         }
         catch (Exception exception) when (exception is IOException
                                               or UnauthorizedAccessException
@@ -133,7 +132,7 @@ public sealed class UpdateCheckCache
 
         try
         {
-            var fullPath = Path.GetFullPath(_filePath);
+            var fullPath = Path.GetFullPath(FilePath);
             var directory = Path.GetDirectoryName(fullPath)!;
             Directory.CreateDirectory(directory);
 

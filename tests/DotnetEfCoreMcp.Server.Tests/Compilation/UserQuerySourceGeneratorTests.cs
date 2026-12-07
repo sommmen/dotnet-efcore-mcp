@@ -112,18 +112,12 @@ public sealed class UserQuerySourceGeneratorTests
     }
 
     [Fact]
-    public void Generate_NullContextType_Throws()
-    {
-        Assert.Throws<ArgumentNullException>(() => UserQuerySourceGenerator.Generate(null!, "Orders.Count()", "abc123"));
-    }
+    public void Generate_NullContextType_Throws() => Assert.Throws<ArgumentNullException>(() => UserQuerySourceGenerator.Generate(null!, "Orders.Count()", "abc123"));
 
     [Theory]
     [InlineData("")]
     [InlineData("   ")]
-    public void Generate_EmptyOrWhitespaceQuery_Throws(string query)
-    {
-        Assert.Throws<ArgumentException>(() => UserQuerySourceGenerator.Generate(SampleAppDbContextType, query, "abc123"));
-    }
+    public void Generate_EmptyOrWhitespaceQuery_Throws(string query) => Assert.Throws<ArgumentException>(() => UserQuerySourceGenerator.Generate(SampleAppDbContextType, query, "abc123"));
 
     [Fact]
     public void Generate_AnyConstructorShape_OverridesOnConfiguringWithNoTracking()

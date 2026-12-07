@@ -54,10 +54,7 @@ public sealed class UserSecretsStoreTests : IDisposable
     }
 
     [Fact]
-    public void EnsureDirectoryExists_WithoutAUserSecretsId_ReturnsNullRatherThanThrowing()
-    {
-        Assert.Null(UserSecretsStore.EnsureDirectoryExists(typeof(object).Assembly));
-    }
+    public void EnsureDirectoryExists_WithoutAUserSecretsId_ReturnsNullRatherThanThrowing() => Assert.Null(UserSecretsStore.EnsureDirectoryExists(typeof(object).Assembly));
 
     [Fact]
     public void WithoutEnsureDirectoryExists_AddUserSecretsCanNeverSeeASecretsFileCreatedLater()
