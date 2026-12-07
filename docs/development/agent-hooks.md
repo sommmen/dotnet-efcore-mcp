@@ -5,7 +5,7 @@
 Code: [`src/DotnetEfCoreMcp.Server/Hooks`](../../src/DotnetEfCoreMcp.Server/Hooks) ·
 Tests: [`tests/DotnetEfCoreMcp.Server.Tests/Hooks`](../../tests/DotnetEfCoreMcp.Server.Tests/Hooks)
 
-See also the [README "Onboarding: hooks and skills"](../../README.md#onboarding-hooks-and-skills)
+See also the [Onboarding: hooks and skills](../onboarding.md)
 section for user-facing setup instructions, and
 [Agent onboarding](./agent-onboarding.md) for the `onboard` verb that installs these alongside the
 skills, the workspace/user scope split, and the `SessionStart` activation hook.

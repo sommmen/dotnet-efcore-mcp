@@ -5,7 +5,7 @@
 Code: [`src/DotnetEfCoreMcp.Server/Querying`](../../src/DotnetEfCoreMcp.Server/Querying) ·
 Tests: [`tests/DotnetEfCoreMcp.Server.Tests/Querying`](../../tests/DotnetEfCoreMcp.Server.Tests/Querying)
 
-See the [README "MCP tool contract"](../../README.md#mcp-tool-contract) for the public
+See the [MCP tool contract](../mcp-tool-contract.md) for the public
 `run_query` request and response shapes.
 
 ## Roslyn execution location

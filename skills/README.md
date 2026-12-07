@@ -20,7 +20,7 @@ dnx DotnetEfCoreMcp.Server --yes --prerelease -- onboard install --what skills
 ```
 
 Add `--scope user` to install into your home directory instead of the current repository. See the
-[README](../README.md#onboarding-hooks-and-skills) for the full `onboard` surface, which also sets
+[onboarding guide](../docs/onboarding.md) for the full `onboard` surface, which also sets
 up the agent hooks.
 
 The scripts below do the same thing from a clone, and additionally support `-Link`/`--link` for

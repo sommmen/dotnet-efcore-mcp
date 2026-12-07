@@ -3,7 +3,7 @@
 [← Back to Development Guide](../../DEVELOPMENT.md)
 
 Skills: [`skills/`](../../skills) ·
-User-facing setup: [README "Agent skills"](../../README.md#agent-skills) ·
+User-facing setup: [Agent skills](../onboarding.md#agent-skills) ·
 Installation from the tool itself: [Agent onboarding](./agent-onboarding.md)
 
 ## What a skill is

@@ -4,7 +4,7 @@
 
 Code: [`src/DotnetEfCoreMcp.Server/Onboarding`](../../src/DotnetEfCoreMcp.Server/Onboarding) ·
 Tests: [`tests/DotnetEfCoreMcp.Server.Tests/Onboarding`](../../tests/DotnetEfCoreMcp.Server.Tests/Onboarding) ·
-User-facing setup: [README "Onboarding: hooks and skills"](../../README.md#onboarding-hooks-and-skills)
+User-facing setup: [Onboarding: hooks and skills](../onboarding.md)
 
 Related: [Agent hooks](./agent-hooks.md) · [Agent skills](./agent-skills.md)
 

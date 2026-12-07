@@ -5,7 +5,7 @@
 Code: [`src/DotnetEfCoreMcp.Server/AssemblyLoading/AssemblyDiscoveryService.cs`](../../src/DotnetEfCoreMcp.Server/AssemblyLoading/AssemblyDiscoveryService.cs) ·
 Tests: [`tests/DotnetEfCoreMcp.Server.Tests/AssemblyLoading`](../../tests/DotnetEfCoreMcp.Server.Tests/AssemblyLoading)
 
-See also the [README "Visual Studio Code setup"](../../README.md#visual-studio-code-setup) section
+See also the [Visual Studio Code setup](../vscode-setup.md) section
 for user-facing `.vscode/mcp.json` configuration instructions. The same setup applies to the MCP server or the CLI
 (`dotnet-efcore-mcp cli ...`): `--workspace`/`WorkspacePath` discovery and `list_assembly_candidates` work on both, and
 the CLI discovers a target in the current directory when none is named.

@@ -28,7 +28,7 @@ MCP server already owns a `ConnectionRegistry`, `DbContext` factory, and
 parallel execution path.
 
 `run_sql_query` is the current fallback for migrations (see
-[README "Run SQL queries"](../../README.md#run-sql-queries)), but it requires the agent to
+[MCP tool contract, `run_sql_query`](../mcp-tool-contract.md)), but it requires the agent to
 hand-author SQL against `__EFMigrationsHistory` and to construct idempotent migration
 scripts manually. P1 #11 makes that structured.
 

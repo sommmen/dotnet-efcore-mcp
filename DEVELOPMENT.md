@@ -13,7 +13,7 @@ breakdown, implementation status, and where to track outstanding work.
 - [`tests/Fixtures/SampleApp`](./tests/Fixtures/SampleApp) - a small EF Core app built as
   part of the test run so tests can load its real compiled DLL.
 - Build/test: `dotnet build dotnet-efcore-mcp.slnx` / `dotnet test dotnet-efcore-mcp.slnx`
-  (auto-discovered from the repo root; see [README.md](./README.md#build--test)). The EF Core 11 flavour is
+  (auto-discovered from the repo root; see [Build & test](./docs/build-and-test.md)). The EF Core 11 flavour is
   `-p:EfCoreMajor=11` run from `eng/sdk11` (see [EF Core major versions](./docs/development/efcore-major-versions.md)).
 - `McpToolsListSnapshotTests` starts the built server and compares its `tools/list`, server name
   and instructions with `tests/DotnetEfCoreMcp.Server.Tests/Tools/Snapshots/tools-list.json`. After
