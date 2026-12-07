@@ -1,25 +1,16 @@
 # yaml-language-server: $schema=https://json.schemastore.org/github-workflow.json
 
 # Builds, tests and packs the EF Core 11 flavour of the server (net11.0, DotnetEfCoreMcp.Server.EfCore11).
-# The default EF Core 10 flavour is covered by ci.yml. See docs/development/efcore-major-versions.md.
+# The default EF Core 10 flavour is built in ci.yml, which calls this workflow so the `ci` rollup needs it.
+# See docs/development/efcore-major-versions.md.
 name: ci-efcore11
 
 on:
-  push:
-    branches:
-      - main
-  pull_request:
-    branches:
-      - main
-  merge_group:
+  workflow_call:
   workflow_dispatch:
 
 permissions:
   contents: read
-
-concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   build-and-test:
@@ -34,6 +25,7 @@ jobs:
         uses: actions/checkout@v7
         with:
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Setup .NET SDK
         uses: actions/setup-dotnet@v6

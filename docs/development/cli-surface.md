@@ -4,7 +4,7 @@
 
 Status: **delivered** (MCP host and CLI on `dotnet-agent-surface` 0.1.77-preview, session-backed equal flows,
 hooks and docs). Open: the background daemon and the CLI-only package (E1), both listed under
-[Future work](#future-work). Tracked in the [work tracker](./WORK-TRACKER.md).
+[Future work](#future-work). Tracked as GitHub issues [#231](https://github.com/sommmen/dotnet-efcore-mcp/issues/231) and [#232](https://github.com/sommmen/dotnet-efcore-mcp/issues/232).
 
 The sections below are the original plan and its rationale. Where the shipped design differs, [What was
 delivered](#what-was-delivered) is authoritative.

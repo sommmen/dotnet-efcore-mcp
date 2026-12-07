@@ -1,0 +1,75 @@
+# yaml-language-server: $schema=https://json.schemastore.org/github-workflow.json
+
+name: review-threads-rerun
+
+# Resolving a review thread raises no workflow event, so a review or reply is the closest signal
+# to re-run the `review-threads` job (and the `ci` rollup that needs it).
+on:
+  pull_request_review:
+    types:
+      - submitted
+      - edited
+      - dismissed
+  pull_request_review_comment:
+    types:
+      - created
+      - edited
+      - deleted
+
+permissions:
+  actions: write
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+env:
+  CI_WORKFLOW: ci.yml
+
+jobs:
+  rerun:
+    name: Re-run review-threads
+    # Fork and Dependabot pull requests get a read-only token that cannot re-run a workflow.
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      # A reply is usually followed by resolving the thread, which raises no event.
+      - name: Wait for the thread to be resolved after a reply
+        if: github.event_name == 'pull_request_review_comment' && github.event.comment.in_reply_to_id
+        run: sleep 60
+
+      - name: Re-run the review-threads job
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          run_id="$(gh run list --repo "$REPOSITORY" --workflow "$CI_WORKFLOW" --commit "$HEAD_SHA" --event pull_request --limit 1 --json databaseId,status --jq 'if length == 0 then "" else "\(.[0].databaseId) \(.[0].status)" end')"
+          if [[ -z "$run_id" ]]; then
+            echo "::notice::No $CI_WORKFLOW run exists for $HEAD_SHA; nothing to re-run."
+            exit 0
+          fi
+          read -r id status <<< "$run_id"
+          # review-threads may already have read the threads while sibling jobs still run, so wait
+          # for the whole run to finish; a job of an active run cannot be re-run anyway.
+          deadline=$((SECONDS + 1800))
+          while [[ "$status" != "completed" ]]; do
+            if (( SECONDS >= deadline )); then
+              echo "::warning::Run $id is still $status after 30 minutes; re-run its review-threads job by hand."
+              exit 0
+            fi
+            echo "Run $id is $status; waiting for it to complete."
+            sleep 30
+            status="$(gh run view "$id" --repo "$REPOSITORY" --json status --jq .status || echo "$status")"
+          done
+          job_id="$(gh api "repos/$REPOSITORY/actions/runs/$id/jobs" --paginate --jq '.jobs[] | select(.name | startswith("review-threads")) | .id' | head -n 1)"
+          if [[ -z "$job_id" ]]; then
+            echo "::notice::Run $id has no review-threads job."
+            exit 0
+          fi
+          if ! gh run rerun "$id" --repo "$REPOSITORY" --job "$job_id"; then
+            echo "::warning::Could not re-run job $job_id of run $id; re-run it by hand."
+          fi

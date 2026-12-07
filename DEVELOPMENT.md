@@ -67,13 +67,16 @@ Each module has its own implementation checklist, design decisions, and notes:
 | [Visual Studio Code integration](./docs/development/vscode-integration.md) | Workspace assembly discovery, `.vscode/mcp.json` setup, and `list_assembly_candidates`. |
 | [Auditing & observability](./docs/development/observability.md) | Query logging and structured logging configuration. |
 
+## Review threads
+
+Resolving a review thread raises no workflow event, so `review-threads-rerun.yml` re-runs the eview-threads job of the pull request's latest `ci` run after a review or review comment. It waits 60 seconds after a reply and then for the run to finish; a thread resolved later, or after a top-level review, needs a manual re-run:
+
+```powershell
+ghx run rerun <run-id> --job <review-threads job id>
+```n
 ## Ongoing work
 
-Outstanding/in-progress items across all modules are tracked in a single place:
-
-**[Work tracker](./docs/development/WORK-TRACKER.md)**
-
-Keep that document (not this hub) up to date as work starts, progresses, and completes.
+Outstanding and in-progress work is tracked as [GitHub issues](https://github.com/sommmen/dotnet-efcore-mcp/issues).
 
 ## Security
 

@@ -20,10 +20,17 @@ permissions:
   packages: write
   contents: read
 
+# Pushes to main are serialised and never cancelled mid-flight; releases and dispatches get their own
+# group so a later push to main cannot drop a queued stable release.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'push' && 'main' || github.run_id }}
+  cancel-in-progress: false
+
 jobs:
   publish:
     name: Pack and Publish (.NET)
     runs-on: windows-latest
+    timeout-minutes: 60
     # step-level `if:` conditions cannot reference the `secrets` context directly, so the
     # presence of this optional secret is surfaced via a job-level env var instead (see
     # https://docs.github.com/en/actions/reference/workflows-and-actions/contexts).
@@ -35,6 +42,7 @@ jobs:
         uses: actions/checkout@v7
         with:
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Setup .NET SDK
         uses: actions/setup-dotnet@v6
@@ -186,26 +194,6 @@ jobs:
           if ($failed) { throw 'At least one npm package failed to publish to GitHub Packages.' }
           'published=true' | Out-File -FilePath $env:GITHUB_OUTPUT -Append
 
-      # Publishing to the public npm registry is not yet enabled for this repo. This step is a
-      # no-op until the NPM_TOKEN secret (an npm automation token with publish access for the
-      # `dotnet-efcore-mcp` and `dotnet-efcore-mcp-ef11` packages) is configured, at which point every push to main also
-      # publishes a matching preview build to npmjs.org.
-      - name: Publish to npm
-        if: env.NPM_TOKEN_SET == 'true'
-        working-directory: ./npm
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-          DIST_TAG: ${{ steps.npm-version.outputs.dist-tag }}
-        run: npm publish --access public --provenance --tag "$DIST_TAG"
-
-      - name: Publish EF Core 11 launcher to npm
-        if: env.NPM_TOKEN_SET == 'true'
-        working-directory: ./npm-ef11
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-          DIST_TAG: ${{ steps.npm-version.outputs.dist-tag }}
-        run: npm publish --access public --provenance --tag "$DIST_TAG"
-
       - name: Summarize published packages
         if: always()
         shell: pwsh
@@ -238,12 +226,13 @@ jobs:
         if: >-
           ((github.event_name == 'release' && !github.event.release.prerelease) ||
           (github.event_name == 'workflow_dispatch' && inputs.publish_nuget))
-        uses: NuGet/login@v1
+        uses: NuGet/login@8d196754b4036150537f80ac539e15c2f1028841 # v1.2.0
         id: nuget-login
         with:
           user: ${{ secrets.NUGET_USER }}
 
       - name: Publish NuGet package
+        id: publish-nuget
         if: steps.nuget-login.outputs.NUGET_API_KEY != ''
         env:
           NuGetDirectory: ./artifacts
@@ -251,3 +240,49 @@ jobs:
           foreach($file in (Get-ChildItem "${{ env.NuGetDirectory }}" -Recurse -Include *.nupkg)) {
               dotnet nuget push $file.FullName --api-key "${{ steps.nuget-login.outputs.NUGET_API_KEY }}" --source https://api.nuget.org/v3/index.json --skip-duplicate --no-symbols
           }
+
+      # Publishing to the public npm registry is not yet enabled for this repo. These steps are a
+      # no-op until the NPM_TOKEN secret (an npm automation token with publish access for the
+      # `dotnet-efcore-mcp` and `dotnet-efcore-mcp-ef11` packages) is configured, at which point each NuGet.org
+      # publish (stable release or an opted-in dispatch) is followed by the matching npm publish. They run after
+      # the NuGet push, and only when it succeeded, because the launcher installs the matching NuGet tool version
+      # from nuget.org at runtime. Pushes to main do not publish to NuGet.org, so they do not publish to npmjs.org.
+      - name: Publish to npm
+        if: env.NPM_TOKEN_SET == 'true' && steps.publish-nuget.outcome == 'success'
+        working-directory: ./npm
+        shell: pwsh
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          DIST_TAG: ${{ steps.npm-version.outputs.dist-tag }}
+        run: |
+          $package = Get-Content package.json -Raw | ConvertFrom-Json
+          $existing = npm view "$($package.name)@$($package.version)" version 2>&1
+          if ($LASTEXITCODE -eq 0 -and $existing) {
+            Write-Host "$($package.name)@$($package.version) already exists on npm; skipping."
+            return
+          }
+          if ($LASTEXITCODE -ne 0 -and "$existing" -notmatch 'E404') {
+            Write-Warning "npm view failed for reasons other than the version being absent; attempting publish anyway: $existing"
+          }
+          npm publish --access public --provenance --tag $env:DIST_TAG
+          if ($LASTEXITCODE -ne 0) { throw "npm publish of $($package.name) failed." }
+
+      - name: Publish EF Core 11 launcher to npm
+        if: env.NPM_TOKEN_SET == 'true' && steps.publish-nuget.outcome == 'success'
+        working-directory: ./npm-ef11
+        shell: pwsh
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          DIST_TAG: ${{ steps.npm-version.outputs.dist-tag }}
+        run: |
+          $package = Get-Content package.json -Raw | ConvertFrom-Json
+          $existing = npm view "$($package.name)@$($package.version)" version 2>&1
+          if ($LASTEXITCODE -eq 0 -and $existing) {
+            Write-Host "$($package.name)@$($package.version) already exists on npm; skipping."
+            return
+          }
+          if ($LASTEXITCODE -ne 0 -and "$existing" -notmatch 'E404') {
+            Write-Warning "npm view failed for reasons other than the version being absent; attempting publish anyway: $existing"
+          }
+          npm publish --access public --provenance --tag $env:DIST_TAG
+          if ($LASTEXITCODE -ne 0) { throw "npm publish of $($package.name) failed." }

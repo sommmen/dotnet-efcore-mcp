@@ -1,0 +1,66 @@
+# yaml-language-server: $schema=https://json.schemastore.org/github-workflow.json
+
+name: ci-review-threads
+
+# Fails while the pull request has an unresolved review thread that is still anchored to the
+# current diff. Called by ci.yml, whose `ci` rollup needs it. Resolving a thread raises no
+# workflow event, so review-threads-rerun.yml re-runs this job after a review or comment.
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  threads:
+    name: threads
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Require every review thread to be resolved
+        uses: actions/github-script@v9
+        with:
+          script: |
+            const query = `
+              query($owner: String!, $repo: String!, $number: Int!, $cursor: String) {
+                repository(owner: $owner, name: $repo) {
+                  pullRequest(number: $number) {
+                    reviewThreads(first: 100, after: $cursor) {
+                      pageInfo { hasNextPage endCursor }
+                      nodes {
+                        isResolved
+                        isOutdated
+                        path
+                        comments(first: 1) { nodes { url author { login } } }
+                      }
+                    }
+                  }
+                }
+              }`;
+            const { owner, repo } = context.repo;
+            const number = context.payload.pull_request.number;
+            const threads = [];
+            let cursor = null;
+            do {
+              const data = await github.graphql(query, { owner, repo, number, cursor });
+              const page = data.repository.pullRequest.reviewThreads;
+              threads.push(...page.nodes);
+              cursor = page.pageInfo.hasNextPage ? page.pageInfo.endCursor : null;
+            } while (cursor);
+
+            // An outdated thread points at code the pull request no longer contains.
+            const open = threads.filter(thread => !thread.isResolved && !thread.isOutdated);
+            core.info(`${threads.length} review thread(s), ${open.length} unresolved and not outdated.`);
+            if (open.length === 0) {
+              return;
+            }
+
+            const lines = open.map(thread => {
+              const first = thread.comments.nodes[0];
+              return `${thread.path} (${first?.author?.login ?? 'unknown'}): ${first?.url ?? 'no link'}`;
+            });
+            core.setFailed(
+              `${open.length} unresolved review thread(s). Reply with the fix commit or the reason it ` +
+              `was declined, then resolve each thread:\n${lines.join('\n')}`
+            );

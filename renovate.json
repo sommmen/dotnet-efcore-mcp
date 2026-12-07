@@ -5,6 +5,7 @@
     ":semanticCommits"
   ],
   "configMigration": true,
+  "osvVulnerabilityAlerts": true,
   "pruneStaleBranches": true,
   "branchConcurrentLimit": 0,
   "prConcurrentLimit": 0,
