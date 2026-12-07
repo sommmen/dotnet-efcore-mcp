@@ -32,7 +32,7 @@ jobs:
   rerun:
     name: Re-run review-threads
     # Fork and Dependabot pull requests get a read-only token that cannot re-run a workflow.
-    if: github.event.pull_request.head.repo.full_name == github.repository
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]'
     runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:
@@ -63,7 +63,7 @@ jobs:
             fi
             echo "Run $id is $status; waiting for it to complete."
             sleep 30
-            status="$(gh run view "$id" --repo "$REPOSITORY" --json status --jq .status)"
+            status="$(gh run view "$id" --repo "$REPOSITORY" --json status --jq .status || echo "$status")"
           done
           job_id="$(gh api "repos/$REPOSITORY/actions/runs/$id/jobs" --paginate --jq '.jobs[] | select(.name | startswith("review-threads")) | .id' | head -n 1)"
           if [[ -z "$job_id" ]]; then

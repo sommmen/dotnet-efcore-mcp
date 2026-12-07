@@ -114,7 +114,7 @@ jobs:
           TITLE_RESULT: ${{ needs.pr-title.result }}
         run: |
           if [[ "$BUILD_RESULT" != "success" || "$EFCORE11_RESULT" != "success" || "$POWERSHELL_RESULT" != "success" ]]; then
-            echo "CI checks failed"
+            echo "CI checks failed: build-and-test=$BUILD_RESULT, ci-efcore11=$EFCORE11_RESULT, ci-powershell=$POWERSHELL_RESULT"
             exit 1
           fi
           if [[ "$THREADS_RESULT" != "success" && "$THREADS_RESULT" != "skipped" ]]; then

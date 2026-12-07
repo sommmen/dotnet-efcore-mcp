@@ -20,9 +20,10 @@ permissions:
   packages: write
   contents: read
 
-# A publish is never cancelled mid-flight; a newer run waits for the running one.
+# Publishes are serialised across refs and never cancelled mid-flight; a newer run waits for the
+# running one, and GitHub keeps only the newest pending run.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}
   cancel-in-progress: false
 
 jobs:
@@ -242,10 +243,10 @@ jobs:
       # Publishing to the public npm registry is not yet enabled for this repo. These steps are a
       # no-op until the NPM_TOKEN secret (an npm automation token with publish access for the
       # `dotnet-efcore-mcp` and `dotnet-efcore-mcp-ef11` packages) is configured, at which point every push to main also
-      # publishes a matching preview build to npmjs.org. They run after the NuGet push because the launcher
-      # installs the matching NuGet tool version at runtime.
+      # publishes a matching preview build to npmjs.org. They run after the NuGet push, and only when it
+      # ran, because the launcher installs the matching NuGet tool version from nuget.org at runtime.
       - name: Publish to npm
-        if: env.NPM_TOKEN_SET == 'true'
+        if: env.NPM_TOKEN_SET == 'true' && steps.nuget-login.outputs.NUGET_API_KEY != ''
         working-directory: ./npm
         shell: pwsh
         env:
@@ -265,7 +266,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "npm publish of $($package.name) failed." }
 
       - name: Publish EF Core 11 launcher to npm
-        if: env.NPM_TOKEN_SET == 'true'
+        if: env.NPM_TOKEN_SET == 'true' && steps.nuget-login.outputs.NUGET_API_KEY != ''
         working-directory: ./npm-ef11
         shell: pwsh
         env:
