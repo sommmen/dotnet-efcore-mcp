@@ -7,7 +7,7 @@ Status: **implemented.** Closes
 
 Code: [`src/DotnetEfCoreMcp.Server/Updates`](../../src/DotnetEfCoreMcp.Server/Updates) ·
 Tests: [`tests/DotnetEfCoreMcp.Server.Tests/Updates`](../../tests/DotnetEfCoreMcp.Server.Tests/Updates) ·
-User-facing: [README "Updating"](../../README.md#updating)
+User-facing: [Updating](../install.md#updating)
 
 Related: [Agent onboarding](./agent-onboarding.md) · [Agent hooks](./agent-hooks.md) ·
 [Observability](./observability.md)
@@ -30,10 +30,10 @@ The gap is not uniform across install methods — and that turns out to drive th
 
 | Install method | Documented in | Update behavior today |
 |---|---|---|
-| `dotnet tool install --global ... --prerelease` | [README](../../README.md#install-as-a-net-tool) | **Pinned forever.** No notice, no update. The gap in #98. |
+| `dotnet tool install --global ... --prerelease` | [Install](../install.md#install-as-a-net-tool) | **Pinned forever.** No notice, no update. The gap in #98. |
 | `dotnet tool install --local` (manifest) | — | **Pinned by design.** The manifest is a committed, reviewable pin; updating it is a deliberate act. |
-| `dnx DotnetEfCoreMcp.Server --prerelease --yes` | [README](../../README.md#install-as-a-net-tool) | **Already self-updating** — measured, see [Does `dnx` refetch?](#does-dnx-refetch). |
-| `npx -y dotnet-efcore-mcp` | [README](../../README.md#install-via-npm) | **Already self-updating.** The [npm shim](../../npm/bin/dotnet-efcore-mcp.js) resolves its own package version and runs `dotnet tool install`/`update --global` to make the .NET tool match before exec'ing it. |
+| `dnx DotnetEfCoreMcp.Server --prerelease --yes` | [Install](../install.md#install-as-a-net-tool) | **Already self-updating** — measured, see [Does `dnx` refetch?](#does-dnx-refetch). |
+| `npx -y dotnet-efcore-mcp` | [Install](../install.md#install-via-npm) | **Already self-updating.** The [npm shim](../../npm/bin/dotnet-efcore-mcp.js) resolves its own package version and runs `dotnet tool install`/`update --global` to make the .NET tool match before exec'ing it. |
 | Hook-invoked `dnx` processes | [Agent hooks](./agent-hooks.md) | Version-pinned on purpose, so a session cannot pick up a different reminder implementation mid-flight. |
 
 So this is really two problems, and only the first is open:

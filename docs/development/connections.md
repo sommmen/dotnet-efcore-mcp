@@ -5,7 +5,7 @@
 Code: [`src/DotnetEfCoreMcp.Server/Connections`](../../src/DotnetEfCoreMcp.Server/Connections) ·
 Tests: [`tests/DotnetEfCoreMcp.Server.Tests/Connections`](../../tests/DotnetEfCoreMcp.Server.Tests/Connections)
 
-See also the [README "Configure connections"](../../README.md#configure-connections-server-side-only) section for user-facing setup instructions.
+See also the [Configure connections](../configuration.md#configure-connections-server-side-only) section for user-facing setup instructions.
 
 - [x] Define a "Connections" registry on the **server side** (not read from the target project's own config) mapping a logical connection name → provider + connection string
 - [x] Support at least one connection string per configured `DbContext`/environment (e.g. `MyApp.Context` → SQL Server connection string)

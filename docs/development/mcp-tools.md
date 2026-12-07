@@ -4,7 +4,7 @@
 
 Code: [`src/DotnetEfCoreMcp.Server/Tools/EfCoreMcpTools.cs`](../../src/DotnetEfCoreMcp.Server/Tools/EfCoreMcpTools.cs)
 
-See the [README "MCP tool contract"](../../README.md#mcp-tool-contract) section for the
+See the [MCP tool contract](../mcp-tool-contract.md) section for the
 per-tool parameter/response reference; this page tracks the surface's design decisions.
 
 - [x] `list_contexts` — list discovered `DbContext` types available from the currently loaded assembly
