@@ -2,12 +2,8 @@
 
 name: review-threads-rerun
 
-# Resolving a review thread raises no workflow event, so a reply to a thread is the closest
-# signal. This re-runs the `review-threads` job (and the `ci` rollup that needs it) of the pull
-# request's latest ci run after a review or review comment, so the rollup follows the threads.
-# The wait below applies to replies only, so a thread resolved after a top-level review, or later
-# than the wait, needs a manual re-run:
-#   gh run rerun <run-id> --job <review-threads job id>
+# Resolving a review thread raises no workflow event, so a review or reply is the closest signal
+# to re-run the `review-threads` job (and the `ci` rollup that needs it).
 on:
   pull_request_review:
     types:
