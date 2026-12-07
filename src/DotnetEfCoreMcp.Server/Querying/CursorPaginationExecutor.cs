@@ -135,7 +135,7 @@ internal static class CursorPaginationExecutor
 
     private static IQueryable ApplyOrdering(IQueryProvider provider, Expression source, Type elementType, IReadOnlyList<Ordering> orderings)
     {
-        Expression query = source;
+        var query = source;
         for (var index = 0; index < orderings.Count; index++)
         {
             var ordering = orderings[index];

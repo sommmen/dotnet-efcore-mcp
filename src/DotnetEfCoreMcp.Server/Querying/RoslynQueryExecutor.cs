@@ -177,7 +177,7 @@ public sealed class RoslynQueryExecutor(QueryExecutionOptions executionOptions, 
         // QueryTrackingBehavior.NoTracking, so every constructor shape (including
         // parameterless contexts that build their own options in OnConfiguring) gets the
         // default consistently without needing to configure it again here.
-        object? options = shape switch
+        var options = shape switch
         {
             DbContextConstructorShape.GenericOptions => DbContextActivator.CreateGenericOptions(contextType, entry, provider),
             DbContextConstructorShape.NonGenericOptions => DbContextActivator.BuildOptions(contextType, entry, provider),

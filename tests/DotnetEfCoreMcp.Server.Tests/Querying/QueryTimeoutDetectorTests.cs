@@ -7,16 +7,10 @@ namespace DotnetEfCoreMcp.Server.Tests.Querying;
 public sealed class QueryTimeoutDetectorTests
 {
     [Fact]
-    public void IsCommandTimeout_SqlServerExecutionTimeoutNumber_IsATimeout()
-    {
-        Assert.True(QueryTimeoutDetector.IsCommandTimeout(new SqlException(-2, "Execution Timeout Expired.")));
-    }
+    public void IsCommandTimeout_SqlServerExecutionTimeoutNumber_IsATimeout() => Assert.True(QueryTimeoutDetector.IsCommandTimeout(new SqlException(-2, "Execution Timeout Expired.")));
 
     [Fact]
-    public void IsCommandTimeout_OtherSqlServerError_IsNotATimeout()
-    {
-        Assert.False(QueryTimeoutDetector.IsCommandTimeout(new SqlException(207, "Invalid column name 'x'.")));
-    }
+    public void IsCommandTimeout_OtherSqlServerError_IsNotATimeout() => Assert.False(QueryTimeoutDetector.IsCommandTimeout(new SqlException(207, "Invalid column name 'x'.")));
 
     [Fact]
     public void IsCommandTimeout_ProviderExceptionWithInnerTimeoutException_IsATimeout()
@@ -35,16 +29,10 @@ public sealed class QueryTimeoutDetectorTests
     }
 
     [Fact]
-    public void IsCommandTimeout_ProviderExceptionWithoutTimeout_IsNotATimeout()
-    {
-        Assert.False(QueryTimeoutDetector.IsCommandTimeout(new FakeProviderException("syntax error", new InvalidOperationException("boom"))));
-    }
+    public void IsCommandTimeout_ProviderExceptionWithoutTimeout_IsNotATimeout() => Assert.False(QueryTimeoutDetector.IsCommandTimeout(new FakeProviderException("syntax error", new InvalidOperationException("boom"))));
 
     [Fact]
-    public void IsCommandTimeout_OperationCanceled_IsNotATimeout()
-    {
-        Assert.False(QueryTimeoutDetector.IsCommandTimeout(new OperationCanceledException()));
-    }
+    public void IsCommandTimeout_OperationCanceled_IsNotATimeout() => Assert.False(QueryTimeoutDetector.IsCommandTimeout(new OperationCanceledException()));
 
     private sealed class FakeProviderException(string message, Exception? inner = null) : DbException(message, inner);
 

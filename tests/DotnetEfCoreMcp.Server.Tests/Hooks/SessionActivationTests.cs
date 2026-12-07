@@ -52,12 +52,10 @@ public class SessionActivationTests : IDisposable
     }
 
     [Fact]
-    public void Evaluate_UserScopeStaysQuietOutsideEfCoreWorkspaces()
-    {
+    public void Evaluate_UserScopeStaysQuietOutsideEfCoreWorkspaces() =>
         // A user-level hook fires in every session on the machine, so EF Core guidance in a
         // front-end repo would be pure noise.
         Assert.Equal("{}", Evaluate(_plainWorkspace, InstallScope.User));
-    }
 
     [Fact]
     public void Evaluate_UserScopeAnnouncesInEfCoreWorkspaces()

@@ -46,8 +46,8 @@ public sealed class SharedFrameworkAssemblyClosureTests
     [Fact]
     public void Value_PublicApiClosure_DoesNotReachAnyAssemblyOutsideTheSharedList()
     {
-        string binDir = AppContext.BaseDirectory;
-        string runtimeDir = Path.GetDirectoryName(typeof(object).Assembly.Location)!;
+        var binDir = AppContext.BaseDirectory;
+        var runtimeDir = Path.GetDirectoryName(typeof(object).Assembly.Location)!;
         var searchPaths = Directory.GetFiles(binDir, "*.dll")
             .Concat(Directory.GetFiles(runtimeDir, "*.dll"))
             .ToArray();
@@ -63,13 +63,13 @@ public sealed class SharedFrameworkAssemblyClosureTests
 
         while (queue.Count > 0)
         {
-            string name = queue.Dequeue();
+            var name = queue.Dequeue();
             if (!visited.Add(name))
             {
                 continue;
             }
 
-            string path = Path.Combine(binDir, name + ".dll");
+            var path = Path.Combine(binDir, name + ".dll");
             if (!File.Exists(path))
             {
                 // Every current entry ships a physical DLL that lands next to the test output; if a
@@ -84,8 +84,8 @@ public sealed class SharedFrameworkAssemblyClosureTests
                         $"{nameof(KnownNamesWithoutAPhysicalAssembly)} because it has no physical assembly.");
             }
 
-            Assembly assembly = loadContext.LoadFromAssemblyPath(path);
-            foreach (string dependency in CollectPublicApiAssemblyReferences(assembly))
+            var assembly = loadContext.LoadFromAssemblyPath(path);
+            foreach (var dependency in CollectPublicApiAssemblyReferences(assembly))
             {
                 if (IsFrameworkAssembly(dependency) || string.Equals(dependency, name, StringComparison.OrdinalIgnoreCase))
                 {
@@ -137,7 +137,7 @@ public sealed class SharedFrameworkAssemblyClosureTests
 
             if (type.IsGenericType && !type.IsGenericTypeDefinition)
             {
-                foreach (Type argument in type.GetGenericArguments())
+                foreach (var argument in type.GetGenericArguments())
                 {
                     AddType(argument);
                 }
@@ -148,7 +148,7 @@ public sealed class SharedFrameworkAssemblyClosureTests
                 return;
             }
 
-            string? name = type.Assembly.GetName().Name;
+            var name = type.Assembly.GetName().Name;
             if (name is not null)
             {
                 result.Add(name);
@@ -167,25 +167,25 @@ public sealed class SharedFrameworkAssemblyClosureTests
 
         const BindingFlags PublicDeclared = BindingFlags.Public | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly;
 
-        foreach (Type type in types)
+        foreach (var type in types)
         {
             AddType(type.BaseType);
-            foreach (Type @interface in type.GetInterfaces())
+            foreach (var @interface in type.GetInterfaces())
             {
                 AddType(@interface);
             }
 
-            foreach (FieldInfo field in type.GetFields(PublicDeclared))
+            foreach (var field in type.GetFields(PublicDeclared))
             {
                 AddType(field.FieldType);
             }
 
-            foreach (PropertyInfo property in type.GetProperties(PublicDeclared))
+            foreach (var property in type.GetProperties(PublicDeclared))
             {
                 AddType(property.PropertyType);
             }
 
-            foreach (MethodInfo method in type.GetMethods(PublicDeclared))
+            foreach (var method in type.GetMethods(PublicDeclared))
             {
                 if (method.IsSpecialName && (method.Name.StartsWith("get_", StringComparison.Ordinal) || method.Name.StartsWith("set_", StringComparison.Ordinal)))
                 {
@@ -194,15 +194,15 @@ public sealed class SharedFrameworkAssemblyClosureTests
                 }
 
                 AddType(method.ReturnType);
-                foreach (ParameterInfo parameter in method.GetParameters())
+                foreach (var parameter in method.GetParameters())
                 {
                     AddType(parameter.ParameterType);
                 }
             }
 
-            foreach (ConstructorInfo constructor in type.GetConstructors(BindingFlags.Public | BindingFlags.Instance))
+            foreach (var constructor in type.GetConstructors(BindingFlags.Public | BindingFlags.Instance))
             {
-                foreach (ParameterInfo parameter in constructor.GetParameters())
+                foreach (var parameter in constructor.GetParameters())
                 {
                     AddType(parameter.ParameterType);
                 }

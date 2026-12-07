@@ -46,10 +46,7 @@ public sealed class EfCoreMcpToolsErrorDetailTests
         Assert.Equal("AssemblyLoadFailedException: Align the target's package versions with the server's.", detail);
     }
     [Fact]
-    public void Describe_ReturnsNullWhenThereIsNoUsableDetail()
-    {
-        Assert.Null(QueryExceptionDetail.Describe(null));
-    }
+    public void Describe_ReturnsNullWhenThereIsNoUsableDetail() => Assert.Null(QueryExceptionDetail.Describe(null));
 
     [Theory]
     // SQL Server / generic.
@@ -301,10 +298,7 @@ public sealed class EfCoreMcpToolsErrorDetailTests
     [InlineData("The LINQ expression 'u => u.Token == Normalize(value)' could not be translated.")]
     [InlineData("Translation failed: x.Secret == y.Secret")]
     [InlineData("Predicate 'c => c.Password == input' is not supported.")]
-    public void Redact_LeavesComparisonsAndLambdasInExpressionsIntact(string diagnostic)
-    {
-        Assert.Equal(diagnostic, SensitiveTextRedactor.Redact(diagnostic));
-    }
+    public void Redact_LeavesComparisonsAndLambdasInExpressionsIntact(string diagnostic) => Assert.Equal(diagnostic, SensitiveTextRedactor.Redact(diagnostic));
 
     [Theory]
     // A truncated diagnostic can leave a quoted value unterminated. Falling back to the unquoted

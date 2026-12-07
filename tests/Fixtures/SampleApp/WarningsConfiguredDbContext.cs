@@ -27,7 +27,5 @@ public class WarningsConfiguredDbContext : DbContext
     public DbSet<Customer> Customers => Set<Customer>();
 
     protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
-    {
-        optionsBuilder.ConfigureWarnings(w => w.Log((RelationalEventId.CommandExecuting, LogLevel.Debug)));
-    }
+        => optionsBuilder.ConfigureWarnings(w => w.Log((RelationalEventId.CommandExecuting, LogLevel.Debug)));
 }
