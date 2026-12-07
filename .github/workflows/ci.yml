@@ -19,7 +19,6 @@ concurrency:
 
 permissions:
   contents: read
-  pull-requests: read
 
 jobs:
   build-and-test:
@@ -59,6 +58,9 @@ jobs:
   review-threads:
     name: review-threads
     if: github.event_name == 'pull_request'
+    permissions:
+      contents: read
+      pull-requests: read
     uses: ./.github/workflows/ci-review-threads.yml
 
   ci-efcore11:
