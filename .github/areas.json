@@ -1,0 +1,47 @@
+{
+  "version": 1,
+  "areas": [
+    {
+      "name": "query-execution",
+      "description": "Read-only LINQ query execution, mutations, and the out-of-process QueryHost",
+      "paths": ["src/DotnetEfCoreMcp.QueryHost/**", "src/DotnetEfCoreMcp.Server/Querying/**", "src/DotnetEfCoreMcp.Server/Mutations/**", "tests/DotnetEfCoreMcp.Server.Tests/Querying/**", "tests/DotnetEfCoreMcp.Server.Tests/Mutations/**", "docs/development/query-execution*.md", "docs/development/roslyn-user-query.md", "docs/development/mutations.md", "src/DotnetEfCoreMcp.Server/Compilation/**"],
+      "themes": ["read-only by default", "out-of-process query isolation"]
+    },
+    {
+      "name": "assembly-discovery",
+      "description": "Loading compiled target assemblies, shared-assembly resolution, and DbContext discovery",
+      "paths": ["src/DotnetEfCoreMcp.Server/AssemblyLoading/**", "src/DotnetEfCoreMcp.Server/DbContextDiscovery/**", "tests/DotnetEfCoreMcp.Server.Tests/AssemblyLoading/**", "tests/DotnetEfCoreMcp.Server.Tests/DbContextDiscovery/**", "tests/Fixtures/**", "docs/development/assembly-*.md", "docs/development/dbcontext-discovery.md"],
+      "themes": ["load compiled DLLs without app code", "resolve the target's own EF Core version"]
+    },
+    {
+      "name": "connections",
+      "description": "Connection registry, access policies, and startup-derived connections",
+      "paths": ["src/DotnetEfCoreMcp.Server/Connections/**", "tests/DotnetEfCoreMcp.Server.Tests/Connections/**", "docs/development/connections.md", "docs/development/startup-derived-connections.md"],
+      "themes": ["explicit access policy per DbContext", "hot reload of registry"]
+    },
+    {
+      "name": "schema-migrations",
+      "description": "EF model schema discovery, schema comparison, and migration diagnostics",
+      "paths": ["src/DotnetEfCoreMcp.Server/Schema/**", "src/DotnetEfCoreMcp.Server/Migrations/**", "tests/DotnetEfCoreMcp.Server.Tests/Schema/**", "tests/DotnetEfCoreMcp.Server.Tests/Migrations/**", "docs/development/schema-discovery.md", "docs/development/migration*.md", "docs/development/efcore-major-versions.md"],
+      "themes": ["reflect the real EF model", "report drift without changing the database"]
+    },
+    {
+      "name": "mcp",
+      "description": "MCP server hosting, tool catalog and telemetry",
+      "paths": ["src/DotnetEfCoreMcp.Server/Tools/**", "src/DotnetEfCoreMcp.Server/Hosting/**", "src/DotnetEfCoreMcp.Server/Telemetry/**", "tests/DotnetEfCoreMcp.Server.Tests/Tools/**", "docs/mcp-tool-contract.md", "docs/development/mcp-tools.md", "docs/development/observability.md"],
+      "themes": ["one catalog for MCP and CLI", "stable tool contract"]
+    },
+    {
+      "name": "cli",
+      "description": "Plain CLI over the same tool catalog, and update notifications",
+      "paths": ["src/DotnetEfCoreMcp.Server/Cli/**", "src/DotnetEfCoreMcp.Server/Updates/**", "tests/DotnetEfCoreMcp.Server.Tests/Cli/**", "docs/cli.md", "docs/development/cli-surface.md", "docs/development/update-notification.md"],
+      "themes": ["one catalog for MCP and CLI"]
+    },
+    {
+      "name": "onboarding",
+      "description": "Copilot hooks, onboarding, and shipped agent skills including the feedback skill",
+      "paths": ["src/DotnetEfCoreMcp.Server/Hooks/**", "src/DotnetEfCoreMcp.Server/Onboarding/**", "tests/DotnetEfCoreMcp.Server.Tests/Hooks/**", "tests/DotnetEfCoreMcp.Server.Tests/Onboarding/**", "skills/**", "docs/development/agent-*.md", "docs/development/vscode-integration.md", "docs/onboarding.md"],
+      "themes": ["agents validate LINQ before running it", "skills ship with the tool"]
+    }
+  ]
+}
