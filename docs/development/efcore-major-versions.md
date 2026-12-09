@@ -92,6 +92,22 @@ the default flavour has to be a deliberate decision, not a Renovate side effect.
   name, bin, `mcpName` and the `dotnetTool` block (tool id and command) when `publish.yml` stages `./npm-ef11` at the
   same version as the NuGet packages. Registry publishing itself is still a manual step for both entries.
 
+## Versioning
+
+All flavours are versioned in **lockstep**: one version, whatever the EF Core major. The alternative (10.x for the EF Core 10 build,
+11.x for the EF Core 11 build) cannot work because a cross-major hand-off requires the child to report the parent's exact package
+version (see below), and the two flavours would never share one.
+
+- `version.json` is the single source (Nerdbank.GitVersioning). It is `1.0-preview` now; the `-preview` suffix is what keeps pushes to `main` publishing `1.0.N-preview`.
+- Derived from it at build/pack time, never edited by hand: both NuGet package versions, the `0.0.0-placeholder` in `.mcp/server.json` and
+  `.mcp/server.ef11.json` (NB.GV replaces it at pack), and the `version` of both npm launchers (stamped by `publish.yml` from the packed nupkg).
+  A test (`VersionSchemeTests`) fails if one of these files carries a hand-written version.
+- `hooks install` pins `dnx <id>@<version>` from the embedded `NuGetPackageVersion`, and the update check follows the installed version's channel
+  (a preview is compared against previews, a stable against stable), so neither needs a change when the line goes stable.
+- **First stable release (a human step).** Remove `-preview` from `version.json` in a PR; once merged, `main` publishes `1.0.N` to NuGet.org and npm
+  (`latest` dist-tag), then create the GitHub release `v1.0.N` for that commit and publish the MCP registry entries (still manual). Raise the
+  minor/major in `version.json` for later lines.
+
 ## Which build does a target need?
 
 Pick the build whose EF Core major equals the target's `Microsoft.EntityFrameworkCore` major. A
