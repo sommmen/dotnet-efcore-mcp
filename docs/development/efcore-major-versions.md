@@ -99,13 +99,16 @@ All flavours are versioned in **lockstep**: one version, whatever the EF Core ma
 version (see below), and the two flavours would never share one.
 
 - `version.json` is the single source (Nerdbank.GitVersioning). It is `1.0-preview` now; the `-preview` suffix is what keeps pushes to `main` publishing `1.0.N-preview`.
-- Derived from it at build/pack time, never edited by hand: both NuGet package versions, the `0.0.0-placeholder` in `.mcp/server.json` and
-  `.mcp/server.ef11.json` (NB.GV replaces it at pack), and the `version` of both npm launchers (stamped by `publish.yml` from the packed nupkg).
-  A test (`VersionSchemeTests`) fails if one of these files carries a hand-written version.
+- Derived from it at build/pack time, never edited by hand: both NuGet package versions, the `0.0.0-placeholder` in `.mcp/server.json`
+  (NB.GV replaces it at pack), and the `version` of both npm launchers (stamped by `publish.yml` from the packed nupkg).
+  `.mcp/server.ef11.json` is packed under the name `server.json`, but NB.GV only stamps source files named `server.json`, so the packed
+  EF Core 11 manifest keeps its placeholders: stamp it explicitly (to the same version) before publishing that registry entry.
+  A test (`VersionSchemeTests`) checks the source files only: it fails if one of them carries a hand-written version, not that a packed one is stamped.
 - `hooks install` pins `dnx <id>@<version>` from the embedded `NuGetPackageVersion`, and the update check follows the installed version's channel
   (a preview is compared against previews, a stable against stable), so neither needs a change when the line goes stable.
-- **First stable release (a human step).** Remove `-preview` from `version.json` in a PR; once merged, `main` publishes `1.0.N` to NuGet.org and npm
-  (`latest` dist-tag), then create the GitHub release `v1.0.N` for that commit and publish the MCP registry entries (still manual). Raise the
+- **First stable release (a human step).** Remove `-preview` from `version.json` in a PR; once merged, `main` publishes `1.0.N` to NuGet.org. The public npm launchers
+  (`latest` dist-tag) are only published when the `NPM_TOKEN` repository secret is configured; `publish.yml` silently skips both npm steps
+  without it, so set it first. Then create the GitHub release `v1.0.N` for that commit and publish the MCP registry entries (still manual). Raise the
   minor/major in `version.json` for later lines.
 
 ## Which build does a target need?
