@@ -62,7 +62,7 @@
   [NuGet's MCP server packaging guidance](https://learn.microsoft.com/en-us/nuget/concepts/nuget-mcp))
   with automated CI/CD to GitHub Packages
   - `version.json` (repo root): [Nerdbank.GitVersioning](https://github.com/dotnet/Nerdbank.GitVersioning)
-    config, `0.1-preview` base version, public releases restricted to `main`.
+    config, `1.0-preview` base version (see [Versioning](./efcore-major-versions.md#versioning)), public releases restricted to `main`.
   - `src/Directory.Build.props`: shared packaging metadata (authors, repository/project URLs,
     `PackageLicenseExpression=MIT`, `PackageReadmeFile`) plus the `Nerdbank.GitVersioning` and
     `DotNet.ReproducibleBuilds` package references for every project under `src/`.

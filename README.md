@@ -80,7 +80,7 @@ Target application's database
 
 ## Status
 
-**Preview (0.1-preview), used day to day against real applications; tool and CLI contracts may still change.** Every planned module has landed and is covered by
+**Preview (1.0-preview), used day to day against real applications; tool and CLI contracts may still change.** Every planned module has landed and is covered by
 tests (`dotnet test`):
 
 | Area | What's in place |
