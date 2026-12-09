@@ -1,0 +1,77 @@
+# yaml-language-server: $schema=https://json.schemastore.org/github-workflow.json
+
+# Builds and tests both flavours (EF Core 10 / net10.0 and EF Core 11 / net11.0) on one host that has the
+# .NET 10 and .NET 11 runtimes and SDKs installed side by side, the normal state of a developer during a
+# .NET 10 to .NET 11 migration. ci.yml and ci-efcore11.yml each see a single SDK.
+# See docs/development/efcore-major-versions.md.
+name: ci-dual-runtime
+
+on:
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    name: Build and Test (.NET 10 + .NET 11 side by side)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Setup .NET SDK 10 and 11
+        uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+          dotnet-version: "11.0.x"
+
+      - name: Show installed runtimes
+        run: dotnet --list-runtimes
+
+      - name: Build EF Core 10
+        run: dotnet build dotnet-efcore-mcp.slnx --configuration Release
+
+      # Runs from eng/sdk11 because the root global.json pins the SDK 10 line, which cannot build net11.0.
+      - name: Build EF Core 11
+        working-directory: eng/sdk11
+        run: dotnet build "${{ github.workspace }}/dotnet-efcore-mcp.slnx" --configuration Release -p:EfCoreMajor=11
+
+      - name: Test EF Core 10 (host with both runtimes)
+        run: dotnet test dotnet-efcore-mcp.slnx --no-build --configuration Release --verbosity normal --report-gh
+
+      - name: Test EF Core 11 (host with both runtimes)
+        run: ./.a/ef11/bin/DotnetEfCoreMcp.Server.Tests/release/DotnetEfCoreMcp.Server.Tests
+
+      - name: Pack both tool packages
+        run: |
+          dotnet pack src/DotnetEfCoreMcp.Server/DotnetEfCoreMcp.Server.csproj --no-build --configuration Release --output "$RUNNER_TEMP/pkg10"
+          cd eng/sdk11
+          dotnet pack "${{ github.workspace }}/src/DotnetEfCoreMcp.Server/DotnetEfCoreMcp.Server.csproj" --no-build --configuration Release -p:EfCoreMajor=11 --output "$RUNNER_TEMP/pkg11"
+
+      # Runs outside the checkout (its nuget.config source mapping rejects --add-source) with a config that
+      # lists only the two local feeds, so NuGet.org can never supply a different version of the tools.
+      - name: Install both tools side by side
+        working-directory: ${{ runner.temp }}
+        run: |
+          cat > local-feeds.nuget.config <<EOF
+          <?xml version="1.0" encoding="utf-8"?>
+          <configuration>
+            <packageSources>
+              <clear />
+              <add key="pkg10" value="$RUNNER_TEMP/pkg10" />
+              <add key="pkg11" value="$RUNNER_TEMP/pkg11" />
+            </packageSources>
+          </configuration>
+          EOF
+          dotnet tool install --global DotnetEfCoreMcp.Server --configfile local-feeds.nuget.config --prerelease
+          dotnet tool install --global DotnetEfCoreMcp.Server.EfCore11 --configfile local-feeds.nuget.config --prerelease
+          export PATH="$PATH:$HOME/.dotnet/tools"
+          dotnet-efcore-mcp version
+          dotnet-efcore-mcp-ef11 version

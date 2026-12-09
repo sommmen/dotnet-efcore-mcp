@@ -5,7 +5,8 @@ Everything about getting the server onto your machine and keeping it current. Th
 ## Prerequisites
 
 - .NET SDK 10 (`net10.0`) for the default build; the [EF Core 11 build](#choose-the-build-that-matches-your-ef-core-version)
-  needs the .NET 11 runtime.
+  needs the .NET 11 runtime. With both installed, install both packages; the server hands a
+  target of the other EF Core major to the matching build.
 - A target .NET project that has an EF Core `DbContext` and has already been built (e.g.
   `dotnet build` producing `bin/Debug/net8.0/MyApp.dll` or similar). The server hosts the target
   in-process and shares one copy of EF Core with it, so the **EF Core major version of the target must
