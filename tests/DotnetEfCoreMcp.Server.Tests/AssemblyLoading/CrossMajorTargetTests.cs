@@ -78,6 +78,7 @@ public sealed partial class CrossMajorTargetTests : IDisposable
         Assert.NotEqual(0, result.ExitCode);
         Assert.Contains($"compiled against EF Core {OtherMajor}", result.Error, StringComparison.Ordinal);
         Assert.Contains("Do not read the server's stored connection strings", result.Error, StringComparison.Ordinal);
+        Assert.Contains($"needs the .NET {OtherMajor} runtime or newer", result.Error, StringComparison.Ordinal);
         Assert.DoesNotContain(_host.Database.ConnectionString, result.Error + result.Output, StringComparison.Ordinal);
     }
 

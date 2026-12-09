@@ -333,7 +333,8 @@ internal sealed class CrossMajorRouter(
             return OperationInvocationResult.VerbatimFailure(
                 $"The target was compiled against EF Core {major}, but this server build uses EF Core {EfCoreMajorProbe.ServerMajor}, and the matching build could not be used: " +
                 $"{SensitiveTextRedactor.Redact(ex.Message)} Ask the user to install or configure the EF Core {major} build of this server " +
-                $"(package {ChildPackage(major)}, command {ChildCommand(major)}). Do not read the server's stored connection strings or query the database directly as a workaround; that bypasses its read-only and production protections.");
+                $"(package {ChildPackage(major)}, command {ChildCommand(major)}); it needs the .NET {major} runtime or newer, so if it exits at start-up, check `dotnet --list-runtimes` " +
+                $"for Microsoft.NETCore.App {major}.x and install it from https://dotnet.microsoft.com/download/dotnet/{major}.0 when it is missing. Do not read the server's stored connection strings or query the database directly as a workaround; that bypasses its read-only and production protections.");
         }
         finally
         {

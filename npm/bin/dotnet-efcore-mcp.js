@@ -20,6 +20,7 @@ const path = require("node:path");
 const { version, dotnetTool } = require("../package.json");
 const PACKAGE_ID = dotnetTool?.packageId ?? "DotnetEfCoreMcp.Server";
 const COMMAND = dotnetTool?.command ?? "dotnet-efcore-mcp";
+const REQUIRED_MAJOR = PACKAGE_ID === "DotnetEfCoreMcp.Server" ? 10 : 11;
 
 /**
  * Write an error message to stderr and exit with code 1.
@@ -30,16 +31,25 @@ function fail(message) {
 }
 
 /**
- * Check if the .NET SDK is available on PATH.
+ * Major version of the newest installed Microsoft.NETCore.App runtime, 0 when none,
+ * or null when `dotnet` cannot be run at all.
  */
-function hasDotnet() {
+function newestRuntimeMajor() {
   try {
-    execFileSync("dotnet", ["--version"], { stdio: "ignore" });
-    return true;
+    const output = execFileSync("dotnet", ["--list-runtimes"], {
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "ignore"],
+    });
+    let newest = 0;
+    for (const match of output.matchAll(/^Microsoft\.NETCore\.App (\d+)\./gm)) {
+      newest = Math.max(newest, Number(match[1]));
+    }
+    return newest;
   } catch {
-    return false;
+    return null;
   }
 }
+
 
 /**
  * Get the installed version of the global tool, or null if not found/error.
@@ -155,9 +165,16 @@ function launch() {
 }
 
 // Main flow
-if (!hasDotnet()) {
+const runtimeMajor = newestRuntimeMajor();
+if (runtimeMajor === null) {
   fail(
-    `the .NET SDK was not found on PATH. ${COMMAND} requires the .NET ${PACKAGE_ID === "DotnetEfCoreMcp.Server" ? "10" : "11"} SDK — https://dotnet.microsoft.com/download`
+    `\`dotnet\` was not found on PATH. ${COMMAND} needs the .NET ${REQUIRED_MAJOR} runtime (installing it also needs the SDK) — https://dotnet.microsoft.com/download/dotnet/${REQUIRED_MAJOR}.0`
+  );
+}
+if (runtimeMajor < REQUIRED_MAJOR) {
+  const found = runtimeMajor === 0 ? "no .NET runtime" : `only .NET ${runtimeMajor}`;
+  fail(
+    `${COMMAND} needs the .NET ${REQUIRED_MAJOR} runtime or newer, but this host has ${found} (see \`dotnet --list-runtimes\`). Install .NET ${REQUIRED_MAJOR} from https://dotnet.microsoft.com/download/dotnet/${REQUIRED_MAJOR}.0`
   );
 }
 
