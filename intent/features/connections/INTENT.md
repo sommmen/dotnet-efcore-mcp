@@ -32,7 +32,6 @@ Edits to the connection registry are picked up by a running server.
 - **Strength:** SHOULD
 - **Refines:** ORG-OOB
 - **Rationale:** Restarting a stdio server drops the agent session, so config changes should not force it.
-- **Status:** proposed
 
 ## EFM-CON-04 — Not run inside the target's startup pipeline
 
@@ -43,7 +42,6 @@ The server does not invoke the target application's own `Program.Main` or hostin
 - **Refines:** EFM-CON-02
 - **Rationale:** Running the application's real startup would execute arbitrary application code inside the tool.
 - **Details:** [docs/development/startup-derived-connections.md](../../../docs/development/startup-derived-connections.md#non-goals-deferred)
-- **Status:** proposed
 
 <!-- intent:obligations:begin -->
 ## Obligations
@@ -55,4 +53,5 @@ scope at any depth, plus accepted exceptions declared here. Parent layers' oblig
 |---|---|---|---|---|
 | EFM-CON-01 | MUST | policy | Every connection names the `DbContext` types it may use through a mandatory `AccessPolicy`; with no matching entry the server refuses rather than falling back. | this file |
 | EFM-CON-02 | MUST | constraint | Connections derived from the target application's own startup code are explicitly enabled and run out of process only, never by default. | this file |
+| EFM-CON-04 | MUST NOT | non-goal | The server does not invoke the target application's own `Program.Main` or hosting pipeline to obtain a `DbContext`; only `IDesignTimeDbContextFactory<TContext>` is supported. | this file |
 <!-- intent:obligations:end -->

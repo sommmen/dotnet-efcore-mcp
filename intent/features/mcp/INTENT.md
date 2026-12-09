@@ -22,7 +22,6 @@ Tool names, parameters and response shapes change deliberately, and a change to 
 - **Strength:** SHOULD
 - **Rationale:** Agents, hooks and skills are written against the contract, so silent changes break them.
 - **Details:** [docs/mcp-tool-contract.md](../../../docs/mcp-tool-contract.md)
-- **Status:** proposed
 
 ## EFM-MCP-03 — stdout belongs to the protocol
 

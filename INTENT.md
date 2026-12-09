@@ -1,7 +1,7 @@
 # dotnet-efcore-mcp intent
 
 - **Scope:** sommmen/dotnet-efcore-mcp
-- **Inherits:** [organization](https://github.com/sommmen/stallions/blob/main/intent/organization/INTENT.md)@a2d06de3
+- **Inherits:** [organization](https://github.com/sommmen/stallions/blob/main/intent/organization/INTENT.md)@bb77c33f
 - **Status:** active
 
 Strategic intent for this repository. The organization intent applies unless an entry

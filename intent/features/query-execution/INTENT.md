@@ -31,7 +31,6 @@ Result size, compile time and query time are capped by default, and the response
 - **Strength:** SHOULD
 - **Refines:** ORG-OOB-02, ORG-FRUGAL
 - **Rationale:** Unbounded result sets burn agent context and database time, and a silent cap reads as the whole answer.
-- **Status:** proposed
 
 ## EFM-QRY-04 — No statement-mode queries
 

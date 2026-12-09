@@ -31,7 +31,6 @@ CLI output is compact and structured for agents, with explicit truncation and a 
 - **Strength:** SHOULD
 - **Refines:** ORG-FRUGAL, ORG-OOB-02
 - **Rationale:** Agent context is a budget and output it cannot act on is waste.
-- **Status:** proposed
 
 <!-- intent:obligations:begin -->
 ## Obligations
