@@ -100,8 +100,9 @@
     installed tool's directory and executes correctly.
   - CI/CD: [`.github/workflows/publish.yml`](../../.github/workflows/publish.yml), adapted from
     [`dotnet-agent-surface`'s `publish.yml`](https://github.com/sommmen/dotnet-agent-surface/blob/main/.github/workflows/publish.yml).
-    Builds, tests, and packs the solution, then pushes to **GitHub Packages** on every push to
-    `main` (preview versions). Stable releases and opted-in manual runs publish every packed
+    Builds, tests, and packs the solution, then pushes to **GitHub Packages** and, through
+    Trusted Publishing/OIDC, **NuGet.org** on every push to `main` (preview versions). Stable releases
+    and opted-in manual runs publish every packed
     package to NuGet.org through Trusted Publishing/OIDC, using `NUGET_USER` only to identify
     the NuGet.org account and `NuGet/login` to obtain a temporary API key.
 - [x] Publish a thin npm wrapper (`dotnet-efcore-mcp` on the public npm registry) so npm/npx-based

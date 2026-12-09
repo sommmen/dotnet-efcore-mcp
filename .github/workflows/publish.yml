@@ -224,12 +224,19 @@ jobs:
 
       - name: NuGet login (OIDC to temporary API key)
         if: >-
-          ((github.event_name == 'release' && !github.event.release.prerelease) ||
+          (github.event_name == 'push' ||
+          (github.event_name == 'release' && !github.event.release.prerelease) ||
           (github.event_name == 'workflow_dispatch' && inputs.publish_nuget))
         uses: NuGet/login@8d196754b4036150537f80ac539e15c2f1028841 # v1.2.0
         id: nuget-login
         with:
           user: ${{ secrets.NUGET_USER }}
+
+      - name: Fail when NuGet.org login produced no API key
+        if: steps.nuget-login.conclusion == 'success' && steps.nuget-login.outputs.NUGET_API_KEY == ''
+        run: |
+          Write-Error 'NuGet login returned no API key; NuGet.org would be left behind main.'
+          exit 1
 
       - name: Publish NuGet package
         id: publish-nuget
@@ -244,9 +251,9 @@ jobs:
       # Publishing to the public npm registry is not yet enabled for this repo. These steps are a
       # no-op until the NPM_TOKEN secret (an npm automation token with publish access for the
       # `dotnet-efcore-mcp` and `dotnet-efcore-mcp-ef11` packages) is configured, at which point each NuGet.org
-      # publish (stable release or an opted-in dispatch) is followed by the matching npm publish. They run after
+      # publish (push to main, stable release or an opted-in dispatch) is followed by the matching npm publish. They run after
       # the NuGet push, and only when it succeeded, because the launcher installs the matching NuGet tool version
-      # from nuget.org at runtime. Pushes to main do not publish to NuGet.org, so they do not publish to npmjs.org.
+      # from nuget.org at runtime.
       - name: Publish to npm
         if: env.NPM_TOKEN_SET == 'true' && steps.publish-nuget.outcome == 'success'
         working-directory: ./npm
