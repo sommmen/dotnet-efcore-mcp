@@ -183,6 +183,22 @@ then run the `net11.0` build against EF Core 10 targets. Separate packages let t
 
 A user with both installed can install both packages; the server hands a target of the other major to the matching build.
 
+### Single-runtime hosts (#245)
+
+Checked on Windows x64 with the published builds of both flavours and an isolated `DOTNET_ROOT` holding exactly one runtime (10.0.16, then 11.0.0; `DOTNET_MULTILEVEL_LOOKUP=0`), starting each build with `--version` through both its `dotnet <dll>` and apphost entry points:
+
+| Host | EF Core 10 build | EF Core 11 build |
+|---|---|---|
+| only .NET 10 runtime | starts | refused by the .NET host before any server code runs: `You must install or update .NET to run this application.` naming `Microsoft.NETCore.App 11.0.0`, the runtimes found, and a download link; exit code `0x80008096` (-2147450730) |
+| only .NET 11 runtime | starts (`RollForward=LatestMajor` runs it on 11) | starts |
+
+The refusal is printed by the .NET host, so the server cannot change its wording. What the server side adds:
+
+- The npm launcher now checks `dotnet --list-runtimes` instead of only `dotnet --version`, so a runtime-only host is no longer told the SDK is missing, and a too-old host gets `dotnet-efcore-mcp-ef11 needs the .NET 11 runtime or newer, but this host has only .NET 10 ...` with the download link, on stderr and exit code 1, before any tool install is attempted.
+- When a cross-major hand-off cannot start the matching build, the error now also says that build needs the .NET `<major>` runtime or newer, how to check (`dotnet --list-runtimes`) and where to install it (`CrossMajorTargetTests`).
+
+Not verified: Linux/macOS hosts (the host message and exit code differ there), and a real hand-off between two installed packages on a single-runtime host. The CI `ci-dual-runtime` job still only covers the both-runtimes host. The launcher check was simulated by putting the isolated 10-only root first on `PATH`, not on a machine without .NET 11 installed.
+
 ## Support policy
 
 Both builds stay supported: EF Core 10 (LTS) and EF Core 11 (the latest, short-term-support line). The default stays EF Core 10 until
