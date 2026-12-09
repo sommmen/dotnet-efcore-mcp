@@ -17,8 +17,11 @@ public sealed class VersionSchemeTests
         return directory?.FullName ?? throw new InvalidOperationException("version.json not found above the test output.");
     }
 
-    private static JsonElement Read(params string[] relativePath) =>
-        JsonDocument.Parse(File.ReadAllText(Path.Combine([RepoRoot(), .. relativePath]))).RootElement;
+    private static JsonElement Read(params string[] relativePath)
+    {
+        using var document = JsonDocument.Parse(File.ReadAllText(Path.Combine([RepoRoot(), .. relativePath])));
+        return document.RootElement.Clone();
+    }
 
     [Fact]
     public void Version_json_is_the_single_source_of_the_1_0_line()
