@@ -145,7 +145,7 @@ host, builds both flavours, runs both test suites there, then packs both tool pa
 The same steps were run on a Windows host with both SDKs: both suites pass, both packages install into one tool directory, and each command reports its own version.
 
 - The EF Core 10 build serves the `net10.0` / EF Core 10 `SampleApp`; the EF Core 11 build serves the `net11.0` / EF Core 11 one (`EfCoreMajorTargetTests`).
-- Pointing each build at the other's target hands off to the matching build and returns rows (`CrossMajorTargetTests`).
+- `CrossMajorTargetTests` simulate the hand-off by relabelling a copy of `SampleApp` as another EF Core major and forwarding it to the same build's own server, so they prove the routing, not a real hand-off to the opposite build. A hand-off between the installed EF Core 10 and EF Core 11 packages with real opposite-major targets is not yet checked (tracked in the follow-up for #243).
 - The packages do not collide: the ids (`DotnetEfCoreMcp.Server`, `DotnetEfCoreMcp.Server.EfCore11`) and commands (`dotnet-efcore-mcp`, `dotnet-efcore-mcp-ef11`) differ.
 
 ### Decision: keep one package per EF Core major

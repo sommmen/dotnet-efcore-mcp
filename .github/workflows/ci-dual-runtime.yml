@@ -55,12 +55,23 @@ jobs:
           cd eng/sdk11
           dotnet pack "${{ github.workspace }}/src/DotnetEfCoreMcp.Server/DotnetEfCoreMcp.Server.csproj" --no-build --configuration Release -p:EfCoreMajor=11 --output "$RUNNER_TEMP/pkg11"
 
-      # Runs outside the checkout: the repository's nuget.config source mapping rejects --add-source.
+      # Runs outside the checkout (its nuget.config source mapping rejects --add-source) with a config that
+      # lists only the two local feeds, so NuGet.org can never supply a different version of the tools.
       - name: Install both tools side by side
         working-directory: ${{ runner.temp }}
         run: |
-          dotnet tool install --global DotnetEfCoreMcp.Server --add-source pkg10 --prerelease
-          dotnet tool install --global DotnetEfCoreMcp.Server.EfCore11 --add-source pkg11 --prerelease
+          cat > local-feeds.nuget.config <<EOF
+          <?xml version="1.0" encoding="utf-8"?>
+          <configuration>
+            <packageSources>
+              <clear />
+              <add key="pkg10" value="$RUNNER_TEMP/pkg10" />
+              <add key="pkg11" value="$RUNNER_TEMP/pkg11" />
+            </packageSources>
+          </configuration>
+          EOF
+          dotnet tool install --global DotnetEfCoreMcp.Server --configfile local-feeds.nuget.config --prerelease
+          dotnet tool install --global DotnetEfCoreMcp.Server.EfCore11 --configfile local-feeds.nuget.config --prerelease
           export PATH="$PATH:$HOME/.dotnet/tools"
           dotnet-efcore-mcp version
           dotnet-efcore-mcp-ef11 version
