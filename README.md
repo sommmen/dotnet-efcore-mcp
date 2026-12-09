@@ -42,7 +42,7 @@ Build the target project first, then ask the agent to list its contexts. Check t
 
 > **`AccessPolicy` is mandatory for every connection.** Without it every tool call fails with a `ConnectionRegistryConfigurationException`-derived error naming the missing section. See [Configuration](docs/configuration.md#configure-connections-server-side-only).
 
-**Requirements:** .NET SDK 10, and a target project that has an EF Core `DbContext` and is already built. The EF Core major version of the target must match the server build you run (EF Core 10 or 11; see [Install](docs/install.md#choose-the-build-that-matches-your-ef-core-version)).
+**Requirements:** the .NET 10 runtime (the SDK installs it) for the EF Core 10 build, `DotnetEfCoreMcp.Server`; the .NET 11 runtime for the EF Core 11 build, `DotnetEfCoreMcp.Server.EfCore11`. A machine with both installed can install both packages side by side; the server hands a target of the other EF Core major to the matching build. You also need a target project that has an EF Core `DbContext` and is already built. The EF Core major version of the target must match the server build you run (EF Core 10 or 11; see [Install](docs/install.md#choose-the-build-that-matches-your-ef-core-version)).
 
 ## Where next
 

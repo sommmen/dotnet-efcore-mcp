@@ -67,6 +67,10 @@ jobs:
     name: ci-efcore11
     uses: ./.github/workflows/ci-efcore11.yml
 
+  ci-dual-runtime:
+    name: ci-dual-runtime
+    uses: ./.github/workflows/ci-dual-runtime.yml
+
   ci-powershell:
     name: ci-powershell
     uses: ./.github/workflows/ci-powershell.yml
@@ -101,7 +105,7 @@ jobs:
   # Terminal rollup: the ruleset requires this `ci` check as the only required status.
   ci:
     name: ci
-    needs: [build-and-test, ci-efcore11, ci-powershell, review-threads, pr-title]
+    needs: [build-and-test, ci-efcore11, ci-dual-runtime, ci-powershell, review-threads, pr-title]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -111,12 +115,13 @@ jobs:
         env:
           BUILD_RESULT: ${{ needs.build-and-test.result }}
           EFCORE11_RESULT: ${{ needs.ci-efcore11.result }}
+          DUAL_RESULT: ${{ needs.ci-dual-runtime.result }}
           POWERSHELL_RESULT: ${{ needs.ci-powershell.result }}
           THREADS_RESULT: ${{ needs.review-threads.result }}
           TITLE_RESULT: ${{ needs.pr-title.result }}
         run: |
-          if [[ "$BUILD_RESULT" != "success" || "$EFCORE11_RESULT" != "success" || "$POWERSHELL_RESULT" != "success" ]]; then
-            echo "CI checks failed: build-and-test=$BUILD_RESULT, ci-efcore11=$EFCORE11_RESULT, ci-powershell=$POWERSHELL_RESULT"
+          if [[ "$BUILD_RESULT" != "success" || "$EFCORE11_RESULT" != "success" || "$DUAL_RESULT" != "success" || "$POWERSHELL_RESULT" != "success" ]]; then
+            echo "CI checks failed: build-and-test=$BUILD_RESULT, ci-efcore11=$EFCORE11_RESULT, ci-dual-runtime=$DUAL_RESULT, ci-powershell=$POWERSHELL_RESULT"
             exit 1
           fi
           if [[ "$THREADS_RESULT" != "success" && "$THREADS_RESULT" != "skipped" ]]; then

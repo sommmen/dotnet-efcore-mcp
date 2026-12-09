@@ -138,6 +138,32 @@ The suite builds its fixtures for the flavour it runs in, so the same tests prov
 Last verified: EF Core 10 build 1090 tests, 0 failing, 1 skipped (the `compare_schema` fallback message test, which only runs when the library does not match); EF Core 11 build 1090 tests, 0 failing, 11 skipped
 (9 `NewerEfCoreApp` tests that only apply to EF Core 10, the fallback message test and 1 shared-copy test).
 
+## Verified on a host with both .NET 10 and .NET 11
+
+The `ci-dual-runtime` workflow (a job of `ci.yml`, so the `ci` rollup needs it) installs the .NET 10 and .NET 11 SDKs and runtimes on one
+host, builds both flavours, runs both test suites there, then packs both tool packages and installs them globally side by side.
+The same steps were run on a Windows host with both SDKs: both suites pass, both packages install into one tool directory, and each command reports its own version.
+
+- The EF Core 10 build serves the `net10.0` / EF Core 10 `SampleApp`; the EF Core 11 build serves the `net11.0` / EF Core 11 one (`EfCoreMajorTargetTests`).
+- Pointing each build at the other's target hands off to the matching build and returns rows (`CrossMajorTargetTests`).
+- The packages do not collide: the ids (`DotnetEfCoreMcp.Server`, `DotnetEfCoreMcp.Server.EfCore11`) and commands (`dotnet-efcore-mcp`, `dotnet-efcore-mcp-ef11`) differ.
+
+### Decision: keep one package per EF Core major
+
+One package multi-targeting `net10.0;net11.0` is rejected. The tool shares one copy of EF Core with the target it loads, and a
+multi-targeted tool would still ship one EF Core major per target framework, i.e. two builds in one package, while the `dotnet tool`
+runtime picks the `tools/<tfm>` folder by the installed runtime and not by the target's EF Core major. A host that has both runtimes would
+then run the `net11.0` build against EF Core 10 targets. Separate packages let the user, and the cross-major hand-off, choose the build by EF Core major.
+
+### Which runtime each package needs
+
+| Package | Command | Needs | Hosts both runtimes |
+|---|---|---|---|
+| `DotnetEfCoreMcp.Server` (EF Core 10) | `dotnet-efcore-mcp` | .NET 10 runtime or newer (`RollForward=LatestMajor`) | runs on the newest installed runtime |
+| `DotnetEfCoreMcp.Server.EfCore11` (EF Core 11) | `dotnet-efcore-mcp-ef11` | .NET 11 runtime | runs on .NET 11 |
+
+A user with both installed can install both packages; the server hands a target of the other major to the matching build.
+
 ## Support policy
 
 Both builds stay supported: EF Core 10 (LTS) and EF Core 11 (the latest, short-term-support line). The default stays EF Core 10 until
