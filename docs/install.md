@@ -107,8 +107,8 @@ Then run it with:
 npx -y @sommmen/dotnet-efcore-mcp@preview
 ```
 
-Preview builds are published to NuGet.org from every push to `main`; stable releases are
-published from tagged GitHub Releases (see
+Every push to `main` publishes both packages to NuGet.org (preview versions) and GitHub Packages;
+stable releases are published from GitHub Releases (see
 [`.github/workflows/publish.yml`](../.github/workflows/publish.yml)).
 
 ## Updating
