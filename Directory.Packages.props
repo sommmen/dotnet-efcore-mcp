@@ -66,6 +66,17 @@
     <PackageVersion Include="Microsoft.Testing.Extensions.GitHubActionsReport" Version="2.5.3" />
   </ItemGroup>
 
+  <!-- Temporary, EF Core 10 build only: GHSA-47j5-f64q-w7xc (ASP.NET Core Identity passkey denial of service, NU1902) is
+       fixed in 10.0.16, but Microsoft.AspNetCore.Identity.EntityFrameworkCore 10.0.16 needs EF Core 10.0.16, and
+       tests/Fixtures/NewerEfCoreApp must reference an EF Core newer than the server's. 10.0.16 is the newest 10.x on
+       NuGet.org, so the pins cannot move without ending that coverage. The server does not use Identity passkeys.
+       Added 2026-12-10, expires with the first EF Core 10.0.17: then move the EF Core 10 pins and
+       NewerEfCoreApp up one patch each and delete this item. Review by 2027-01-12 at the latest. The EF Core 11 build
+       is patched through Directory.Packages.EfCore11.props. -->
+  <ItemGroup Condition="'$(EfCoreMajor)' == '10'">
+    <NuGetAuditSuppress Include="https://github.com/advisories/GHSA-47j5-f64q-w7xc" />
+  </ItemGroup>
+
   <Import Project="Directory.Packages.EfCore11.props" Condition="'$(EfCoreMajor)' == '11'" />
 
 </Project>

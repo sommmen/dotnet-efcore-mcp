@@ -38,3 +38,7 @@ The repository builds against two EF Core majors (see
 - `tests/Fixtures/NewerEfCoreApp` is excluded: it pins EF Core one patch above the server on purpose and is raised by hand.
 - Npgsql.EntityFrameworkCore.PostgreSQL 10.0.4+ needs `Microsoft.EntityFrameworkCore` >= 10.0.15, the newest 10.0 patch, so
   the EF Core 10 provider is held at 10.0.3 until the server and the fixture can move to 10.0.15 and 10.0.16.
+- GHSA-47j5-f64q-w7xc (NU1902, Identity 10.0.14 and 11.0.0) is fixed in 10.0.16 and 11.0.1, but the fixture cannot sit above
+  10.0.16 while it is the newest 10.x. The EF Core 11 pins are bumped to 11.0.1; the EF Core 10 build suppresses exactly that
+  advisory in `Directory.Packages.props` until 10.0.17 ships, when the pins and the fixture move up one patch and the
+  suppression is deleted.
