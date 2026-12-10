@@ -107,7 +107,7 @@ public sealed class EfCoreMcpTools(
     }
 
 
-    [McpServerTool(Name = "list_assembly_candidates"), Description(
+    [McpServerTool(Name = "list_assembly_candidates", ReadOnly = true, Destructive = false, Idempotent = true), Description(
         "Discovers compiled project assemblies under a workspace, ordered by the recommended selection: " +
         "assemblies whose metadata suggests they contain a DbContext-derived type are ranked first, then " +
         "Debug outputs are preferred over other configurations and Release, then newest/highest-TFM as " +
@@ -195,7 +195,7 @@ public sealed class EfCoreMcpTools(
         }
     }
 
-    [McpServerTool(Name = "load_assembly"), Description(
+    [McpServerTool(Name = "load_assembly", ReadOnly = false, Destructive = false), Description(
         "Loads (or reloads) a compiled target .NET project's assembly (its bin/<Configuration>/<TFM>/*.dll output) " +
         "into an isolated, collectible AssemblyLoadContext, replacing any previously loaded assembly under the same " +
         "target. Returns warnings when no DbContexts are found or when assembly types could not load. " +
@@ -250,7 +250,7 @@ public sealed class EfCoreMcpTools(
         }
     }
 
-    [McpServerTool(Name = "list_contexts"), Description(
+    [McpServerTool(Name = "list_contexts", ReadOnly = true, Destructive = false, Idempotent = true), Description(
         "Lists the Microsoft.EntityFrameworkCore.DbContext-derived types discovered in the currently loaded target assembly, " +
         "including warnings when none are found or when assembly types could not load. Pass targetName to inspect a " +
         "non-default named target loaded via load_assembly; omit it to use the current default target (today's behavior).")]
@@ -302,7 +302,7 @@ public sealed class EfCoreMcpTools(
         });
     }
 
-    [McpServerTool(Name = "get_schema"), Description(
+    [McpServerTool(Name = "get_schema", ReadOnly = true, Destructive = false, Idempotent = true), Description(
         "Returns a bounded, paginated page of the EF Core model (entities, properties, keys, foreign keys, navigations) " +
         "for a DbContext in the currently loaded target assembly. Prefer the returned nextCursor when hasMore is true; it continues safely even if page sizes change.")]
     public string GetSchema(
@@ -360,7 +360,7 @@ public sealed class EfCoreMcpTools(
         });
     }
 
-    [McpServerTool(Name = "list_entities"), Description(
+    [McpServerTool(Name = "list_entities", ReadOnly = true, Destructive = false, Idempotent = true), Description(
         "Lists the entity CLR names and relational table names available from a DbContext without returning full schema definitions. " +
         "Use get_entity_schema for one entity or get_schema when detailed model metadata is needed.")]
     public string ListEntities(
@@ -385,7 +385,7 @@ public sealed class EfCoreMcpTools(
         });
     }
 
-    [McpServerTool(Name = "get_entity_schema"), Description(
+    [McpServerTool(Name = "get_entity_schema", ReadOnly = true, Destructive = false, Idempotent = true), Description(
         "Returns the complete schema definition (properties, primary keys, foreign keys, navigations, " +
         "ownership, and inheritance metadata) for one exact entity name on a DbContext. Reuses the schema " +
         "already discovered by get_schema for this context if one is cached, otherwise builds and caches it " +
@@ -430,7 +430,7 @@ public sealed class EfCoreMcpTools(
         });
     }
 
-    [McpServerTool(Name = "search_schema"), Description(
+    [McpServerTool(Name = "search_schema", ReadOnly = true, Destructive = false, Idempotent = true), Description(
         "Searches the schema for a DbContext, matching entity names, property names, and relationship " +
         "(navigation) names against a case-insensitive substring query. Reuses the schema already discovered by " +
         "get_schema for this context if one is cached, otherwise builds and caches it on demand - a prior " +
@@ -474,7 +474,7 @@ public sealed class EfCoreMcpTools(
         });
     }
 
-    [McpServerTool(Name = "run_query"), Description(
+    [McpServerTool(Name = "run_query", ReadOnly = true, Destructive = false, Idempotent = true), Description(
         "Executes a safe, read-only LINQPad-style C# expression rooted at a public DbSet property on the selected DbContext. " +
         "For example: Customers.Where(c => c.Age > 18).Select(c => c.Name). A terminal call like .ToList()/.FirstOrDefault() is never required: " +
         "IQueryable results are materialized and capped server-side at 50 rows by default, up to a configured maximum of 200 (scalar aggregates/element operators such as " +
@@ -570,7 +570,7 @@ public sealed class EfCoreMcpTools(
         };
     }
 
-    [McpServerTool(Name = "preview_query_sql"), Description(
+    [McpServerTool(Name = "preview_query_sql", ReadOnly = true, Destructive = false, Idempotent = true), Description(
         "Previews the SQL a run_query expression would issue, without executing it: the ToQueryString() call itself never opens a " +
         "database connection, runs a command, or reads/writes rows - however, a caller-supplied expression may force enumeration " +
         "or other side effects before that point. Accepts the exact same LINQPad-style expression syntax as run_query, e.g. " +
@@ -632,7 +632,7 @@ public sealed class EfCoreMcpTools(
         }
     }
 
-    [McpServerTool(Name = "run_sql_query"), Description(
+    [McpServerTool(Name = "run_sql_query", ReadOnly = false, Destructive = true), Description(
         "Executes a parameterized raw SQL command against a Development ReadWrite connection. This potentially " +
         "destructive tool is unavailable unless RawSqlExecution:Enabled is explicitly set to true on the server; " +
         "it is always rejected for Production and ReadOnly connections. Use @p0, @p1, ... placeholders for values " +
@@ -691,7 +691,7 @@ public sealed class EfCoreMcpTools(
         }
     }
 
-    [McpServerTool(Name = "list_migrations"), Description(
+    [McpServerTool(Name = "list_migrations", ReadOnly = true, Destructive = false, Idempotent = true), Description(
         "Inspects Entity Framework Core migration state for a DbContext: which migrations are known to the " +
         "migration assembly, which are applied (per __EFMigrationsHistory), and which are pending. Always " +
         "available on every connection, including Production and ReadOnly connections, because it only reads " +
@@ -786,7 +786,7 @@ public sealed class EfCoreMcpTools(
         return warnings;
     }
 
-    [McpServerTool(Name = "describe_migration"), Description(
+    [McpServerTool(Name = "describe_migration", ReadOnly = true, Destructive = false, Idempotent = true), Description(
         "Describes the structured Up or Down operations of an EF Core migration without generating or " +
         "executing SQL. Accepts a full migration ID or a unique case-insensitive suffix/name. Always " +
         "available, including Production and ReadOnly connections; connectionName only selects the " +
@@ -833,7 +833,7 @@ public sealed class EfCoreMcpTools(
         }
     }
 
-    [McpServerTool(Name = "compare_schema"), Description(
+    [McpServerTool(Name = "compare_schema", ReadOnly = true, Destructive = false, Idempotent = true), Description(
         "Compares the DbContext's EF Core model with the live database catalog (schema drift detection, via " +
         "EfCore.SchemaCompare and EF Core's reverse-engineering reader). Reports notInDatabase (tables/columns/" +
         "keys/indexes the model expects but the database lacks), different (e.g. column type, nullability, " +
@@ -888,7 +888,7 @@ public sealed class EfCoreMcpTools(
         }
     }
 
-    [McpServerTool(Name = "generate_migration_script"), Description(
+    [McpServerTool(Name = "generate_migration_script", ReadOnly = true, Destructive = false, Idempotent = true), Description(
         "Generates a preview SQL migration script between two migration IDs via IMigrator.GenerateScript. This " +
         "is a preview only: the script is never executed, no transaction is opened, and the database is never " +
         "mutated. Unavailable unless Migrations:Enabled is explicitly set to true on the server; always rejected " +
@@ -954,7 +954,7 @@ public sealed class EfCoreMcpTools(
         }
     }
 
-    [McpServerTool(Name = "list_connections"), Description(
+    [McpServerTool(Name = "list_connections", ReadOnly = true, Destructive = false, Idempotent = true), Description(
         "Lists the connections currently registered in the server's connection registry, including each " +
         "connection's database provider, access mode, environment (Development/Staging/Production), source " +
         "(Explicit or ApplicationFactory - see docs/development/startup-derived-connections.md), whether it " +
@@ -986,7 +986,7 @@ public sealed class EfCoreMcpTools(
         });
     }
 
-    [McpServerTool(Name = "reload_connections"), Description(
+    [McpServerTool(Name = "reload_connections", ReadOnly = false, Destructive = false), Description(
         "Forces the server to re-read its connection registry configuration and reports which connection " +
         "names were added or removed relative to the previously loaded set, plus the refreshed connection " +
         "list (same redacted shape as list_connections; connection strings are never exposed). Call this when " +
@@ -1034,7 +1034,7 @@ public sealed class EfCoreMcpTools(
         });
     }
 
-    [McpServerTool(Name = "swap_connection"), Description(
+    [McpServerTool(Name = "swap_connection", ReadOnly = false, Destructive = false), Description(
         "Swaps the server's active connection to the named connection, changing which connection subsequent " +
         "get_schema/run_query calls default to when no explicit connectionName is supplied. For production " +
         "connections (environment = Production), this is refused unless allowProduction is set to true.")]
@@ -1066,7 +1066,7 @@ public sealed class EfCoreMcpTools(
         }
     }
 
-    [McpServerTool(Name = "onboard"), Description(
+    [McpServerTool(Name = "onboard", ReadOnly = false, Destructive = false), Description(
         "Reports and optionally installs the optional agent integrations that ship with this MCP server: " +
         "lifecycle hooks (announce this server at session start, remind you to validate EF Core LINQ with it " +
         "after writing a query) and agent skills (notably a feedback skill that turns a bad experience with " +
@@ -1242,7 +1242,7 @@ public sealed class EfCoreMcpTools(
         _ => "unknown",
     };
 
-    [McpServerTool(Name = "list_loaded_assemblies"), Description(
+    [McpServerTool(Name = "list_loaded_assemblies", ReadOnly = true, Destructive = false, Idempotent = true), Description(
         "Lists every target assembly currently registered on the server, including each target's logical name, " +
         "source path, load timestamp, and whether it is the current default target used when targetName is " +
         "omitted from load_assembly/list_contexts/get_schema/run_query/run_sql_query.")]
@@ -1265,7 +1265,7 @@ public sealed class EfCoreMcpTools(
         });
     }
 
-    [McpServerTool(Name = "select_target"), Description(
+    [McpServerTool(Name = "select_target", ReadOnly = false, Destructive = false), Description(
         "Selects which registered target assembly resolves as the default when load_assembly/list_contexts/" +
         "get_schema/run_query/run_sql_query calls omit targetName. Does not unload or otherwise affect any " +
         "other registered target. The target loaded without a targetName is named \"default\"; select it by that name " +
@@ -2062,7 +2062,7 @@ public sealed class EfCoreMcpTools(
         return inferred;
     }
 
-    [McpServerTool(Name = "test_connection"), Description(
+    [McpServerTool(Name = "test_connection", ReadOnly = true, Destructive = false, Idempotent = true), Description(
         "Runs a bounded, read-only connectivity probe against a registered connection: resolves the connection " +
         "registry entry and constructs the requested DbContext, then checks whether the provider accepts a " +
         "connection within the connection's configured command timeout. Never executes user SQL, never changes " +
@@ -2108,7 +2108,7 @@ public sealed class EfCoreMcpTools(
         });
     }
 
-    [McpServerTool(Name = "insert_entity"), Description(
+    [McpServerTool(Name = "insert_entity", ReadOnly = false, Destructive = false), Description(
         "Inserts one metadata-validated entity into a Development ReadWrite connection. This destructive tool is " +
         "disabled unless EntityMutations:Enabled is explicitly true; it always rejects Production and ReadOnly connections.")]
     public Task<string> InsertEntity(
@@ -2119,7 +2119,7 @@ public sealed class EfCoreMcpTools(
         CancellationToken cancellationToken = default)
         => ExecuteAsync("insert_entity", () => MutateEntityCore(contextName, entity, EntityMutationOperation.Insert, null, values, null, connectionName, cancellationToken));
 
-    [McpServerTool(Name = "update_entity"), Description(
+    [McpServerTool(Name = "update_entity", ReadOnly = false, Destructive = false), Description(
         "Updates one metadata-validated entity in a Development ReadWrite connection. This destructive tool is " +
         "disabled unless EntityMutations:Enabled is explicitly true; it always rejects Production and ReadOnly connections.")]
     public Task<string> UpdateEntity(
@@ -2132,7 +2132,7 @@ public sealed class EfCoreMcpTools(
         CancellationToken cancellationToken = default)
         => ExecuteAsync("update_entity", () => MutateEntityCore(contextName, entity, EntityMutationOperation.Update, key, values, concurrency, connectionName, cancellationToken));
 
-    [McpServerTool(Name = "delete_entity"), Description(
+    [McpServerTool(Name = "delete_entity", ReadOnly = false, Destructive = true), Description(
         "Deletes one metadata-validated entity from a Development ReadWrite connection. This destructive tool is " +
         "disabled unless EntityMutations:Enabled is explicitly true; it always rejects Production and ReadOnly connections.")]
     public Task<string> DeleteEntity(
