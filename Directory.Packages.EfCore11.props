@@ -3,13 +3,13 @@
   <!-- Package versions for the EfCoreMajor=11 build. Imported at the end of Directory.Packages.props,
        so each Update replaces the EF Core 10 default declared there. -->
   <ItemGroup>
-    <PackageVersion Update="Microsoft.EntityFrameworkCore" Version="11.0.0" />
-    <PackageVersion Update="Microsoft.EntityFrameworkCore.Design" Version="11.0.0" />
-    <PackageVersion Update="Microsoft.EntityFrameworkCore.InMemory" Version="11.0.0" />
-    <PackageVersion Update="Microsoft.EntityFrameworkCore.Relational" Version="11.0.0" />
-    <PackageVersion Update="Microsoft.EntityFrameworkCore.Sqlite" Version="11.0.0" />
-    <PackageVersion Update="Microsoft.EntityFrameworkCore.SqlServer" Version="11.0.0" />
-    <PackageVersion Update="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="11.0.0" />
+    <PackageVersion Update="Microsoft.EntityFrameworkCore" Version="11.0.1" />
+    <PackageVersion Update="Microsoft.EntityFrameworkCore.Design" Version="11.0.1" />
+    <PackageVersion Update="Microsoft.EntityFrameworkCore.InMemory" Version="11.0.1" />
+    <PackageVersion Update="Microsoft.EntityFrameworkCore.Relational" Version="11.0.1" />
+    <PackageVersion Update="Microsoft.EntityFrameworkCore.Sqlite" Version="11.0.1" />
+    <PackageVersion Update="Microsoft.EntityFrameworkCore.SqlServer" Version="11.0.1" />
+    <PackageVersion Update="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="11.0.1" />
     <!-- Published under a different id than the EF Core 10 line (EfCore.SchemaCompare); see the Server csproj. -->
     <PackageVersion Include="ErikEJ.EfCore.SchemaCompare" Version="11.0.0" />
     <PackageVersion Update="Npgsql.EntityFrameworkCore.PostgreSQL" Version="11.0.0" />
@@ -17,7 +17,7 @@
     <PackageVersion Update="Microsoft.Extensions.Configuration.UserSecrets" Version="11.0.0" />
     <PackageVersion Update="Microsoft.Extensions.Hosting" Version="11.0.0" />
     <PackageVersion Update="System.Reflection.MetadataLoadContext" Version="11.0.0" />
-    <PackageVersion Update="System.Security.Cryptography.Pkcs" Version="11.0.0" />
+    <PackageVersion Update="System.Security.Cryptography.Pkcs" Version="11.0.1" />
   </ItemGroup>
 
 </Project>
