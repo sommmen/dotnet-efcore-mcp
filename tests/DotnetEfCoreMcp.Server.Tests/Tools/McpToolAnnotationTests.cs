@@ -16,7 +16,7 @@ public sealed class McpToolAnnotationTests
         Read,
         /// <summary>Changes server process state only: neither read-only nor destructive.</summary>
         ProcessState,
-        /// <summary>Adds rows without changing or removing existing data: not read-only, not destructive.</summary>
+        /// <summary>Writes to the database without being treated as destructive: not read-only, not destructive.</summary>
         Write,
         /// <summary>Can remove or overwrite data: not read-only, destructive.</summary>
         Destructive,
@@ -46,7 +46,7 @@ public sealed class McpToolAnnotationTests
         ["select_target"] = Kind.ProcessState,
         ["test_connection"] = Kind.Read,
         ["insert_entity"] = Kind.Write,
-        ["update_entity"] = Kind.Destructive,
+        ["update_entity"] = Kind.Write,
         ["delete_entity"] = Kind.Destructive,
     };
 

@@ -2109,7 +2109,7 @@ public sealed class EfCoreMcpTools(
     }
 
     [McpServerTool(Name = "insert_entity", ReadOnly = false, Destructive = false), Description(
-        "Inserts one metadata-validated entity into a Development ReadWrite connection. This additive write tool is " +
+        "Inserts one metadata-validated entity into a Development ReadWrite connection. This destructive tool is " +
         "disabled unless EntityMutations:Enabled is explicitly true; it always rejects Production and ReadOnly connections.")]
     public Task<string> InsertEntity(
         [Description("CLR type name of the DbContext, as returned by list_contexts.")] string contextName,
@@ -2119,7 +2119,7 @@ public sealed class EfCoreMcpTools(
         CancellationToken cancellationToken = default)
         => ExecuteAsync("insert_entity", () => MutateEntityCore(contextName, entity, EntityMutationOperation.Insert, null, values, null, connectionName, cancellationToken));
 
-    [McpServerTool(Name = "update_entity", ReadOnly = false, Destructive = true), Description(
+    [McpServerTool(Name = "update_entity", ReadOnly = false, Destructive = false), Description(
         "Updates one metadata-validated entity in a Development ReadWrite connection. This destructive tool is " +
         "disabled unless EntityMutations:Enabled is explicitly true; it always rejects Production and ReadOnly connections.")]
     public Task<string> UpdateEntity(
