@@ -2,7 +2,7 @@
 
 [← Back to Development Guide](../../DEVELOPMENT.md)
 
-Code: [`src/DotnetEfCoreMcp.Server/Migrations`](../../src/DotnetEfCoreMcp.Server/Migrations), [`list_migrations`/`describe_migration`/`compare_schema`/`generate_migration_script` tools](../../src/DotnetEfCoreMcp.Server/Tools/EfCoreMcpTools.cs) · Tests: `tests/DotnetEfCoreMcp.Server.Tests/Migrations`
+Code: [`src/DotnetEfCoreMcp.Server/Migrations`](../../src/DotnetEfCoreMcp.Server/Migrations), [`list_migrations`/`describe_migration`/`compare_schema`/`generate_migration_script` tools](../../src/DotnetEfCoreMcp.Server/Tools/EfCoreMcpTools.cs) · Tests: `tests/DotnetEfCoreMcp.Server.Tests.Unit/Migrations`
 
 > **P1 #11 — Migration inspection and script generation.** Implemented, together with the
 > P1 #11a split-assembly discovery and the P1 #11b migration and schema-drift diagnostics
@@ -306,7 +306,7 @@ No tool applies migrations or executes DDL.
 > **P1 #11a — implemented.** Code: [`AssemblyLoaderService.ResolveMigrationsAssembly`](../../src/DotnetEfCoreMcp.Server/AssemblyLoading/AssemblyLoaderService.cs) ·
 > [`TargetAssemblyLoadContext.LoadAdditionalAssembly`](../../src/DotnetEfCoreMcp.Server/AssemblyLoading/TargetAssemblyLoadContext.cs) ·
 > [`DbContextActivator`](../../src/DotnetEfCoreMcp.Server/DbContextDiscovery/DbContextActivator.cs) ·
-> Tests: [`Migrations/SplitAssemblyMigrationDiscoveryTests.cs`](../../tests/DotnetEfCoreMcp.Server.Tests/Migrations/SplitAssemblyMigrationDiscoveryTests.cs).
+> Tests: [`Migrations/SplitAssemblyMigrationDiscoveryTests.cs`](../../tests/DotnetEfCoreMcp.Server.Tests.Unit/Migrations/SplitAssemblyMigrationDiscoveryTests.cs).
 
 Some solutions keep EF Core migrations in a different assembly than the `DbContext` type —
 for example `AuthDbContext` defined in `OPG.DAL` while its migrations live in `OPG.AuthApi`.

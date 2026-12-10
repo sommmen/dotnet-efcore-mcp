@@ -137,11 +137,11 @@ See [`ConnectionHealthChecker`](../../src/DotnetEfCoreMcp.Server/Connections/Con
 for the bounded probe/timeout/cancellation classification logic.
 
 Focused tool-surface tests
-([`EfCoreMcpToolsTestConnectionTests`](../../tests/DotnetEfCoreMcp.Server.Tests/Tools/EfCoreMcpToolsTestConnectionTests.cs))
+([`EfCoreMcpToolsTestConnectionTests`](../../tests/DotnetEfCoreMcp.Server.Tests.Unit/Tools/EfCoreMcpToolsTestConnectionTests.cs))
 cover required/optional parameter binding and active-connection fallback, the unknown- and
 no-active-connection error paths, the redacted success and failure payload shapes, and cancellation
 propagation. Connection-layer tests
-([`ConnectionHealthCheckerTests`](../../tests/DotnetEfCoreMcp.Server.Tests/Connections/ConnectionHealthCheckerTests.cs))
+([`ConnectionHealthCheckerTests`](../../tests/DotnetEfCoreMcp.Server.Tests.Unit/Connections/ConnectionHealthCheckerTests.cs))
 cover the `healthy`/`failed`/`timedOut` classifications and cancellation in isolation, without a real
 slow provider, via an internal probe-delegate overload. See
 [Connection management](./connections.md) for the registry-level design.
@@ -166,9 +166,9 @@ configuration surfaces the same actionable `ConnectionRegistryConfigurationExcep
 malformed configuration at startup.
 
 Tests:
-[`EfCoreMcpToolsReloadConnectionsTests`](../../tests/DotnetEfCoreMcp.Server.Tests/Tools/EfCoreMcpToolsReloadConnectionsTests.cs)
+[`EfCoreMcpToolsReloadConnectionsTests`](../../tests/DotnetEfCoreMcp.Server.Tests.Unit/Tools/EfCoreMcpToolsReloadConnectionsTests.cs)
 (tool surface, including that a connection added after startup stops being rejected as unknown) and
-[`ConnectionRegistryRefreshTests`](../../tests/DotnetEfCoreMcp.Server.Tests/Connections/ConnectionRegistryRefreshTests.cs)
+[`ConnectionRegistryRefreshTests`](../../tests/DotnetEfCoreMcp.Server.Tests.Unit/Connections/ConnectionRegistryRefreshTests.cs)
 (registry-level automatic refresh, added/removed reporting, active-connection preservation, and
 malformed-configuration recovery).
 
@@ -287,7 +287,7 @@ the [migration & schema-drift diagnostics design record](./migration-diagnostics
 [Migration inspection](./migrations.md) for the full contract, EF Core integration points
 (`IMigrator`, `IMigrationsAssembly`, `IHistoryRepository`), read-only safety rules, and
 configuration surface. Tests under
-[`tests/DotnetEfCoreMcp.Server.Tests/Migrations/`](../../tests/DotnetEfCoreMcp.Server.Tests/Migrations/)
+[`tests/DotnetEfCoreMcp.Server.Tests.Unit/Migrations/`](../../tests/DotnetEfCoreMcp.Server.Tests.Unit/Migrations/)
 cover parameter binding/response shape, the `Migrations:Enabled` gate, production/`ReadOnly`
 connection rejection, script truncation, redacted failure messages (SQLite's lack of idempotent
 script support, unknown migration IDs), and proof that the tools never mutate the target
@@ -440,4 +440,4 @@ catalog, so descriptions, parameters, gates and redaction cannot drift between s
 - [x] Hooks: `ToolCallClassifier` recognises `dotnet-efcore-mcp cli <query-operation>` shell commands and `HookReminder` phrases its reminders as CLI commands for that session
 - [ ] Future: a background daemon so the CLI is a thin client to a warm server (see [CLI surface](./cli-surface.md))
 
-Tests: [`tests/DotnetEfCoreMcp.Server.Tests/Cli`](../../tests/DotnetEfCoreMcp.Server.Tests/Cli).
+Tests: [`tests/DotnetEfCoreMcp.Server.Tests.Unit/Cli`](../../tests/DotnetEfCoreMcp.Server.Tests.Unit/Cli).

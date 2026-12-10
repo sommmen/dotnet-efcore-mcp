@@ -3,7 +3,7 @@
 [← Back to Development Guide](../../DEVELOPMENT.md)
 
 Code: `src/DotnetEfCoreMcp.Server/Querying` (rewritten) + new `src/DotnetEfCoreMcp.Server/Compilation` ·
-Tests: `tests/DotnetEfCoreMcp.Server.Tests/Querying` + new `tests/DotnetEfCoreMcp.Server.Tests/Compilation`
+Tests: `tests/DotnetEfCoreMcp.Server.Tests.Unit/Querying` + new `tests/DotnetEfCoreMcp.Server.Tests.Unit/Compilation`
 
 > **Status: historical design doc, partially superseded.** The Roslyn compilation pipeline
 > (`Compilation/`) and its executor (`Querying/RoslynQueryExecutor.cs`) implement the LINQPad-style

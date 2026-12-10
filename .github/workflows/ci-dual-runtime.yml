@@ -47,7 +47,7 @@ jobs:
         run: dotnet test dotnet-efcore-mcp.slnx --no-build --configuration Release --verbosity normal --report-gh
 
       - name: Test EF Core 11 (host with both runtimes)
-        run: ./.a/ef11/bin/DotnetEfCoreMcp.Server.Tests/release/DotnetEfCoreMcp.Server.Tests
+        run: ./.a/ef11/bin/DotnetEfCoreMcp.Server.Tests.Unit/release/DotnetEfCoreMcp.Server.Tests.Unit
 
       - name: Pack both tool packages
         run: |

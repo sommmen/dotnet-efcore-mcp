@@ -8,7 +8,7 @@ breakdown, implementation status, and where to track outstanding work.
 
 - [`src/DotnetEfCoreMcp.Server`](./src/DotnetEfCoreMcp.Server) - the MCP server itself,
   organized by module (see slices below).
-- [`tests/DotnetEfCoreMcp.Server.Tests`](./tests/DotnetEfCoreMcp.Server.Tests) - xUnit tests,
+- [`tests/DotnetEfCoreMcp.Server.Tests.Unit`](./tests/DotnetEfCoreMcp.Server.Tests.Unit) - xUnit tests,
   mirroring the server's module folders.
 - [`tests/Fixtures/SampleApp`](./tests/Fixtures/SampleApp) - a small EF Core app built as
   part of the test run so tests can load its real compiled DLL.
@@ -16,9 +16,9 @@ breakdown, implementation status, and where to track outstanding work.
   (auto-discovered from the repo root; see [Build & test](./docs/build-and-test.md)). The EF Core 11 flavour is
   `-p:EfCoreMajor=11` run from `eng/sdk11` (see [EF Core major versions](./docs/development/efcore-major-versions.md)).
 - `McpToolsListSnapshotTests` starts the built server and compares its `tools/list`, server name
-  and instructions with `tests/DotnetEfCoreMcp.Server.Tests/Tools/Snapshots/tools-list.json`. After
+  and instructions with `tests/DotnetEfCoreMcp.Server.Tests.Unit/Tools/Snapshots/tools-list.json`. After
   an intentional change to the advertised surface, regenerate it with
-  `$env:UPDATE_SNAPSHOTS = '1'; dotnet test tests/DotnetEfCoreMcp.Server.Tests --filter-class "*McpToolsListSnapshotTests"`
+  `$env:UPDATE_SNAPSHOTS = '1'; dotnet test tests/DotnetEfCoreMcp.Server.Tests.Unit --filter-class "*McpToolsListSnapshotTests"`
   and commit the file.
 
 ## Prerequisites and build

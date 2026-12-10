@@ -3,7 +3,7 @@
 [← Back to Development Guide](../../DEVELOPMENT.md)
 
 Code: [`src/DotnetEfCoreMcp.Server/AssemblyLoading/AssemblyDiscoveryService.cs`](../../src/DotnetEfCoreMcp.Server/AssemblyLoading/AssemblyDiscoveryService.cs) ·
-Tests: [`tests/DotnetEfCoreMcp.Server.Tests/AssemblyLoading`](../../tests/DotnetEfCoreMcp.Server.Tests/AssemblyLoading)
+Tests: [`tests/DotnetEfCoreMcp.Server.Tests.Unit/AssemblyLoading`](../../tests/DotnetEfCoreMcp.Server.Tests.Unit/AssemblyLoading)
 
 See also the [Visual Studio Code setup](../vscode-setup.md) section
 for user-facing `.vscode/mcp.json` configuration instructions. The same setup applies to the MCP server or the CLI

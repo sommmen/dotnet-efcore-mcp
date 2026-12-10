@@ -39,7 +39,7 @@ jobs:
         run: dotnet build "${{ github.workspace }}/dotnet-efcore-mcp.slnx" --configuration Release -p:EfCoreMajor=$EF_CORE_MAJOR
 
       - name: Run tests
-        run: ./.a/ef11/bin/DotnetEfCoreMcp.Server.Tests/release/DotnetEfCoreMcp.Server.Tests
+        run: ./.a/ef11/bin/DotnetEfCoreMcp.Server.Tests.Unit/release/DotnetEfCoreMcp.Server.Tests.Unit
 
       - name: Validate packaging
         working-directory: eng/sdk11

@@ -3,7 +3,7 @@
 [← Back to Development Guide](../../DEVELOPMENT.md)
 
 Code: [`src/DotnetEfCoreMcp.Server/Querying`](../../src/DotnetEfCoreMcp.Server/Querying) ·
-Tests: [`tests/DotnetEfCoreMcp.Server.Tests/Querying`](../../tests/DotnetEfCoreMcp.Server.Tests/Querying)
+Tests: [`tests/DotnetEfCoreMcp.Server.Tests.Unit/Querying`](../../tests/DotnetEfCoreMcp.Server.Tests.Unit/Querying)
 
 See the [MCP tool contract](../mcp-tool-contract.md) for the public
 `run_query` request and response shapes.

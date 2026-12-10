@@ -3,7 +3,7 @@
 [← Back to Development Guide](../../DEVELOPMENT.md)
 
 Code: [`src/DotnetEfCoreMcp.Server/Connections`](../../src/DotnetEfCoreMcp.Server/Connections) ·
-Tests: [`tests/DotnetEfCoreMcp.Server.Tests/Connections`](../../tests/DotnetEfCoreMcp.Server.Tests/Connections)
+Tests: [`tests/DotnetEfCoreMcp.Server.Tests.Unit/Connections`](../../tests/DotnetEfCoreMcp.Server.Tests.Unit/Connections)
 
 See also the [Configure connections](../configuration.md#configure-connections-server-side-only) section for user-facing setup instructions.
 
@@ -156,9 +156,9 @@ See also the [Configure connections](../configuration.md#configure-connections-s
 
 Code: [`Connections/ConnectionAccessPolicy.cs`](../../src/DotnetEfCoreMcp.Server/Connections/ConnectionAccessPolicy.cs) ·
 [`Schema/SchemaAccessPolicy.cs`](../../src/DotnetEfCoreMcp.Server/Schema/SchemaAccessPolicy.cs) ·
-Tests: [`Connections/ConnectionAccessPolicyTests.cs`](../../tests/DotnetEfCoreMcp.Server.Tests/Connections/ConnectionAccessPolicyTests.cs) ·
-[`Schema/ConnectionSchemaAccessPolicyTests.cs`](../../tests/DotnetEfCoreMcp.Server.Tests/Schema/ConnectionSchemaAccessPolicyTests.cs) ·
-[`Tools/EfCoreMcpToolsAccessPolicyTests.cs`](../../tests/DotnetEfCoreMcp.Server.Tests/Tools/EfCoreMcpToolsAccessPolicyTests.cs)
+Tests: [`Connections/ConnectionAccessPolicyTests.cs`](../../tests/DotnetEfCoreMcp.Server.Tests.Unit/Connections/ConnectionAccessPolicyTests.cs) ·
+[`Schema/ConnectionSchemaAccessPolicyTests.cs`](../../tests/DotnetEfCoreMcp.Server.Tests.Unit/Schema/ConnectionSchemaAccessPolicyTests.cs) ·
+[`Tools/EfCoreMcpToolsAccessPolicyTests.cs`](../../tests/DotnetEfCoreMcp.Server.Tests.Unit/Tools/EfCoreMcpToolsAccessPolicyTests.cs)
 
 - [x] Extend each server-side `Connections:<connectionName>` entry with a `AccessPolicy` object
 

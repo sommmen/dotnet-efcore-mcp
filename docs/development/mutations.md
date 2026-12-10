@@ -2,7 +2,7 @@
 
 [← Back to Development Guide](../../DEVELOPMENT.md)
 
-Code: [`src/DotnetEfCoreMcp.Server/Mutations`](../../src/DotnetEfCoreMcp.Server/Mutations) · Tests: [`tests/DotnetEfCoreMcp.Server.Tests/Mutations`](../../tests/DotnetEfCoreMcp.Server.Tests/Mutations)
+Code: [`src/DotnetEfCoreMcp.Server/Mutations`](../../src/DotnetEfCoreMcp.Server/Mutations) · Tests: [`tests/DotnetEfCoreMcp.Server.Tests.Unit/Mutations`](../../tests/DotnetEfCoreMcp.Server.Tests.Unit/Mutations)
 
 ## Goal
 

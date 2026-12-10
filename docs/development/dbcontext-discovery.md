@@ -3,7 +3,7 @@
 [← Back to Development Guide](../../DEVELOPMENT.md)
 
 Code: [`src/DotnetEfCoreMcp.Server/DbContextDiscovery`](../../src/DotnetEfCoreMcp.Server/DbContextDiscovery) ·
-Tests: [`tests/DotnetEfCoreMcp.Server.Tests/DbContextDiscovery`](../../tests/DotnetEfCoreMcp.Server.Tests/DbContextDiscovery)
+Tests: [`tests/DotnetEfCoreMcp.Server.Tests.Unit/DbContextDiscovery`](../../tests/DotnetEfCoreMcp.Server.Tests.Unit/DbContextDiscovery)
 
 - [x] Scan a loaded assembly for types deriving from `Microsoft.EntityFrameworkCore.DbContext`
 - [x] Support assemblies with multiple `DbContext` types (list them, let the caller pick one by name)
