@@ -53,6 +53,11 @@
         "required": [
           "contextName"
         ]
+      },
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "readOnlyHint": true
       }
     },
     {
@@ -95,6 +100,11 @@
           "contextName",
           "migrationId"
         ]
+      },
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "readOnlyHint": true
       }
     },
     {
@@ -135,6 +145,11 @@
         "required": [
           "entityName"
         ]
+      },
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "readOnlyHint": true
       }
     },
     {
@@ -186,6 +201,11 @@
             "default": null
           }
         }
+      },
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "readOnlyHint": true
       }
     },
     {
@@ -216,6 +236,11 @@
             "default": false
           }
         }
+      },
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "readOnlyHint": true
       }
     },
     {
@@ -224,6 +249,11 @@
       "inputSchema": {
         "type": "object",
         "properties": {}
+      },
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "readOnlyHint": true
       }
     },
     {
@@ -241,6 +271,11 @@
             "default": null
           }
         }
+      },
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "readOnlyHint": true
       }
     },
     {
@@ -274,6 +309,11 @@
             "default": null
           }
         }
+      },
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "readOnlyHint": true
       }
     },
     {
@@ -282,6 +322,11 @@
       "inputSchema": {
         "type": "object",
         "properties": {}
+      },
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "readOnlyHint": true
       }
     },
     {
@@ -319,6 +364,11 @@
         "required": [
           "contextName"
         ]
+      },
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "readOnlyHint": true
       }
     },
     {
@@ -343,6 +393,10 @@
         "required": [
           "assemblyPath"
         ]
+      },
+      "annotations": {
+        "destructiveHint": false,
+        "readOnlyHint": false
       }
     },
     {
@@ -380,6 +434,10 @@
             "default": false
           }
         }
+      },
+      "annotations": {
+        "destructiveHint": false,
+        "readOnlyHint": false
       }
     },
     {
@@ -431,6 +489,11 @@
           "contextName",
           "query"
         ]
+      },
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "readOnlyHint": true
       }
     },
     {
@@ -439,6 +502,10 @@
       "inputSchema": {
         "type": "object",
         "properties": {}
+      },
+      "annotations": {
+        "destructiveHint": false,
+        "readOnlyHint": false
       }
     },
     {
@@ -515,6 +582,11 @@
           "contextName",
           "query"
         ]
+      },
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "readOnlyHint": true
       }
     },
     {
@@ -561,6 +633,11 @@
             "default": null
           }
         }
+      },
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "readOnlyHint": true
       }
     },
     {
@@ -577,6 +654,10 @@
         "required": [
           "targetName"
         ]
+      },
+      "annotations": {
+        "destructiveHint": false,
+        "readOnlyHint": false
       }
     },
     {
@@ -598,6 +679,10 @@
         "required": [
           "connectionName"
         ]
+      },
+      "annotations": {
+        "destructiveHint": false,
+        "readOnlyHint": false
       }
     },
     {
@@ -622,6 +707,11 @@
         "required": [
           "contextName"
         ]
+      },
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "readOnlyHint": true
       }
     }
   ]

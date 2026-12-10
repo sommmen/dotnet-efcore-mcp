@@ -304,6 +304,29 @@ bound; the in-handler guards remain as defence in depth, and the plain CLI still
 advertised surface is pinned by `Tools/Snapshots/tools-list.json` (default configuration, so the gated
 tools are absent there).
 
+### Tool annotations (#254)
+
+Every `[McpServerTool]` sets `ReadOnly` and `Destructive` explicitly, so MCP clients can decide when to
+ask before a call. The SDK default for `Destructive` is `true` and an unset hint is not advertised, so
+a tool added without them would look destructive to some clients and say nothing to others;
+`McpToolAnnotationTests` fails for any tool that leaves them at the default, including the config-gated
+tools that the `tools/list` snapshot hides.
+
+| Tools | `readOnlyHint` | `destructiveHint` | `idempotentHint` |
+| --- | --- | --- | --- |
+| `list_assembly_candidates`, `list_contexts`, `get_schema`, `list_entities`, `get_entity_schema`, `search_schema`, `run_query`, `preview_query_sql`, `list_migrations`, `describe_migration`, `compare_schema`, `generate_migration_script`, `list_connections`, `list_loaded_assemblies`, `test_connection` | true | false | true |
+| `load_assembly`, `select_target`, `swap_connection`, `reload_connections`, `onboard` (process or installation state, no database writes) | false | false | not set |
+| `insert_entity`, `update_entity` | false | false | not set |
+| `delete_entity`, `run_sql_query` | false | true | not set |
+
+`run_query` is read-only because queries are read-only by default; `QueryExecution:AllowMutationsInRunQuery`
+is an explicit opt-in on a non-production `ReadWrite` connection. `generate_migration_script` only
+produces a script. `run_sql_query` runs arbitrary SQL, so it is destructive even though it is gated.
+`openWorldHint` is left unset.
+
+The hints do not change CLI behaviour: both surfaces import the tools with
+`McpToolSafetyMapping.None`, so the hints are advertised as annotations and never turn an operation into
+`Dangerous` (which would need a confirmation policy in the CLI).
 ## P1 #12 — structured mutation tools
 
 The three structured, single-entity write tools — `insert_entity`, `update_entity`, and
@@ -403,7 +426,7 @@ The same tools run as a plain command line. `Program.cs` hands off to
 before. `--version` and `-v` run the `version` verb; any other unknown verb or flag (`verison`, `--foo`)
 prints the usage to stderr and exits 2 instead of starting the server. Both modes import the same `[McpServerTool]` methods from `EfCoreMcpTools` into one operation
 catalog, so descriptions, parameters, gates and redaction cannot drift between surfaces. The MCP
-`tools/list` output is unchanged and pinned by `McpToolsListSnapshotTests`.
+`tools/list` output is pinned by `McpToolsListSnapshotTests`.
 
 - [x] MCP host on agent-surface: `WithOperations` over `AddMcpServerTools` (`SafetyMapping.None`, targets resolved from DI); instructions, stdio transport and the `FlushOnDisconnectStdioTransport` override untouched
 - [x] CLI operations use the tool names (snake_case and kebab-case), with `--context-name`-style flags; a result string is written to stdout verbatim and untruncated

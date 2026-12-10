@@ -20,7 +20,7 @@ delivered](#what-was-delivered) is authoritative.
 | C5. Hooks | `ToolCallClassifier` recognises `dotnet-efcore-mcp cli <query-operation>` (snake or kebab case); `HookReminder` has CLI wording. |
 | C4. Tests | [`tests/DotnetEfCoreMcp.Server.Tests/Cli`](../../tests/DotnetEfCoreMcp.Server.Tests/Cli): operations, pagination across runs, byte-identical output, exit codes, `--help`, session flows, hooks, and a built-DLL process smoke test. |
 | C6, D. Renovate and docs | `DotNetAgentSurface.*` Renovate group (exact pin, no automerge); README "Choose MCP or CLI"; this folder's docs updated. |
-| F. MCP host on agent-surface | `WithOperations` over `AddMcpServerTools`; the `tools/list` snapshot matched without regeneration and the full suite passes unchanged. F3 (moving telemetry/redaction into an invocation filter) and F4 (tool annotations) are not done. |
+| F. MCP host on agent-surface | `WithOperations` over `AddMcpServerTools`; the `tools/list` snapshot matched without regeneration and the full suite passes unchanged. F3 (moving telemetry/redaction into an invocation filter) is not done; F4 (tool annotations, #254) is done and regenerated the `tools/list` snapshot. |
 | G. Equal flows through session state | `load_assembly`, `select_target` and `swap_connection` stay available in the CLI and persist `targets`, `defaultTarget` and `activeConnection` through `IAgentSession`; `EfCoreSessionInitializer` rehydrates them at CLI start. Per-call `--assembly`/`--connection` stay as overrides. Never store secrets in the session. |
 
 ## Future work
@@ -28,7 +28,7 @@ delivered](#what-was-delivered) is authoritative.
 - **Daemon / warm server.** Each CLI call reloads the assembly and warms Roslyn and EF Core. A background daemon (the CLI as a thin client to a warm server process) would remove that latency. It needs IPC, lifecycle, auth and stale-build handling, and it can reuse the session state model.
 - **E1: a CLI-only package** (`DotnetEfCore.Cli`, command e.g. `efcore-cli`) with no `McpServer` package type, defaulting to CLI mode. Not started; see E1 below for what it needs.
 - **E2, E3:** `onboard` installing the generated CLI skill, and `--confirm` for mutation and raw-SQL operations.
-- **F3, F4:** share telemetry and redaction through an `IOperationInvocationFilter`; annotate tools with `ReadOnly`/`Destructive`/`Idempotent` (a deliberate `tools/list` change).
+- **F3:** share telemetry and redaction through an `IOperationInvocationFilter`.
 
 ## Goal
 
@@ -347,8 +347,7 @@ plan's earlier A-items to those issues, so the C, F and G items can cite them.
   gap goes back upstream as a #90 follow-up rather than a local workaround.
 - F3: once #90 R8 lands, move the telemetry and redaction wrappers (`Execute`/`ExecuteAsync`)
   into an `IOperationInvocationFilter` shared by both surfaces.
-- F4 (separate, deliberate change): annotate tools with `ReadOnly`/`Destructive`/`Idempotent`.
-  This changes `tools/list` intentionally, so it gets its own commit and its own test update.
+- F4 (done, #254): tools are annotated with `ReadOnly`/`Destructive`/`Idempotent` (see [MCP tool surface](./mcp-tools.md)); `tools/list` changed intentionally.
 
 ### G. Equal MCP/CLI flows via session state (after #91)
 
