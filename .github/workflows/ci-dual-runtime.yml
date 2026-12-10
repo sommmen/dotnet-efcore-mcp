@@ -127,11 +127,27 @@ jobs:
           full_root=$(dirname "$(readlink -f "$(command -v dotnet)")")
           only10="$RUNNER_TEMP/dotnet10-only"
           mkdir -p "$only10/host/fxr" "$only10/shared/Microsoft.NETCore.App"
+          if [ ! -x "$full_root/dotnet" ] || [ ! -d "$full_root/host/fxr" ]; then
+            echo "::error::the dotnet root '$full_root' has no dotnet executable or host/fxr directory to copy"
+            exit 1
+          fi
+          runtimes10=$(dotnet --list-runtimes | grep '^Microsoft.NETCore.App 10\.' || true)
+          if [ -z "$runtimes10" ]; then
+            echo '::error::no Microsoft.NETCore.App 10.x runtime is installed, so there is nothing to copy into the isolated root'
+            dotnet --list-runtimes
+            exit 1
+          fi
           cp "$full_root/dotnet" "$only10/"
-          cp -r "$full_root"/host/fxr/. "$only10/host/fxr/"
           while read -r _ version location; do
             cp -r "${location//[\[\]]/}/$version" "$only10/shared/Microsoft.NETCore.App/"
-          done < <(dotnet --list-runtimes | grep '^Microsoft.NETCore.App 10\.')
+          done <<< "$runtimes10"
+          for fxr in "$full_root"/host/fxr/10.*; do
+            if [ -d "$fxr" ]; then cp -r "$fxr" "$only10/host/fxr/"; fi
+          done
+          if [ -z "$(ls -A "$only10/host/fxr")" ]; then
+            echo "::error::no .NET 10 hostfxr found under $full_root/host/fxr"
+            exit 1
+          fi
           export DOTNET_ROOT="$only10"
           unset DOTNET_ROOT_X64
           runtimes=$("$only10/dotnet" --list-runtimes)
