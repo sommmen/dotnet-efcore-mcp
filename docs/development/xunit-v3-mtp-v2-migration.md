@@ -7,7 +7,7 @@ This follows the estate-wide xUnit v3 on Microsoft Testing Platform v2 standard.
 
 ## 1. Current state
 
-There is exactly **one** test project — `tests/DotnetEfCoreMcp.Server.Tests` — and
+There is exactly **one** test project — `tests/DotnetEfCoreMcp.Server.Tests.Unit` — and
 eight *fixture applications* under `tests/Fixtures/`. The distinction is the most
 important fact in this plan; see §2.
 
@@ -82,7 +82,7 @@ Consequences for this migration:
   or the `xunit.v3.mtp-v2` package.
 - Any `Directory.Build.props` change must **not** apply `OutputType=Exe` to everything
   under `tests/`. Target the single test project explicitly, or set the two properties
-  directly in `DotnetEfCoreMcp.Server.Tests.csproj`.
+  directly in `DotnetEfCoreMcp.Server.Tests.Unit.csproj`.
 
 Setting `OutputType=Exe` on the fixtures would change their build output and could
 break the assembly-loading tests that are the core of this repository's value — a
@@ -92,7 +92,7 @@ project file** and leave `tests/Directory.Build.props` alone.
 
 ## 3. Collection fixtures carry over unchanged
 
-`tests/DotnetEfCoreMcp.Server.Tests/TestSupport/ApplicationFactoryEnvironmentCollection.cs`
+`tests/DotnetEfCoreMcp.Server.Tests.Unit/TestSupport/ApplicationFactoryEnvironmentCollection.cs`
 declares `[CollectionDefinition(Name, DisableParallelization = true)]`, applied by three
 test classes:
 
@@ -117,7 +117,7 @@ Remove `xunit`, `xunit.runner.visualstudio`, `Microsoft.NET.Test.Sdk` and
 <PackageVersion Include="Microsoft.Testing.Extensions.GitHubActionsReport" Version="2.4.1" />
 ```
 
-### 4.2 `tests/DotnetEfCoreMcp.Server.Tests/DotnetEfCoreMcp.Server.Tests.csproj`
+### 4.2 `tests/DotnetEfCoreMcp.Server.Tests.Unit/DotnetEfCoreMcp.Server.Tests.Unit.csproj`
 
 Add to the existing `PropertyGroup`:
 
@@ -219,7 +219,7 @@ Definition of done:
 
 1. No `xunit` (v2), `xunit.runner.visualstudio`, `Microsoft.NET.Test.Sdk` or
    `coverlet.collector` entry remains in `Directory.Packages.props`.
-2. `DotnetEfCoreMcp.Server.Tests` references `xunit.v3.mtp-v2` 4.0.1; none of the eight
+2. `DotnetEfCoreMcp.Server.Tests.Unit` references `xunit.v3.mtp-v2` 4.0.1; none of the eight
    fixture projects reference it or set `OutputType=Exe`.
 3. `dotnet test` reports **546 passed, 0 failed** — the trial-validated figure (§3).
 4. `dotnet pack` produces the same package set as before.

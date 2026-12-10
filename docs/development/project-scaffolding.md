@@ -28,7 +28,7 @@
 - [x] Add a `.editorconfig` / analyzer baseline consistent with the rest of the codebase
   - 4-space indent, file-scoped namespaces, nullable-aware analyzer severities (see
     root `.editorconfig`).
-- [x] Add a basic test project (e.g. `tests/DotnetEfCoreMcp.Server.Tests`) with the existing test runner wired up
+- [x] Add a basic test project (e.g. `tests/DotnetEfCoreMcp.Server.Tests.Unit`) with the existing test runner wired up
   - xUnit, `ProjectReference` to the server project, plus a pre-build MSBuild target that
     builds `tests/Fixtures/SampleApp` so tests can load its real compiled DLL.
 - [x] Add CI workflow (build + test) if/when this repo gets a CI pipeline

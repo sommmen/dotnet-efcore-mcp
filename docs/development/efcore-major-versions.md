@@ -5,7 +5,7 @@
 Code: [`eng/EfCoreMajor.props`](../../eng/EfCoreMajor.props),
 [`Directory.Packages.EfCore11.props`](../../Directory.Packages.EfCore11.props),
 [`eng/sdk11`](../../eng/sdk11) ·
-Tests: [`EfCoreMajorTargetTests`](../../tests/DotnetEfCoreMcp.Server.Tests/AssemblyLoading/EfCoreMajorTargetTests.cs) ·
+Tests: [`EfCoreMajorTargetTests`](../../tests/DotnetEfCoreMcp.Server.Tests.Unit/AssemblyLoading/EfCoreMajorTargetTests.cs) ·
 CI: [`ci-efcore11.yml`](../../.github/workflows/ci-efcore11.yml), [`publish.yml`](../../.github/workflows/publish.yml)
 
 Tracking issue: [#183](https://github.com/sommmen/dotnet-efcore-mcp/issues/183). The diagnostic half
@@ -47,7 +47,7 @@ dotnet build dotnet-efcore-mcp.slnx
 # because the repository's root global.json pins the SDK 10 line, which cannot build net11.0.
 Push-Location eng/sdk11
 dotnet build ../../dotnet-efcore-mcp.slnx -p:EfCoreMajor=11
-../../.a/ef11/bin/DotnetEfCoreMcp.Server.Tests/debug/DotnetEfCoreMcp.Server.Tests.exe
+../../.a/ef11/bin/DotnetEfCoreMcp.Server.Tests.Unit/debug/DotnetEfCoreMcp.Server.Tests.Unit.exe
 dotnet pack ../../src/DotnetEfCoreMcp.Server/DotnetEfCoreMcp.Server.csproj -p:EfCoreMajor=11 -c Release
 Pop-Location
 ```

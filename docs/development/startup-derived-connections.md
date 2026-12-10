@@ -6,7 +6,7 @@ Code: `src/DotnetEfCoreMcp.Server/Connections/ConnectionSource.cs`,
 `ConnectionRegistryEntry.cs`, `src/DotnetEfCoreMcp.Server/DbContextDiscovery/DbContextActivator.cs`,
 `src/DotnetEfCoreMcp.Server/Querying/RoslynQueryExecutor.cs`, `OutOfProcessRoslynQueryExecutor.cs`,
 `src/DotnetEfCoreMcp.Server/Tools/EfCoreMcpTools.cs`, `src/DotnetEfCoreMcp.QueryHost` · Tests:
-`tests/DotnetEfCoreMcp.Server.Tests/Connections/ConnectionRegistryTests.cs`,
+`tests/DotnetEfCoreMcp.Server.Tests.Unit/Connections/ConnectionRegistryTests.cs`,
 `.../DbContextDiscovery/DbContextActivatorTests.cs`, `.../Compilation/UserQuerySourceGeneratorTests.cs`,
 `.../Querying/RoslynQueryExecutorTests.cs`, `.../Querying/OutOfProcessRoslynQueryExecutorTests.cs`,
 `.../Tools/EfCoreMcpToolsApplicationFactoryTests.cs`
@@ -252,7 +252,7 @@ discriminator, defaulting to today's implicit behavior:
   `CreateDbContext` resolves its connection string from an environment variable /
   in-memory test double for a fake secret store, so tests can assert the server used
   *that* resolution path rather than any registry-supplied string.
-- **`ConnectionRegistry` unit tests** (`tests/DotnetEfCoreMcp.Server.Tests/Connections`):
+- **`ConnectionRegistry` unit tests** (`tests/DotnetEfCoreMcp.Server.Tests.Unit/Connections`):
   - Binds `Source: ApplicationFactory` with no `ConnectionString` successfully.
   - Rejects `Source: ApplicationFactory` + a present `ConnectionString`
     (`ConnectionRegistryConfigurationException`).

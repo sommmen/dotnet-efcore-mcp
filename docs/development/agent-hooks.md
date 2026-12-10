@@ -3,7 +3,7 @@
 [← Back to Development Guide](../../DEVELOPMENT.md)
 
 Code: [`src/DotnetEfCoreMcp.Server/Hooks`](../../src/DotnetEfCoreMcp.Server/Hooks) ·
-Tests: [`tests/DotnetEfCoreMcp.Server.Tests/Hooks`](../../tests/DotnetEfCoreMcp.Server.Tests/Hooks)
+Tests: [`tests/DotnetEfCoreMcp.Server.Tests.Unit/Hooks`](../../tests/DotnetEfCoreMcp.Server.Tests.Unit/Hooks)
 
 See also the [Onboarding: hooks and skills](../onboarding.md)
 section for user-facing setup instructions, and
