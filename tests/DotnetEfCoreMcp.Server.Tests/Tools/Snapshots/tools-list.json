@@ -436,7 +436,7 @@
         }
       },
       "annotations": {
-        "destructiveHint": true,
+        "destructiveHint": false,
         "readOnlyHint": false
       }
     },
