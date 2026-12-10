@@ -75,3 +75,101 @@ jobs:
           export PATH="$PATH:$HOME/.dotnet/tools"
           dotnet-efcore-mcp version
           dotnet-efcore-mcp-ef11 version
+
+      - name: Create a Sqlite database for the hand-off checks
+        run: |
+          python3 - "$RUNNER_TEMP/handoff.db" <<'PY'
+          import sqlite3, sys
+          db = sqlite3.connect(sys.argv[1])
+          db.execute("CREATE TABLE Customers (Id INTEGER PRIMARY KEY AUTOINCREMENT, Name TEXT NOT NULL, Age INTEGER NOT NULL, Version INTEGER NULL, Email TEXT NULL)")
+          db.executemany("INSERT INTO Customers (Name, Age) VALUES (?, ?)", [("Alice", 30), ("Bob", 41), ("Carol", 52)])
+          db.commit()
+          PY
+
+      # SampleApp is the target of both directions because NewerEfCoreApp pins net10.0 and an EF Core 10 patch, so it
+      # cannot be the EF Core 11 target; its .a/ef11 build serves the EF Core 10 tool and its default build the EF Core 11 tool.
+      - name: Hand off to EF Core 11 (EF Core 10 tool, EF Core 11 target)
+        run: |
+          status=0
+          output=$("$HOME/.dotnet/tools/dotnet-efcore-mcp" cli \
+            --config "Connections:Dev:ConnectionString=Data Source=$RUNNER_TEMP/handoff.db" \
+            --config Connections:Dev:Provider=Sqlite \
+            --config Connections:Dev:Environment=Development \
+            --config Connections:Dev:AccessPolicy:AllowContexts:0=SampleApp.SampleAppDbContext \
+            --config UpdateCheck:Enabled=false --config ToolOutput:Format=json --session handoff-10-to-11 \
+            --assembly "$GITHUB_WORKSPACE/.a/ef11/bin/SampleApp/release/SampleApp.dll" \
+            run-query --context-name SampleAppDbContext --query "Customers.OrderBy(c => c.Id).Select(c => c.Name)") || status=$?
+          echo "$output"
+          test "$status" -eq 0
+          grep -q '"RowCount": 3' <<< "$output"
+          grep -q '"Value": "Alice"' <<< "$output"
+          grep -q '"Value": "Carol"' <<< "$output"
+
+      - name: Hand off to EF Core 10 (EF Core 11 tool, EF Core 10 target)
+        run: |
+          status=0
+          output=$("$HOME/.dotnet/tools/dotnet-efcore-mcp-ef11" cli \
+            --config "Connections:Dev:ConnectionString=Data Source=$RUNNER_TEMP/handoff.db" \
+            --config Connections:Dev:Provider=Sqlite \
+            --config Connections:Dev:Environment=Development \
+            --config Connections:Dev:AccessPolicy:AllowContexts:0=SampleApp.SampleAppDbContext \
+            --config UpdateCheck:Enabled=false --config ToolOutput:Format=json --session handoff-11-to-10 \
+            --assembly "$GITHUB_WORKSPACE/.a/bin/SampleApp/release/SampleApp.dll" \
+            run-query --context-name SampleAppDbContext --query "Customers.OrderBy(c => c.Id).Select(c => c.Name)") || status=$?
+          echo "$output"
+          test "$status" -eq 0
+          grep -q '"RowCount": 3' <<< "$output"
+          grep -q '"Value": "Alice"' <<< "$output"
+          grep -q '"Value": "Carol"' <<< "$output"
+
+      # An isolated DOTNET_ROOT that holds only the .NET 10 runtime: the EF Core 10 tool starts, the EF Core 11 build it
+      # hands the target to is refused by the .NET host, and the tool turns that into an error that names the .NET 11 runtime.
+      - name: Hand off on a host with only the .NET 10 runtime
+        run: |
+          full_root=$(dirname "$(readlink -f "$(command -v dotnet)")")
+          only10="$RUNNER_TEMP/dotnet10-only"
+          mkdir -p "$only10/host/fxr" "$only10/shared/Microsoft.NETCore.App"
+          if [ ! -x "$full_root/dotnet" ] || [ ! -d "$full_root/host/fxr" ]; then
+            echo "::error::the dotnet root '$full_root' has no dotnet executable or host/fxr directory to copy"
+            exit 1
+          fi
+          runtimes10=$(dotnet --list-runtimes | grep '^Microsoft.NETCore.App 10\.' || true)
+          if [ -z "$runtimes10" ]; then
+            echo '::error::no Microsoft.NETCore.App 10.x runtime is installed, so there is nothing to copy into the isolated root'
+            dotnet --list-runtimes
+            exit 1
+          fi
+          cp "$full_root/dotnet" "$only10/"
+          while read -r _ version location; do
+            location=${location#[}
+            location=${location%]}
+            cp -r "$location/$version" "$only10/shared/Microsoft.NETCore.App/"
+          done <<< "$runtimes10"
+          for fxr in "$full_root"/host/fxr/10.*; do
+            if [ -d "$fxr" ]; then cp -r "$fxr" "$only10/host/fxr/"; fi
+          done
+          if [ -z "$(ls -A "$only10/host/fxr")" ]; then
+            echo "::error::no .NET 10 hostfxr found under $full_root/host/fxr"
+            exit 1
+          fi
+          export DOTNET_ROOT="$only10"
+          export DOTNET_MULTILEVEL_LOOKUP=0
+          unset DOTNET_ROOT_X64 DOTNET_ROOT_ARM64 DOTNET_ROOT_X86
+          runtimes=$("$only10/dotnet" --list-runtimes)
+          echo "$runtimes"
+          grep -q '^Microsoft.NETCore.App 10\.' <<< "$runtimes"
+          if grep -q '^Microsoft.NETCore.App 11\.' <<< "$runtimes"; then echo 'the isolated root must not hold a .NET 11 runtime'; exit 1; fi
+          status=0
+          output=$("$HOME/.dotnet/tools/dotnet-efcore-mcp" cli \
+            --config "Connections:Dev:ConnectionString=Data Source=$RUNNER_TEMP/handoff.db" \
+            --config Connections:Dev:Provider=Sqlite \
+            --config Connections:Dev:Environment=Development \
+            --config Connections:Dev:AccessPolicy:AllowContexts:0=SampleApp.SampleAppDbContext \
+            --config UpdateCheck:Enabled=false --config ToolOutput:Format=json --session handoff-single-runtime \
+            --assembly "$GITHUB_WORKSPACE/.a/ef11/bin/SampleApp/release/SampleApp.dll" \
+            run-query --context-name SampleAppDbContext --query "Customers.Count()" 2>&1) || status=$?
+          echo "$output"
+          test "$status" -ne 0
+          grep -q 'needs the .NET 11 runtime or newer' <<< "$output"
+          grep -q 'dotnet --list-runtimes' <<< "$output"
+          grep -q 'https://dotnet.microsoft.com/download/dotnet/11.0' <<< "$output"
