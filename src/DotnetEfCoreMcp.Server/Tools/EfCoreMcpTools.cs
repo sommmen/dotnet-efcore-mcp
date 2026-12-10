@@ -1066,7 +1066,7 @@ public sealed class EfCoreMcpTools(
         }
     }
 
-    [McpServerTool(Name = "onboard", ReadOnly = false, Destructive = false), Description(
+    [McpServerTool(Name = "onboard", ReadOnly = false, Destructive = true), Description(
         "Reports and optionally installs the optional agent integrations that ship with this MCP server: " +
         "lifecycle hooks (announce this server at session start, remind you to validate EF Core LINQ with it " +
         "after writing a query) and agent skills (notably a feedback skill that turns a bad experience with " +
@@ -2119,7 +2119,7 @@ public sealed class EfCoreMcpTools(
         CancellationToken cancellationToken = default)
         => ExecuteAsync("insert_entity", () => MutateEntityCore(contextName, entity, EntityMutationOperation.Insert, null, values, null, connectionName, cancellationToken));
 
-    [McpServerTool(Name = "update_entity", ReadOnly = false, Destructive = false), Description(
+    [McpServerTool(Name = "update_entity", ReadOnly = false, Destructive = true), Description(
         "Updates one metadata-validated entity in a Development ReadWrite connection. This destructive tool is " +
         "disabled unless EntityMutations:Enabled is explicitly true; it always rejects Production and ReadOnly connections.")]
     public Task<string> UpdateEntity(

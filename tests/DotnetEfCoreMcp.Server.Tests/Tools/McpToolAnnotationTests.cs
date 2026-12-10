@@ -18,7 +18,7 @@ public sealed class McpToolAnnotationTests
         ProcessState,
         /// <summary>Writes to the database without being treated as destructive: not read-only, not destructive.</summary>
         Write,
-        /// <summary>Can remove or overwrite data: not read-only, destructive.</summary>
+        /// <summary>Can remove or overwrite data (rows or files): not read-only, destructive.</summary>
         Destructive,
     }
 
@@ -41,12 +41,12 @@ public sealed class McpToolAnnotationTests
         ["list_connections"] = Kind.Read,
         ["reload_connections"] = Kind.ProcessState,
         ["swap_connection"] = Kind.ProcessState,
-        ["onboard"] = Kind.ProcessState,
+        ["onboard"] = Kind.Destructive,
         ["list_loaded_assemblies"] = Kind.Read,
         ["select_target"] = Kind.ProcessState,
         ["test_connection"] = Kind.Read,
         ["insert_entity"] = Kind.Write,
-        ["update_entity"] = Kind.Write,
+        ["update_entity"] = Kind.Destructive,
         ["delete_entity"] = Kind.Destructive,
     };
 
