@@ -164,7 +164,7 @@ host, builds both flavours, runs both test suites there, then packs both tool pa
 The same steps were run on a Windows host with both SDKs: both suites pass, both packages install into one tool directory, and each command reports its own version.
 
 - The EF Core 10 build serves the `net10.0` / EF Core 10 `SampleApp`; the EF Core 11 build serves the `net11.0` / EF Core 11 one (`EfCoreMajorTargetTests`).
-- `CrossMajorTargetTests` simulate the hand-off by relabelling a copy of `SampleApp` as another EF Core major and forwarding it to the same build's own server, so they prove the routing, not a real hand-off to the opposite build. A hand-off between the installed EF Core 10 and EF Core 11 packages with real opposite-major targets is not yet checked (tracked in the follow-up for #243).
+- `CrossMajorTargetTests` simulate the hand-off by relabelling a copy of `SampleApp` as another EF Core major and forwarding it to the same build's own server, so they prove the routing, not a real hand-off. The real hand-off between the installed packages is a `ci-dual-runtime` step in each direction: the installed EF Core 10 tool (`dotnet-efcore-mcp`) runs `cli run-query` against the EF Core 11 build of `SampleApp` (`net11.0`), and the installed EF Core 11 tool (`dotnet-efcore-mcp-ef11`) against its EF Core 10 build, over a small Sqlite database. Each step fails unless the three seeded rows come back, which only the matching build can serve. `NewerEfCoreApp` cannot serve this: it pins `net10.0` and an EF Core 10 patch, and the EF Core 11 flavour does not build it. Windows x64 is the verified host; the CI steps run on Linux and macOS is not covered.
 - The packages do not collide: the ids (`DotnetEfCoreMcp.Server`, `DotnetEfCoreMcp.Server.EfCore11`) and commands (`dotnet-efcore-mcp`, `dotnet-efcore-mcp-ef11`) differ.
 
 ### Decision: keep one package per EF Core major
@@ -197,7 +197,9 @@ The refusal is printed by the .NET host, so the server cannot change its wording
 - The npm launcher now checks `dotnet --list-runtimes` instead of only `dotnet --version`, so a runtime-only host is no longer told the SDK is missing, and a too-old host gets `dotnet-efcore-mcp-ef11 needs the .NET 11 runtime or newer, but this host has only .NET 10 ...` with the download link, on stderr and exit code 1, before any tool install is attempted.
 - When a cross-major hand-off cannot start the matching build, the error now also says that build needs the .NET `<major>` runtime or newer, how to check (`dotnet --list-runtimes`) and where to install it (`CrossMajorTargetTests`).
 
-Not verified: Linux/macOS hosts (the host message and exit code differ there), and a real hand-off between two installed packages on a single-runtime host. The CI `ci-dual-runtime` job still only covers the both-runtimes host. The launcher check was simulated by putting the isolated 10-only root first on `PATH`, not on a machine without .NET 11 installed.
+`ci-dual-runtime` also checks the real hand-off on a single-runtime host: with an isolated `DOTNET_ROOT` holding only the .NET 10 runtime, the installed EF Core 10 tool is given an EF Core 11 target, the .NET host refuses to start the EF Core 11 build, and the step fails unless the resulting error contains `needs the .NET 11 runtime or newer`, `dotnet --list-runtimes` and `https://dotnet.microsoft.com/download/dotnet/11.0`. The same check was run on Windows x64 with both installed tools.
+
+Not verified: macOS, and the .NET host's own message and exit code on Linux and macOS (they differ from Windows; the CI assertions only match the server's wording, not the host's). The npm launcher check was simulated by putting the isolated 10-only root first on `PATH`, not on a machine without .NET 11 installed. The only-.NET 11 host is covered by the `--version` check in the table above, not by a hand-off.
 
 ## Support policy
 
