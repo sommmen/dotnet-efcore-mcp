@@ -86,10 +86,8 @@ jobs:
           db.commit()
           PY
 
-      # SampleApp is the target of both directions: its EF Core 11 build (.a/ef11) is the net11.0 / EF Core 11 target for the
-      # EF Core 10 tool, its default build the net10.0 / EF Core 10 target for the EF Core 11 tool. NewerEfCoreApp cannot
-      # serve here: it pins net10.0 and an EF Core 10 patch and is not built by the EF Core 11 flavour. Rows can only come
-      # from the matching build, because a tool refuses a target of the other major itself.
+      # SampleApp is the target of both directions because NewerEfCoreApp pins net10.0 and an EF Core 10 patch, so it
+      # cannot be the EF Core 11 target; its .a/ef11 build serves the EF Core 10 tool and its default build the EF Core 11 tool.
       - name: Hand off to EF Core 11 (EF Core 10 tool, EF Core 11 target)
         run: |
           output=$("$HOME/.dotnet/tools/dotnet-efcore-mcp" cli \
