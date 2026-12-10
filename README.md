@@ -55,6 +55,7 @@ Build the target project first, then ask the agent to list its contexts. Check t
 | See every tool, parameter and gate | [MCP tool contract](docs/mcp-tool-contract.md) |
 | Install agent hooks and skills | [Onboarding: hooks and skills](docs/onboarding.md) |
 | Fix a query that fails on a missing column or table | [Troubleshooting](docs/troubleshooting.md) |
+| Run the CLI verbs end to end against a small EF Core model | [Samples](samples/README.md) |
 | Build, test or change the server | [Build & test](docs/build-and-test.md) and [DEVELOPMENT.md](./DEVELOPMENT.md) |
 
 ## How it works

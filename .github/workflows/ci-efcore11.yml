@@ -44,3 +44,10 @@ jobs:
       - name: Validate packaging
         working-directory: eng/sdk11
         run: dotnet pack "${{ github.workspace }}/src/DotnetEfCoreMcp.Server/DotnetEfCoreMcp.Server.csproj" --no-build --configuration Release -p:EfCoreMajor=$EF_CORE_MAJOR --output "${{ github.workspace }}/artifacts"
+
+      - name: Run the samples
+        # Each scenario of samples/README.md must exit 0, so the sample cannot rot.
+        run: |
+          for scenario in discover inspect query sessions; do
+            dotnet .a/ef11/bin/DotnetEfCoreMcp.Server.Sample/release/DotnetEfCoreMcp.Server.Sample.dll "$scenario"
+          done

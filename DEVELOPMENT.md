@@ -67,6 +67,10 @@ Each module has its own implementation checklist, design decisions, and notes:
 | [Visual Studio Code integration](./docs/development/vscode-integration.md) | Workspace assembly discovery, `.vscode/mcp.json` setup, and `list_assembly_candidates`. |
 | [Auditing & observability](./docs/development/observability.md) | Query logging and structured logging configuration. |
 
+## Samples
+
+Runnable samples of the read-only `cli` verbs live in [`samples/`](./samples); see [samples/README.md](./samples/README.md).
+
 ## Review threads
 
 Resolving a review thread raises no workflow event, so `review-threads-rerun.yml` re-runs the eview-threads job of the pull request's latest `ci` run after a review or review comment. It waits 60 seconds after a reply and then for the run to finish; a thread resolved later, or after a top-level review, needs a manual re-run:

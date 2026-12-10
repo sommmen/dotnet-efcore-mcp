@@ -54,6 +54,13 @@ jobs:
         # runs against main.
         run: dotnet pack dotnet-efcore-mcp.slnx --no-build --no-restore --configuration Release --output ./artifacts
 
+      - name: Run the samples
+        # Each scenario of samples/README.md must exit 0, so the sample cannot rot.
+        run: |
+          for scenario in discover inspect query sessions; do
+            dotnet .a/bin/DotnetEfCoreMcp.Server.Sample/release/DotnetEfCoreMcp.Server.Sample.dll "$scenario"
+          done
+
   # Fails while a review thread is unresolved (see AGENTS.md). Pull requests only.
   review-threads:
     name: review-threads
