@@ -90,6 +90,7 @@ jobs:
       # cannot be the EF Core 11 target; its .a/ef11 build serves the EF Core 10 tool and its default build the EF Core 11 tool.
       - name: Hand off to EF Core 11 (EF Core 10 tool, EF Core 11 target)
         run: |
+          status=0
           output=$("$HOME/.dotnet/tools/dotnet-efcore-mcp" cli \
             --config "Connections:Dev:ConnectionString=Data Source=$RUNNER_TEMP/handoff.db" \
             --config Connections:Dev:Provider=Sqlite \
@@ -97,14 +98,16 @@ jobs:
             --config Connections:Dev:AccessPolicy:AllowContexts:0=SampleApp.SampleAppDbContext \
             --config UpdateCheck:Enabled=false --config ToolOutput:Format=json --session handoff-10-to-11 \
             --assembly "$GITHUB_WORKSPACE/.a/ef11/bin/SampleApp/release/SampleApp.dll" \
-            run-query --context-name SampleAppDbContext --query "Customers.OrderBy(c => c.Id).Select(c => c.Name)")
+            run-query --context-name SampleAppDbContext --query "Customers.OrderBy(c => c.Id).Select(c => c.Name)") || status=$?
           echo "$output"
+          test "$status" -eq 0
           grep -q '"RowCount": 3' <<< "$output"
           grep -q '"Value": "Alice"' <<< "$output"
           grep -q '"Value": "Carol"' <<< "$output"
 
       - name: Hand off to EF Core 10 (EF Core 11 tool, EF Core 10 target)
         run: |
+          status=0
           output=$("$HOME/.dotnet/tools/dotnet-efcore-mcp-ef11" cli \
             --config "Connections:Dev:ConnectionString=Data Source=$RUNNER_TEMP/handoff.db" \
             --config Connections:Dev:Provider=Sqlite \
@@ -112,8 +115,9 @@ jobs:
             --config Connections:Dev:AccessPolicy:AllowContexts:0=SampleApp.SampleAppDbContext \
             --config UpdateCheck:Enabled=false --config ToolOutput:Format=json --session handoff-11-to-10 \
             --assembly "$GITHUB_WORKSPACE/.a/bin/SampleApp/release/SampleApp.dll" \
-            run-query --context-name SampleAppDbContext --query "Customers.OrderBy(c => c.Id).Select(c => c.Name)")
+            run-query --context-name SampleAppDbContext --query "Customers.OrderBy(c => c.Id).Select(c => c.Name)") || status=$?
           echo "$output"
+          test "$status" -eq 0
           grep -q '"RowCount": 3' <<< "$output"
           grep -q '"Value": "Alice"' <<< "$output"
           grep -q '"Value": "Carol"' <<< "$output"
@@ -137,7 +141,9 @@ jobs:
           fi
           cp "$full_root/dotnet" "$only10/"
           while read -r _ version location; do
-            cp -r "${location//[\[\]]/}/$version" "$only10/shared/Microsoft.NETCore.App/"
+            location=${location#[}
+            location=${location%]}
+            cp -r "$location/$version" "$only10/shared/Microsoft.NETCore.App/"
           done <<< "$runtimes10"
           for fxr in "$full_root"/host/fxr/10.*; do
             if [ -d "$fxr" ]; then cp -r "$fxr" "$only10/host/fxr/"; fi
@@ -147,7 +153,8 @@ jobs:
             exit 1
           fi
           export DOTNET_ROOT="$only10"
-          unset DOTNET_ROOT_X64
+          export DOTNET_MULTILEVEL_LOOKUP=0
+          unset DOTNET_ROOT_X64 DOTNET_ROOT_ARM64 DOTNET_ROOT_X86
           runtimes=$("$only10/dotnet" --list-runtimes)
           echo "$runtimes"
           grep -q '^Microsoft.NETCore.App 10\.' <<< "$runtimes"
