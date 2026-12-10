@@ -66,6 +66,12 @@
     <PackageVersion Include="Microsoft.Testing.Extensions.GitHubActionsReport" Version="2.5.3" />
   </ItemGroup>
 
+  <!-- Temporary: no Identity 10.x patch exists that works with the EF Core pins NewerEfCoreApp needs; GHSA-47j5-f64q-w7xc.
+       Delete when EF Core 10.0.17 ships (review by 2027-01-12); EF Core 11 is patched in Directory.Packages.EfCore11.props. -->
+  <ItemGroup Condition="'$(EfCoreMajor)' == '10'">
+    <NuGetAuditSuppress Include="https://github.com/advisories/GHSA-47j5-f64q-w7xc" />
+  </ItemGroup>
+
   <Import Project="Directory.Packages.EfCore11.props" Condition="'$(EfCoreMajor)' == '11'" />
 
 </Project>
