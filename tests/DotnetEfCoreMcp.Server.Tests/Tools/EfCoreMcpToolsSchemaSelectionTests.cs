@@ -117,7 +117,8 @@ public sealed class EfCoreMcpToolsSchemaSelectionTests
     {
         var tools = CreateTools(
             toolDiagnosticsOptions: new ToolDiagnosticsOptions { ExposeSafeErrorDetails = true },
-            queryExecutionOptions: new QueryExecutionOptions { Mode = QueryExecutionMode.InProcess });
+            queryExecutionOptions: new QueryExecutionOptions { Mode = QueryExecutionMode.InProcess },
+            queryCompilationOptions: new QueryCompilationOptions { CompileTimeoutSeconds = 300 });
         tools.LoadAssembly(FixturePaths.SampleAppDllPath);
 
         var exception = await Assert.ThrowsAsync<McpException>(
@@ -143,7 +144,8 @@ public sealed class EfCoreMcpToolsSchemaSelectionTests
     private static EfCoreMcpTools CreateTools(
         IToolResultFormatter? resultFormatter = null,
         ToolDiagnosticsOptions? toolDiagnosticsOptions = null,
-        QueryExecutionOptions? queryExecutionOptions = null)
+        QueryExecutionOptions? queryExecutionOptions = null,
+        QueryCompilationOptions? queryCompilationOptions = null)
     {
         var configuration = new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?>
@@ -164,7 +166,7 @@ public sealed class EfCoreMcpToolsSchemaSelectionTests
             new AssemblyDiscoveryService(),
             new ConnectionRegistry(configuration),
             new SchemaCache(),
-            new RoslynQueryExecutor(queryExecutionOptions, new QueryCompiler(new QueryCompilationOptions())),
+            new RoslynQueryExecutor(queryExecutionOptions, new QueryCompiler(queryCompilationOptions ?? new QueryCompilationOptions())),
             new OutOfProcessRoslynQueryExecutor(queryExecutionOptions),
             queryExecutionOptions,
             rawSqlOptions,
