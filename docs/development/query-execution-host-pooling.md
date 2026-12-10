@@ -286,7 +286,7 @@ Concretely:
 ### 4.5 Testing strategy
 
 Extend the pattern already used in
-[`OutOfProcessRoslynQueryExecutorTests.cs`](../../tests/DotnetEfCoreMcp.Server.Tests/Querying/OutOfProcessRoslynQueryExecutorTests.cs)
+[`OutOfProcessRoslynQueryExecutorTests.cs`](../../tests/DotnetEfCoreMcp.Server.Tests.Unit/Querying/OutOfProcessRoslynQueryExecutorTests.cs)
 (builds/uses `tests/Fixtures/SampleApp` + the real built `QueryHost.dll`) with new tests for:
 
 - **Correctness parity**: the same queries produce identical results via `Pooled` and

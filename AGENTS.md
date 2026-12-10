@@ -19,7 +19,7 @@ module guides.
   `Connections`, `Hooks`, `Onboarding`, `Updates`, `Telemetry`, `Tools`, `Cli`).
 - `src/DotnetEfCoreMcp.QueryHost/` — out-of-process query execution companion,
   bundled inside the server package.
-- `tests/DotnetEfCoreMcp.Server.Tests/` — xUnit tests mirroring the server's
+- `tests/DotnetEfCoreMcp.Server.Tests.Unit/` — xUnit tests mirroring the server's
   module folders; `tests/Fixtures/` holds small EF Core apps that tests load as
   compiled DLLs.
 - `npm/` — thin `npx` launcher that installs the matching .NET tool version.

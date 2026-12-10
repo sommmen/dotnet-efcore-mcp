@@ -3,7 +3,7 @@
 [← Back to Development Guide](../../DEVELOPMENT.md)
 
 Code: [`src/DotnetEfCoreMcp.Server/AssemblyLoading`](../../src/DotnetEfCoreMcp.Server/AssemblyLoading) ·
-Tests: [`tests/DotnetEfCoreMcp.Server.Tests/AssemblyLoading`](../../tests/DotnetEfCoreMcp.Server.Tests/AssemblyLoading)
+Tests: [`tests/DotnetEfCoreMcp.Server.Tests.Unit/AssemblyLoading`](../../tests/DotnetEfCoreMcp.Server.Tests.Unit/AssemblyLoading)
 
 - [x] Load a target project's compiled output (`bin/Debug/<tfm>/*.dll`) given a file path
 - [x] Load the assembly in an isolated, **collectible** `AssemblyLoadContext` so it can be unloaded/reloaded (e.g. after a rebuild) without restarting the server

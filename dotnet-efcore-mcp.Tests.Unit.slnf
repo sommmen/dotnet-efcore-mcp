@@ -1,0 +1,10 @@
+{
+  "solution": {
+    "path": "dotnet-efcore-mcp.slnx",
+    "projects": [
+      "src\\DotnetEfCoreMcp.QueryHost\\DotnetEfCoreMcp.QueryHost.csproj",
+      "src\\DotnetEfCoreMcp.Server\\DotnetEfCoreMcp.Server.csproj",
+      "tests\\DotnetEfCoreMcp.Server.Tests.Unit\\DotnetEfCoreMcp.Server.Tests.Unit.csproj"
+    ]
+  }
+}

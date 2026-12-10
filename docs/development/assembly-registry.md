@@ -2,7 +2,7 @@
 
 [← Back to Development Guide](../../DEVELOPMENT.md)
 
-Code: `src/DotnetEfCoreMcp.Server/AssemblyLoading/AssemblyLoaderService.cs`, `AssemblyReloadWatcher.cs` · Tests: `tests/DotnetEfCoreMcp.Server.Tests/AssemblyLoading`
+Code: `src/DotnetEfCoreMcp.Server/AssemblyLoading/AssemblyLoaderService.cs`, `AssemblyReloadWatcher.cs` · Tests: `tests/DotnetEfCoreMcp.Server.Tests.Unit/AssemblyLoading`
 
 > **P2 #15 — Named multi-target assembly registry.** Implemented.
 

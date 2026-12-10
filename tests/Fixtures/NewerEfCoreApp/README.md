@@ -55,7 +55,7 @@ one passing and one failing rather than as a single opaque result.
 ## Running these tests
 
 ```bash
-dotnet test tests/DotnetEfCoreMcp.Server.Tests \
+dotnet test tests/DotnetEfCoreMcp.Server.Tests.Unit \
   --filter "FullyQualifiedName~TargetAssemblyNewerEfCoreVersionTests"
 ```
 

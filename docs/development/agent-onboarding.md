@@ -3,7 +3,7 @@
 [← Back to Development Guide](../../DEVELOPMENT.md)
 
 Code: [`src/DotnetEfCoreMcp.Server/Onboarding`](../../src/DotnetEfCoreMcp.Server/Onboarding) ·
-Tests: [`tests/DotnetEfCoreMcp.Server.Tests/Onboarding`](../../tests/DotnetEfCoreMcp.Server.Tests/Onboarding) ·
+Tests: [`tests/DotnetEfCoreMcp.Server.Tests.Unit/Onboarding`](../../tests/DotnetEfCoreMcp.Server.Tests.Unit/Onboarding) ·
 User-facing setup: [Onboarding: hooks and skills](../onboarding.md)
 
 Related: [Agent hooks](./agent-hooks.md) · [Agent skills](./agent-skills.md)
@@ -190,12 +190,12 @@ on every client.
 
 | File | Covers |
 |---|---|
-| [`HookInstallScopeTests`](../../tests/DotnetEfCoreMcp.Server.Tests/Onboarding/HookInstallScopeTests.cs) | User-scope paths, the `SessionStart` entry, scope passed to the hook command, unrelated user settings preserved |
-| [`SkillInstallerTests`](../../tests/DotnetEfCoreMcp.Server.Tests/Onboarding/SkillInstallerTests.cs) | Copy/update/remove, `evals/` exclusion, refusal to replace an unmanaged directory |
-| [`OnboardCommandTests`](../../tests/DotnetEfCoreMcp.Server.Tests/Onboarding/OnboardCommandTests.cs) | CLI verb: default-to-status, scope and component selection, uninstall |
-| [`SessionActivationTests`](../../tests/DotnetEfCoreMcp.Server.Tests/Hooks/SessionActivationTests.cs) | Scope-dependent gating, both output envelopes, fail-open on bad payloads |
-| [`EfCoreWorkspaceProbeTests`](../../tests/DotnetEfCoreMcp.Server.Tests/Hooks/EfCoreWorkspaceProbeTests.cs) | Detection via `PackageReference` and CPM, build output ignored |
-| [`EfCoreMcpToolsOnboardTests`](../../tests/DotnetEfCoreMcp.Server.Tests/Tools/EfCoreMcpToolsOnboardTests.cs) | MCP tool: read-only default, the `AllowInstall` gate (including the unconfigured default), apply paths, argument validation |
+| [`HookInstallScopeTests`](../../tests/DotnetEfCoreMcp.Server.Tests.Unit/Onboarding/HookInstallScopeTests.cs) | User-scope paths, the `SessionStart` entry, scope passed to the hook command, unrelated user settings preserved |
+| [`SkillInstallerTests`](../../tests/DotnetEfCoreMcp.Server.Tests.Unit/Onboarding/SkillInstallerTests.cs) | Copy/update/remove, `evals/` exclusion, refusal to replace an unmanaged directory |
+| [`OnboardCommandTests`](../../tests/DotnetEfCoreMcp.Server.Tests.Unit/Onboarding/OnboardCommandTests.cs) | CLI verb: default-to-status, scope and component selection, uninstall |
+| [`SessionActivationTests`](../../tests/DotnetEfCoreMcp.Server.Tests.Unit/Hooks/SessionActivationTests.cs) | Scope-dependent gating, both output envelopes, fail-open on bad payloads |
+| [`EfCoreWorkspaceProbeTests`](../../tests/DotnetEfCoreMcp.Server.Tests.Unit/Hooks/EfCoreWorkspaceProbeTests.cs) | Detection via `PackageReference` and CPM, build output ignored |
+| [`EfCoreMcpToolsOnboardTests`](../../tests/DotnetEfCoreMcp.Server.Tests.Unit/Tools/EfCoreMcpToolsOnboardTests.cs) | MCP tool: read-only default, the `AllowInstall` gate (including the unconfigured default), apply paths, argument validation |
 
 Tests must never read or write the real home directory, or their result depends on what the
 developer happens to have installed. `DOTNETEFCOREMCP_HOMEDIR`

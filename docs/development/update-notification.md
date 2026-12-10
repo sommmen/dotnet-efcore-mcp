@@ -6,7 +6,7 @@ Status: **implemented.** Closes
 [#98](https://github.com/sommmen/dotnet-efcore-mcp/issues/98).
 
 Code: [`src/DotnetEfCoreMcp.Server/Updates`](../../src/DotnetEfCoreMcp.Server/Updates) ·
-Tests: [`tests/DotnetEfCoreMcp.Server.Tests/Updates`](../../tests/DotnetEfCoreMcp.Server.Tests/Updates) ·
+Tests: [`tests/DotnetEfCoreMcp.Server.Tests.Unit/Updates`](../../tests/DotnetEfCoreMcp.Server.Tests.Unit/Updates) ·
 User-facing: [Updating](../install.md#updating)
 
 Related: [Agent onboarding](./agent-onboarding.md) · [Agent hooks](./agent-hooks.md) ·
@@ -350,7 +350,7 @@ day because the network blipped once. Only a completed comparison is written.
 
 ### Verification
 
-- 80 tests under `tests/DotnetEfCoreMcp.Server.Tests/Updates`; full suite 711 passing.
+- 80 tests under `tests/DotnetEfCoreMcp.Server.Tests.Unit/Updates`; full suite 711 passing.
 - `UpdateNotificationStdoutTests` is the critical guard: it redirects `Console.Out`, runs a check
   that *does* find an update, and asserts stdout stayed empty — plus that the notice contains no
   newline and survives JSON round-tripping, since it travels inside a tool result.

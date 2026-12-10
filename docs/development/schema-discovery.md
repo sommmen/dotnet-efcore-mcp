@@ -3,7 +3,7 @@
 [← Back to Development Guide](../../DEVELOPMENT.md)
 
 Code: [`src/DotnetEfCoreMcp.Server/Schema`](../../src/DotnetEfCoreMcp.Server/Schema) ·
-Tests: [`tests/DotnetEfCoreMcp.Server.Tests/Schema`](../../tests/DotnetEfCoreMcp.Server.Tests/Schema)
+Tests: [`tests/DotnetEfCoreMcp.Server.Tests.Unit/Schema`](../../tests/DotnetEfCoreMcp.Server.Tests.Unit/Schema)
 
 - [x] Build the EF Core model for a resolved `DbContext` instance (`context.Model`)
 - [x] Expose entity types, their CLR properties, and mapped column names/types. Entities are sorted by name; a shared-type entity (such as a many-to-many join table) is named by its EF entity name and a generic CLR type is shown as `Name<Arg>`, so every entity name is unique and addressable through `get_entity_schema`.

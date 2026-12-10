@@ -36,7 +36,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <InternalsVisibleTo Include="DotnetEfCoreMcp.Server.Tests" />
+    <InternalsVisibleTo Include="DotnetEfCoreMcp.Server.Tests.Unit" />
   </ItemGroup>
 
   <!-- `hooks install` pins the hooks it writes to this exact package version, so it has to know the

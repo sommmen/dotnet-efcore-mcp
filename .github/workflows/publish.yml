@@ -70,7 +70,7 @@ jobs:
         run: dotnet build "${{ github.workspace }}/dotnet-efcore-mcp.slnx" --configuration Release -p:EfCoreMajor=11
 
       - name: Run tests (EF Core 11 flavour)
-        run: ./.a/ef11/bin/DotnetEfCoreMcp.Server.Tests/release/DotnetEfCoreMcp.Server.Tests.exe
+        run: ./.a/ef11/bin/DotnetEfCoreMcp.Server.Tests.Unit/release/DotnetEfCoreMcp.Server.Tests.Unit.exe
 
       - name: Pack EF Core 11 flavour
         working-directory: eng/sdk11
