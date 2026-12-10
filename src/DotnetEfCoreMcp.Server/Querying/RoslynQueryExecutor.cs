@@ -17,7 +17,7 @@ public sealed class RoslynQueryExecutor(QueryExecutionOptions executionOptions, 
         QueryRequest request,
         CancellationToken cancellationToken)
     {
-        using var invocation = await CompileAndInvokeAsync(target, contextType, entry, provider, request, cancellationToken).ConfigureAwait(false);
+        using var invocation = await CompileAndInvokeAsync(target, contextType, entry, provider, request, forceReadOnly: false, cancellationToken).ConfigureAwait(false);
         return await ShapeResultAsync(invocation.Value, invocation.Context, contextType, request, entry.CommandTimeoutSeconds, cancellationToken).ConfigureAwait(false);
     }
 
@@ -43,7 +43,7 @@ public sealed class RoslynQueryExecutor(QueryExecutionOptions executionOptions, 
         QueryRequest request,
         CancellationToken cancellationToken)
     {
-        using var invocation = await CompileAndInvokeAsync(target, contextType, entry, provider, request, cancellationToken).ConfigureAwait(false);
+        using var invocation = await CompileAndInvokeAsync(target, contextType, entry, provider, request, forceReadOnly: true, cancellationToken).ConfigureAwait(false);
         if (invocation.Value is not IQueryable sequence)
         {
             throw new QueryExecutionException(
@@ -78,6 +78,7 @@ public sealed class RoslynQueryExecutor(QueryExecutionOptions executionOptions, 
         ConnectionRegistryEntry entry,
         DatabaseProvider provider,
         QueryRequest request,
+        bool forceReadOnly,
         CancellationToken cancellationToken)
     {
         var query = request.Query?.Trim();
@@ -96,7 +97,7 @@ public sealed class RoslynQueryExecutor(QueryExecutionOptions executionOptions, 
                 trustFactoryConnectionString: entry.Source == ConnectionSource.ApplicationFactory);
             return metadataContext.Model;
         }).ConfigureAwait(false);
-        var allowMutations = !entry.IsProduction && entry.AccessMode == ConnectionAccessMode.ReadWrite && executionOptions.AllowMutationsInRunQuery;
+        var allowMutations = !forceReadOnly && !entry.IsProduction && entry.AccessMode == ConnectionAccessMode.ReadWrite && executionOptions.AllowMutationsInRunQuery;
         var loadContext = new CompiledQueryLoadContext(target.Context, target.LoadedAssemblyPaths, $"DotnetEfCoreMcp.Query.{Guid.NewGuid():N}");
         DbContext? context = null;
         try
