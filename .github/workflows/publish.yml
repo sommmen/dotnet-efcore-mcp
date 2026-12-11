@@ -293,3 +293,14 @@ jobs:
           }
           npm publish --access public --provenance --tag $env:DIST_TAG
           if ($LASTEXITCODE -ne 0) { throw "npm publish of $($package.name) failed." }
+
+      # Stamps both version fields of each packed MCP manifest to the nupkg version, validates them, and for a
+      # stable version (no `-`) publishes them to the MCP registry through GitHub OIDC (id-token: write, no secret).
+      # A preview, or a run whose NuGet.org push did not happen, only validates. Re-running is a no-op: a version
+      # the registry already holds is skipped, and a package that is not published yet (npm, until NPM_TOKEN exists)
+      # is left out of the entry. See docs/development/efcore-major-versions.md#versioning.
+      - name: MCP registry (validate, publish stable)
+        shell: pwsh
+        env:
+          REGISTRY_MODE: ${{ steps.publish-nuget.outcome == 'success' && 'Publish' || 'Validate' }}
+        run: ./eng/mcp-registry/Publish-McpRegistry.ps1 -Mode $env:REGISTRY_MODE -ArtifactsPath ./artifacts

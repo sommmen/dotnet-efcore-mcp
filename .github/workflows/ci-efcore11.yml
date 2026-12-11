@@ -45,6 +45,11 @@ jobs:
         working-directory: eng/sdk11
         run: dotnet pack "${{ github.workspace }}/src/DotnetEfCoreMcp.Server/DotnetEfCoreMcp.Server.csproj" --no-build --configuration Release -p:EfCoreMajor=$EF_CORE_MAJOR --output "${{ github.workspace }}/artifacts"
 
+      - name: Validate MCP registry manifests
+        # Stamps the packed manifests with the nupkg version and validates them against the registry; never publishes.
+        shell: pwsh
+        run: ./eng/mcp-registry/Publish-McpRegistry.ps1 -Mode Validate -ArtifactsPath ./artifacts
+
       - name: Run the samples
         # Each scenario of samples/README.md must exit 0, so the sample cannot rot.
         run: |

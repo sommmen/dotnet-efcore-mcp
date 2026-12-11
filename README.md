@@ -1,5 +1,8 @@
 # dotnet-efcore-mcp
 
+<!-- mcp-name: io.github.sommmen/dotnet-efcore-mcp -->
+<!-- mcp-name: io.github.sommmen/dotnet-efcore-mcp-ef11 -->
+
 An [MCP](https://modelcontextprotocol.io/) (Model Context Protocol) server that lets an AI agent query an existing **Entity Framework Core** application's database, without writing any app code. It also runs as a plain CLI for agents that use shell commands.
 
 Point it at a compiled project (its `bin/Debug/**/*.dll` output), give it a connection string, and it will:
