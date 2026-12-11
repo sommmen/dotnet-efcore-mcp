@@ -1,5 +1,6 @@
 using System.Buffers.Binary;
 using System.IO.Pipes;
+using System.Net.Sockets;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -53,6 +54,35 @@ internal static class DaemonProtocol
         var payload = new byte[length];
         await stream.ReadExactlyAsync(payload, token).ConfigureAwait(false);
         return JsonSerializer.Deserialize<T>(payload, JsonOptions) ?? throw new InvalidDataException("Invalid daemon message.");
+    }
+
+    // On Unix a killed daemon leaves its socket file behind and .NET neither unlinks it nor binds over it, so the first instance would fail.
+    internal static void RemoveStaleSocket(string name)
+    {
+        if (OperatingSystem.IsWindows()) return;
+        var path = Path.Combine(Path.GetTempPath(), "CoreFxPipe_" + name);
+        if (!File.Exists(path)) return;
+        try
+        {
+            using var probe = new Socket(AddressFamily.Unix, SocketType.Stream, ProtocolType.Unspecified);
+            probe.Connect(new UnixDomainSocketEndPoint(path));
+        }
+        catch (SocketException ex) when (ex.SocketErrorCode is SocketError.ConnectionRefused or SocketError.AddressNotAvailable)
+        {
+            try
+            {
+                File.Delete(path);
+            }
+            catch (IOException)
+            {
+            }
+            catch (UnauthorizedAccessException)
+            {
+            }
+        }
+        catch (SocketException)
+        {
+        }
     }
 
     internal static NamedPipeClientStream CreateClient(string name) => new(".", name, PipeDirection.InOut, PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);

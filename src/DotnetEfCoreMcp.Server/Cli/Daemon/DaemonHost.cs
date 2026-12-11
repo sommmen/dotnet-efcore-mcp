@@ -15,6 +15,7 @@ internal static class DaemonHost
         NamedPipeServerStream listener;
         try
         {
+            DaemonProtocol.RemoveStaleSocket(pipeName);
             listener = DaemonProtocol.CreateServer(pipeName, first: true);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
