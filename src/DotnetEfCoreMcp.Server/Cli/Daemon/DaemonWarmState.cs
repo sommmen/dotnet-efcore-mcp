@@ -15,7 +15,11 @@ internal sealed class DaemonWarmState : IAsyncDisposable
     private readonly Dictionary<string, FileSignature> _signatures = new(OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal);
     private readonly List<AssemblyLoaderService> _loaders = [];
     private readonly Dictionary<string, (QueryHostPool Pool, QueryExecutionOptions Options)> _pools = new(OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal);
+    private readonly Dictionary<string, long> _lastUsed = new(OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal);
+    private long _useCounter;
     private int _reloads;
+
+    private const int MaxPools = 4;
 
     internal static DaemonWarmState? Current => CurrentState.Value;
 
@@ -70,6 +74,9 @@ internal sealed class DaemonWarmState : IAsyncDisposable
             _pools[directory] = entry = (created, shared);
         }
 
+        _lastUsed[directory] = ++_useCounter;
+        EvictStalePools(directory);
+
         var pool = entry.Pool;
         services.AddSingleton(pool);
         services.AddSingleton(provider => new PooledOutOfProcessRoslynQueryExecutor(pool, provider.GetRequiredService<QueryExecutionOptions>() with { Mode = QueryExecutionMode.Pooled }));
@@ -111,6 +118,34 @@ internal sealed class DaemonWarmState : IAsyncDisposable
         }
 
         _pools.Clear();
+        _lastUsed.Clear();
+    }
+
+    private void EvictStalePools(string keep)
+    {
+        var others = _pools.Keys.Where(key => !_pools.Comparer.Equals(key, keep)).ToArray();
+        foreach (var directory in others.Where(key => !Directory.Exists(key)))
+        {
+            EvictPool(directory);
+        }
+
+        while (_pools.Count > MaxPools)
+        {
+            var oldest = _pools.Keys.Where(key => !_pools.Comparer.Equals(key, keep))
+                .OrderBy(key => _lastUsed.GetValueOrDefault(key))
+                .First();
+            EvictPool(oldest);
+        }
+    }
+
+    private void EvictPool(string directory)
+    {
+        if (_pools.Remove(directory, out var evicted))
+        {
+            evicted.Pool.DisposeAsync().AsTask().GetAwaiter().GetResult();
+        }
+
+        _lastUsed.Remove(directory);
     }
 
     private void OnLoaded(AssemblyLoadedEventArgs args)
