@@ -13,7 +13,8 @@
       Validate  Stamp, then `mcp-publisher validate` each manifest (no login, nothing published).
       Publish   Validate, then publish every stable (no `-` in the version) manifest through GitHub OIDC. A version
                 the registry already holds is skipped, and a package entry whose npm package does not exist yet is
-                dropped from the published manifest; a missing NuGet package fails the run.
+                dropped from the published manifest unless -NpmExpected says the npm publish just ran, in which
+                case it is awaited like NuGet; a missing NuGet package fails the run.
 
     See docs/development/efcore-major-versions.md#versioning.
 #>
@@ -30,7 +31,9 @@ param(
 
     [string] $RegistryUrl = 'https://registry.modelcontextprotocol.io',
 
-    [int] $NuGetWaitSeconds = 600
+    [int] $NuGetWaitSeconds = 600,
+
+    [switch] $NpmExpected
 )
 
 $ErrorActionPreference = 'Stop'
@@ -143,10 +146,10 @@ function Get-McpPublisher([string] $PublisherPath) {
     $executable
 }
 
-function Test-NuGetPackagePublished($Package) {
+function Test-PackagePublishedOrRetry($Package) {
     try { Test-PackagePublished $Package }
     catch {
-        Write-Warning "Checking NuGet.org for $($Package.identifier) failed: $($_.Exception.Message) Retrying."
+        Write-Warning "Checking $($Package.registryType) for $($Package.identifier) failed: $($_.Exception.Message) Retrying."
         $false
     }
 }
@@ -170,15 +173,15 @@ function Test-PackagePublished($Package) {
     }
 }
 
-# The registry refuses a manifest that lists a package it cannot find, so an unpublished package's entry is left out.
-function Select-PublishedPackage($Manifest, [int] $NuGetWaitSeconds) {
+# The registry refuses a manifest that lists a package it cannot find, so an unpublished package's entry is left out; a package the workflow just published (nuget, and npm when -NpmExpected) is awaited instead.
+function Select-PublishedPackage($Manifest, [int] $NuGetWaitSeconds, [bool] $NpmExpected) {
     $kept = @()
     foreach ($package in $Manifest.packages) {
-        if ($package.registryType -eq 'nuget') {
+        if ($package.registryType -eq 'nuget' -or ($package.registryType -eq 'npm' -and $NpmExpected)) {
             $deadline = [datetime]::UtcNow.AddSeconds($NuGetWaitSeconds)
-            while (-not (Test-NuGetPackagePublished $package)) {
+            while (-not (Test-PackagePublishedOrRetry $package)) {
                 if ([datetime]::UtcNow -ge $deadline) {
-                    throw "$($package.identifier) $($package.version) is not on NuGet.org; the registry entry is not published."
+                    throw "$($package.identifier) $($package.version) is not on $($package.registryType); the registry entry is not published."
                 }
                 Start-Sleep -Seconds 15
             }
@@ -235,7 +238,7 @@ foreach ($entry in $stamped) {
         continue
     }
 
-    $manifest = Select-PublishedPackage $entry.Manifest $NuGetWaitSeconds
+    $manifest = Select-PublishedPackage $entry.Manifest $NuGetWaitSeconds $NpmExpected.IsPresent
     $file = Join-Path $OutputPath "$($entry.Id).publish.server.json"
     $manifest | ConvertTo-Json -Depth 20 | Set-Content -Path $file -Encoding utf8
     if (-not $loggedIn) {
