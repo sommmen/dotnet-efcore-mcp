@@ -76,9 +76,8 @@ jobs:
         working-directory: eng/sdk11
         run: dotnet pack "${{ github.workspace }}/src/DotnetEfCoreMcp.Server/DotnetEfCoreMcp.Server.csproj" --no-build --configuration Release -p:EfCoreMajor=11 --output "${{ github.workspace }}/artifacts"
 
-      # The CLI-only tools, DotNetEfCore.Cli (efcore-cli) and DotNetEfCore.Cli.EfCore11 (efcore-cli-ef11), are the same
-      # source built with -p:CliOnly=true: no McpServer package type, no MCP registry manifest and no npm launcher. They
-      # build into their own artifacts root (.a/cli) and restore on their own, so they are packed here with a build of their own.
+      # The CLI-only packages build into their own artifacts root (.a/cli) and restore on their own,
+      # so they are packed here with a separate build.
       - name: Pack CLI-only tools
         run: dotnet pack src/DotnetEfCoreMcp.Server/DotnetEfCoreMcp.Server.csproj --configuration Release -p:CliOnly=true --output ./artifacts
 
