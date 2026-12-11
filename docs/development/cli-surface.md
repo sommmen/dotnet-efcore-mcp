@@ -3,8 +3,8 @@
 [← Back to Development Guide](../../DEVELOPMENT.md)
 
 Status: **delivered** (MCP host and CLI on `dotnet-agent-surface` 0.1.77-preview, session-backed equal flows,
-hooks and docs, and the CLI-only package E1). Open: the background daemon, listed under
-[Future work](#future-work). Tracked as GitHub issue [#231](https://github.com/sommmen/dotnet-efcore-mcp/issues/231); the CLI-only package was [#232](https://github.com/sommmen/dotnet-efcore-mcp/issues/232).
+hooks and docs, the CLI-only package E1, and the opt-in background daemon, see [Daemon as delivered](#daemon-as-delivered)).
+The daemon was GitHub issue [#231](https://github.com/sommmen/dotnet-efcore-mcp/issues/231); the CLI-only package was [#232](https://github.com/sommmen/dotnet-efcore-mcp/issues/232).
 
 The sections below are the original plan and its rationale. Where the shipped design differs, [What was
 delivered](#what-was-delivered) is authoritative.
@@ -25,10 +25,32 @@ delivered](#what-was-delivered) is authoritative.
 
 ## Future work
 
-- **Daemon / warm server.** Each CLI call reloads the assembly and warms Roslyn and EF Core. A background daemon (the CLI as a thin client to a warm server process) would remove that latency. It needs IPC, lifecycle, auth and stale-build handling, and it can reuse the session state model.
+- **Daemon / warm server:** delivered as an opt-in; see [Daemon as delivered](#daemon-as-delivered).
 - **E1: a CLI-only package** is delivered as `DotNetEfCore.Cli` (`efcore-cli`) and `DotNetEfCore.Cli.EfCore11` (`efcore-cli-ef11`); see [E1 as delivered](#e1-as-delivered).
 - **E2, E3:** `onboard` installing the generated CLI skill, and `--confirm` for mutation and raw-SQL operations.
 - **F3:** share telemetry and redaction through an `IOperationInvocationFilter`.
+
+## Daemon as delivered
+
+`cli daemon start|stop|status`, plus `--daemon` (or `Cli:Daemon=auto`) on a normal `cli` call, make the CLI a thin client of one warm process per
+user. Without them the in-process path is untouched. User documentation is in [docs/cli.md](../cli.md#daemon); the code is `Cli/Daemon/`.
+
+| Part | Decision |
+| --- | --- |
+| Integration point | `EfCoreSurface.RunAsync` hands an opted-in call to `DaemonCommand` before the agent-surface host is built. The daemon calls `EfCoreSurface.RunAsync` again for each request with captured output, the request's working directory and stdin, so parsing, policies, rendering and session saving are the plain pipeline. An invocation filter was rejected: `OperationInvoker` is sealed and a filter cannot short-circuit a call. |
+| Warm state | Each request still builds and disposes its own host (and loader, so one session's targets never leak into another). `DaemonWarmState` lends it a daemon-owned `QueryHostPool`, registered as an instance so the container never disposes it. The warm win is a JIT-warm process and the pooled query workers; the target assembly itself is reloaded by each request. |
+| Stale build | Before each request the daemon compares path, size and last-write time of every target it loaded; a difference retires that target's pooled workers (`QueryHostPool.RetireTargetAsync`, because the pool key only carries the write time), and the request reloads the assembly. `daemon status` reports the reload count. |
+| Transport | A named pipe with `PipeOptions.CurrentUserOnly`, framed with a 4-byte length and a JSON body (64 MiB limit, protocol version in every request). No TCP, no secret. |
+| Pipe naming (Unix and Windows) | `efcoremcp-<24 hex>`: the SHA-256 of the length-delimited OS user and the normalized sessions directory (upper-cased on Windows). The name holds no user or path. .NET maps it to a Unix domain socket under the temp directory on Unix and to `\\.\pipe\` on Windows; `CurrentUserOnly` is required on both. Not exercised on Linux or macOS here: the daemon tests ran on Windows only. |
+| Spawn | The client starts `Environment.ProcessPath` (plus the managed DLL when the host is `dotnet`) with `cli daemon run`, `UseShellExecute=false`, no window and its standard streams redirected and closed at once. On Windows the caller's standard handles are made non-inheritable for the spawn, otherwise the daemon keeps the caller's stdout pipe open and a tool reading to end of output never returns. |
+| `Cli:Daemon` | A case-insensitive string, `off` (default) or `auto`, not a boolean, so a later mode does not break configuration; any other value exits 2. A bare `--daemon` equals `auto` for one call and is removed before the agent-surface parse. |
+| Version replacement | Every request carries the package id, version and flavour; a daemon that answers with another identity is asked to stop and replaced. |
+| Recovery | A connection that fails before the daemon acknowledged a request is retried against a fresh daemon. After the acknowledgement the call is never replayed: a lost connection exits 1 and says the operation may have run. |
+| Idle exit | `Cli:DaemonIdleMinutes` (default 15) counts from the last served call; `status` and `stop` probes do not extend it. |
+| Secrets | A `--config` override with a secret-bearing key exits 2 before anything is sent. The daemon takes connections from the environment and user secrets it inherited when it started. |
+
+Measured on the SampleApp fixture (`run-query`, five runs each, Windows): see the pull request for the table. The bar, a warm median of at most 50% of the cold
+median, was set by the coordinator before measuring, not by the owner.
 
 ## Goal
 
@@ -401,9 +423,8 @@ This works once #91 lands:
   results.
 
 The remaining difference is **latency**: each call still reloads the assembly and warms
-Roslyn/EF Core. A background daemon (CLI as a thin client to a warm server process) would
-remove that. It is explicitly **future work**: it needs IPC, lifecycle, auth and stale-build
-handling, and it can reuse #91's state model when it comes.
+Roslyn/EF Core. A background daemon (CLI as a thin client to a warm server process) removes that; it
+is delivered as an opt-in, see [Daemon as delivered](#daemon-as-delivered).
 
 ## Order and dependencies
 
@@ -423,7 +444,7 @@ feed, but never commit it. F and G can run in parallel once their upstream issue
 - **Per-call startup cost.** Each CLI call builds the host, loads the target assembly and
   initialises Roslyn/EF Core. With no `--assembly` or session, it also scans the workspace and
   picks `discovered[0]`, which is slow in monorepos and may pick the wrong project. Measure
-  `run_query` wall time in C4. The structural fix is the future daemon.
+  `run_query` wall time in C4. The structural fix is the opt-in daemon.
 - **Upstream API churn.** agent-surface is `0.1-preview`. Pin exact versions, and let Renovate
   handle bumps without automerge (C6).
 - **Schema/description drift between surfaces.** This goes away after F, when one catalog feeds
@@ -440,4 +461,4 @@ feed, but never commit it. F and G can run in parallel once their upstream issue
 - **Make phase 1 a `cli` verb in the existing package.** The separate CLI-only package (E1) came
   afterwards, because it adds packaging and publish-workflow risk without adding capability.
 - **Keep the MCP flow shape in the CLI through persisted session intent (#91), not a daemon.**
-  A daemon is future work.
+  The opt-in daemon came afterwards and reuses that session state.

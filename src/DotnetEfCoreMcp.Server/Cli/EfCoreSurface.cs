@@ -2,6 +2,7 @@ using DotNetAgentSurface.CommandLine;
 using DotNetAgentSurface.Core;
 using DotNetAgentSurface.Hosting;
 using DotNetAgentSurface.Mcp;
+using DotnetEfCoreMcp.Server.Cli.Daemon;
 using DotnetEfCoreMcp.Server.Hooks;
 using DotnetEfCoreMcp.Server.Hosting;
 using DotnetEfCoreMcp.Server.Onboarding;
@@ -26,6 +27,8 @@ public sealed record EfCoreSurfaceOptions
     public string? SessionStateDirectory { get; init; }
 
     public bool HandleCancelKeyPress { get; init; } = true;
+
+    public bool? TerminateOutputWithNewline { get; init; }
 }
 
 /// <summary>Hosts the one tool set as an MCP server (no arguments) and as a plain CLI
@@ -52,6 +55,8 @@ public static class EfCoreSurface
 
     private const string ConfigFlag = "--config";
 
+    internal static IReadOnlyList<CommandLineGlobalOption> CliGlobalOptions => [.. GlobalOptions, new CommandLineGlobalOption("--session")];
+
     private static readonly CommandLineGlobalOption[] GlobalOptions =
     [
         new("--assembly", ConfigKey: "TargetAssemblyPath", Description: "Compiled target project DLL to load. Fails the command when it cannot be loaded."),
@@ -61,7 +66,7 @@ public static class EfCoreSurface
         new(ConfigFlag, Description: "Configuration override as Key=Value, for example --config ToolOutput:Format=json. Repeatable."),
     ];
 
-    public static Task<int> RunAsync(string[] args, EfCoreSurfaceOptions? options = null, CancellationToken cancellationToken = default)
+    public static async Task<int> RunAsync(string[] args, EfCoreSurfaceOptions? options = null, CancellationToken cancellationToken = default)
     {
         options ??= new EfCoreSurfaceOptions();
         if (PackageVersionProvider.IsCliOnly && !StartsWithHostVerb(args))
@@ -75,11 +80,16 @@ public static class EfCoreSurface
         if (isCli && !TryExtractConfigOverrides(args, configOverrides, out args, out var configError))
         {
             (options.Error ?? Console.Error).WriteLine(configError);
-            return Task.FromResult(2);
+            return 2;
+        }
+
+        if (isCli && await DaemonCommand.TryRunAsync(args, configOverrides, options, cancellationToken) is { } daemonExitCode)
+        {
+            return daemonExitCode;
         }
 
         var effectiveArgs = args;
-        return AgentSurfaceApplication.RunAsync(
+        return await AgentSurfaceApplication.RunAsync(
             effectiveArgs,
             app => Configure(app, effectiveArgs, isCli, configOverrides, options),
             cancellationToken);
@@ -104,6 +114,7 @@ public static class EfCoreSurface
         app.Error = options.Error;
         app.Input = options.Input;
         app.HandleCancelKeyPress = options.HandleCancelKeyPress;
+        app.TerminateOutputWithNewline = options.TerminateOutputWithNewline;
         app.ConfigureSession(session =>
         {
             session.AppName = SessionAppName;
@@ -194,11 +205,16 @@ public static class EfCoreSurface
                     configuration.AddInMemoryCollection(overrides);
 
                     // A pool would spawn a persistent worker only to tear it down when the process exits.
-                    if (string.Equals(configuration["QueryExecution:Mode"], "Pooled", StringComparison.OrdinalIgnoreCase))
+                    if (DaemonWarmState.Current is not null && DaemonWarmState.UsesPool(configuration))
+                    {
+                        configuration["QueryExecution:Mode"] = "Pooled";
+                    }
+                    else if (string.Equals(configuration["QueryExecution:Mode"], "Pooled", StringComparison.OrdinalIgnoreCase))
                     {
                         configuration["QueryExecution:Mode"] = "Auto";
                     }
                 });
+            DaemonWarmState.Current?.Configure(builder.Services, builder.Configuration);
             ServerComposition.AddCrossMajorFilters(builder.Services);
             builder.Services.AddSingleton(services => new OperationInvoker(
                 services,
