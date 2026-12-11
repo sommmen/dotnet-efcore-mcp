@@ -441,3 +441,18 @@ catalog, so descriptions, parameters, gates and redaction cannot drift between s
 - [ ] Future: a background daemon so the CLI is a thin client to a warm server (see [CLI surface](./cli-surface.md))
 
 Tests: [`tests/DotnetEfCoreMcp.Server.Tests.Unit/Cli`](../../tests/DotnetEfCoreMcp.Server.Tests.Unit/Cli).
+
+## Tool-name stability
+
+Until the `1.0` stable release, the tool surface is a preview and may change; the README status
+paragraph says so. From `1.0` stable:
+
+- Tool names and required parameters are only removed or renamed in a new major version.
+- A minor version may add new tools and new optional parameters. Existing callers keep working.
+- A change that removes or renames a tool or a required parameter is breaking and needs a `!`
+  in the pull request title (see [CONTRIBUTING.md](../../CONTRIBUTING.md)).
+
+The guard is the `tools/list` snapshot test, `McpToolsListSnapshotTests`: a change to a tool
+name or a required parameter shows up as a snapshot diff in review, so it cannot land
+unnoticed. Refresh the snapshot only for an intentional change, as
+[DEVELOPMENT.md](../../DEVELOPMENT.md#solution-layout) describes.
