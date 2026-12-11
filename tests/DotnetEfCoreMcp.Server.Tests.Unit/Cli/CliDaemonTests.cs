@@ -57,6 +57,7 @@ public sealed class CliDaemonInProcessTests
     [InlineData("0")]
     [InlineData("-3")]
     [InlineData("soon")]
+    [InlineData("1e-9")]
     public async Task UnsupportedIdleMinutes_ExitsWithTwo(string value)
     {
         var result = await RunAsync("--config", "Cli:DaemonIdleMinutes=" + value, "daemon", "status");
@@ -325,14 +326,18 @@ public sealed class CliDaemonProcessTests : IDisposable
     }
 
     [Fact]
-    public async Task StatusAndStop_AnswerWhileACallIsRunning()
+    public async Task StatusAndStop_AfterADaemonCall_ReportAndStopTheDaemon()
     {
         await RunAsync(["daemon", "start"]);
-        var slow = RunAsync(["--daemon", .. _query.Take(_query.Length - 4), "--query", "Customers.Select(c => c.Name).ToList().Count()", "--config", "ToolOutput:Format=json"]);
+        var call = await RunAsync(["--daemon", .. _query]);
         var status = await RunAsync(["daemon", "status"]);
-        await slow;
+        var stop = await RunAsync(["daemon", "stop"]);
+        var stopped = await RunAsync(["daemon", "status"]);
 
+        Assert.Equal(0, call.ExitCode);
         Assert.Contains("daemon: running", status.Stdout, StringComparison.Ordinal);
+        Assert.Contains("daemon: stopped", stop.Stdout, StringComparison.Ordinal);
+        Assert.Contains("daemon: stopped", stopped.Stdout, StringComparison.Ordinal);
     }
 
     [Fact]

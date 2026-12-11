@@ -112,8 +112,9 @@ internal static class DaemonHost
                 }
             }
         }
-        catch (Exception ex) when (ex is IOException or InvalidDataException or System.Text.Json.JsonException or OperationCanceledException or ObjectDisposedException)
+        catch (Exception)
         {
+            // One bad request must never fault the handler task or take the daemon down.
         }
     }
 
@@ -140,6 +141,10 @@ internal static class DaemonHost
             try
             {
                 response = await RunRequestAsync(request, warm, stateRoot, clientGone.Token).ConfigureAwait(false);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                response = new DaemonResponse(DaemonProtocol.Version, identity, pid, warm.Reloads, ExitCode: 1, Error: $"The daemon failed to run the call: {ex.Message}\n");
             }
             finally
             {

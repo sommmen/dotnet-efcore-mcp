@@ -299,7 +299,7 @@ internal static class DaemonCommand
                 await DaemonProtocol.WriteAsync(connection, new DaemonRequest(DaemonProtocol.Version, kind, DaemonProtocol.Identity), timeout.Token).ConfigureAwait(false);
                 return await DaemonProtocol.ReadAsync<DaemonResponse>(connection, timeout.Token).ConfigureAwait(false);
             }
-            catch (Exception ex) when (ex is IOException or InvalidDataException or System.Text.Json.JsonException or ObjectDisposedException or OperationCanceledException && !cancellationToken.IsCancellationRequested)
+            catch (Exception ex) when (ex is IOException or InvalidDataException or System.Text.Json.JsonException or ObjectDisposedException || (ex is OperationCanceledException && !cancellationToken.IsCancellationRequested))
             {
                 return null;
             }

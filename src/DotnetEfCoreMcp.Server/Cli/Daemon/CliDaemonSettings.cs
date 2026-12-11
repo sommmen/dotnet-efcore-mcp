@@ -11,6 +11,7 @@ internal sealed record CliDaemonSettings(bool Auto, TimeSpan IdleTimeout, string
     internal const string IdleKey = "Cli:DaemonIdleMinutes";
     internal const string IdleEnvironmentVariable = "DOTNETEFCOREMCP_Cli__DaemonIdleMinutes";
     private const double DefaultIdleMinutes = 15;
+    private const double MinIdleMinutes = 0.02;
     private const double MaxIdleMinutes = 7 * 24 * 60;
 
     internal static bool TryRead(IReadOnlyDictionary<string, string> overrides, out CliDaemonSettings settings, out string? error)
@@ -40,9 +41,9 @@ internal sealed record CliDaemonSettings(bool Auto, TimeSpan IdleTimeout, string
         var idle = configuration[IdleKey];
         if (!string.IsNullOrWhiteSpace(idle))
         {
-            if (!double.TryParse(idle, NumberStyles.Float, CultureInfo.InvariantCulture, out var minutes) || !double.IsFinite(minutes) || minutes <= 0 || minutes > MaxIdleMinutes)
+            if (!double.TryParse(idle, NumberStyles.Float, CultureInfo.InvariantCulture, out var minutes) || !double.IsFinite(minutes) || minutes < MinIdleMinutes || minutes > MaxIdleMinutes)
             {
-                error = $"Unsupported {IdleKey} value '{idle}'. Use a positive number of minutes up to {MaxIdleMinutes.ToString(CultureInfo.InvariantCulture)}.";
+                error = $"Unsupported {IdleKey} value '{idle}'. Use a number of minutes from 0.02 (about one second) up to {MaxIdleMinutes.ToString(CultureInfo.InvariantCulture)}.";
                 return false;
             }
 
