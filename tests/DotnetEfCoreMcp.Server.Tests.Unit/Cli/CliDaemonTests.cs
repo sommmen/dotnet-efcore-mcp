@@ -207,7 +207,7 @@ public sealed class CliDaemonProcessTests : IDisposable
     public async Task KilledDaemon_IsRecoveredByTheNextCall()
     {
         var first = await RunAsync(["--daemon", .. _query]);
-        var pid = ReadPid((await RunAsync(["daemon", "status"])).Stdout);
+        var pid = await ReadRunningPidAsync();
         using (var daemon = Process.GetProcessById(pid))
         {
             daemon.Kill(entireProcessTree: true);
@@ -215,7 +215,7 @@ public sealed class CliDaemonProcessTests : IDisposable
         }
 
         var recovered = await RunAsync(["--daemon", .. _query]);
-        var newPid = ReadPid((await RunAsync(["daemon", "status"])).Stdout);
+        var newPid = await ReadRunningPidAsync();
 
         Assert.Equal(0, recovered.ExitCode);
         Assert.Equal(first.Stdout, recovered.Stdout);
@@ -251,7 +251,7 @@ public sealed class CliDaemonProcessTests : IDisposable
     {
         _environment[DaemonProtocol.IdentityOverrideVariable] = "older-build";
         await RunAsync(["daemon", "start"]);
-        var oldPid = ReadPid((await RunAsync(["daemon", "status"])).Stdout);
+        var oldPid = await ReadRunningPidAsync();
         _environment.Remove(DaemonProtocol.IdentityOverrideVariable);
 
         var call = await RunAsync(["--daemon", .. _query]);
@@ -350,6 +350,23 @@ public sealed class CliDaemonProcessTests : IDisposable
         Assert.Equal(0, plain.ExitCode);
         Assert.Equal(plain.Stdout, daemon.Stdout);
         Assert.Contains("3", daemon.Stdout, StringComparison.Ordinal);
+    }
+
+    private async Task<int> ReadRunningPidAsync()
+    {
+        var status = string.Empty;
+        for (var attempt = 0; attempt < 20; attempt++)
+        {
+            status = (await RunAsync(["daemon", "status"])).Stdout;
+            if (status.Contains("daemon: running", StringComparison.Ordinal))
+            {
+                return ReadPid(status);
+            }
+
+            await Task.Delay(500, TestContext.Current.CancellationToken);
+        }
+
+        throw new InvalidOperationException($"The daemon never reported running. Last status: {status}");
     }
 
     private static int ReadPid(string status) =>
