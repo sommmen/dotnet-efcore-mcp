@@ -20,6 +20,8 @@
     <PackageReference Include="Microsoft.EntityFrameworkCore" Version="10.0.15" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.15" />
     <PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="10.0.15" />
+    <!-- GHSA-fq9x-gv3c-8fxr: lifts the vulnerable Identity.Core that Identity.EntityFrameworkCore 10.0.15 pulls in; EF Core stays at 10.0.15. -->
+    <PackageReference Include="Microsoft.Extensions.Identity.Core" Version="10.0.16" />
   </ItemGroup>
 
 </Project>
