@@ -255,6 +255,7 @@ jobs:
       # the NuGet push, and only when it succeeded, because the launcher installs the matching NuGet tool version
       # from nuget.org at runtime.
       - name: Publish to npm
+        id: publish-npm
         if: env.NPM_TOKEN_SET == 'true' && steps.publish-nuget.outcome == 'success'
         working-directory: ./npm
         shell: pwsh
@@ -275,6 +276,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "npm publish of $($package.name) failed." }
 
       - name: Publish EF Core 11 launcher to npm
+        id: publish-npm-ef11
         if: env.NPM_TOKEN_SET == 'true' && steps.publish-nuget.outcome == 'success'
         working-directory: ./npm-ef11
         shell: pwsh
@@ -293,3 +295,17 @@ jobs:
           }
           npm publish --access public --provenance --tag $env:DIST_TAG
           if ($LASTEXITCODE -ne 0) { throw "npm publish of $($package.name) failed." }
+
+      # Publishes only after the NuGet.org push succeeded, via GitHub OIDC (no secret); otherwise it only validates.
+      # See docs/development/efcore-major-versions.md#versioning.
+      # Still runs when an optional npm step or the summary failed after the NuGet.org push, so the registry does not stay behind NuGet.org.
+      - name: MCP registry (validate, publish stable)
+        if: ${{ success() || (!cancelled() && steps.publish-nuget.outcome == 'success') }}
+        shell: pwsh
+        env:
+          REGISTRY_MODE: ${{ steps.publish-nuget.outcome == 'success' && 'Publish' || 'Validate' }}
+          NPM_EXPECTED: ${{ steps.publish-npm.outcome == 'success' && steps.publish-npm-ef11.outcome == 'success' }}
+        run: |
+          $arguments = @{ Mode = $env:REGISTRY_MODE; ArtifactsPath = './artifacts' }
+          if ($env:NPM_EXPECTED -eq 'true') { $arguments.NpmExpected = $true }
+          ./eng/mcp-registry/Publish-McpRegistry.ps1 @arguments

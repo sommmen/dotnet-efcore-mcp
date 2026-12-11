@@ -1,6 +1,6 @@
 {
-  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-10-17/server.schema.json",
-  "description": "EF Core 11 build of the MCP server that reflects over an existing Entity Framework Core application's compiled assembly to expose schema discovery and read-only LINQ-style querying to AI agents, without writing app code.",
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "description": "MCP server for AI agents (EF Core 11 build): schema discovery and read-only LINQ-style querying.",
   "name": "io.github.sommmen/dotnet-efcore-mcp-ef11",
   "version": "0.0.0-placeholder",
   "packages": [

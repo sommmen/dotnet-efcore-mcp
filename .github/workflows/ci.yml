@@ -54,6 +54,11 @@ jobs:
         # runs against main.
         run: dotnet pack dotnet-efcore-mcp.slnx --no-build --no-restore --configuration Release --output ./artifacts
 
+      - name: Validate MCP registry manifests
+        # Stamps the packed manifests with the nupkg version and validates them against the registry; never publishes.
+        shell: pwsh
+        run: ./eng/mcp-registry/Publish-McpRegistry.ps1 -Mode Validate -ArtifactsPath ./artifacts
+
       - name: Run the samples
         # Each scenario of samples/README.md must exit 0, so the sample cannot rot.
         run: |

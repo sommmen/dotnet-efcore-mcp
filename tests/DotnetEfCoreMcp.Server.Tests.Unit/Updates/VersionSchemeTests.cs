@@ -45,6 +45,18 @@ public sealed class VersionSchemeTests
         }
     }
 
+    [Theory]
+    [InlineData("src", "DotnetEfCoreMcp.Server", ".mcp", "server.json")]
+    [InlineData("src", "DotnetEfCoreMcp.Server", ".mcp", "server.ef11.json")]
+    public void Registry_entries_fit_the_registry_limits_and_the_readme_proves_ownership(params string[] path)
+    {
+        var root = Read(path);
+
+        Assert.True(root.GetProperty("description").GetString()!.Length <= 100);
+        var readme = File.ReadAllText(Path.Combine(RepoRoot(), "README.md"));
+        Assert.Contains($"mcp-name: {root.GetProperty("name").GetString()} -->", readme);
+    }
+
     [Fact]
     public void Npm_launcher_carries_only_the_placeholder_version()
     {
