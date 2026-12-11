@@ -125,9 +125,9 @@ function Get-McpPublisher([string] $PublisherPath) {
     if (-not $platform -or -not $script:PublisherSha256.ContainsKey($platform)) {
         throw 'No pinned mcp-publisher download for this platform; pass -PublisherPath.'
     }
-    $directory = Join-Path ([IO.Path]::GetTempPath()) "mcp-publisher-$($script:PublisherVersion)"
+    # A fresh directory per run: a cached or half-extracted binary would otherwise be trusted with the OIDC token.
+    $directory = Join-Path ([IO.Path]::GetTempPath()) "mcp-publisher-$($script:PublisherVersion)-$([guid]::NewGuid().ToString('N'))"
     $executable = Join-Path $directory $(if ($IsWindows) { 'mcp-publisher.exe' } else { 'mcp-publisher' })
-    if (Test-Path $executable) { return $executable }
 
     New-Item -ItemType Directory -Path $directory -Force | Out-Null
     $archive = Join-Path $directory "mcp-publisher_$platform.tar.gz"
@@ -141,6 +141,14 @@ function Get-McpPublisher([string] $PublisherPath) {
     if ($LASTEXITCODE -ne 0) { throw 'Extracting mcp-publisher failed.' }
     if (-not $IsWindows) { chmod +x $executable }
     $executable
+}
+
+function Test-NuGetPackagePublished($Package) {
+    try { Test-PackagePublished $Package }
+    catch {
+        Write-Warning "Checking NuGet.org for $($Package.identifier) failed: $($_.Exception.Message) Retrying."
+        $false
+    }
 }
 
 function Test-PackagePublished($Package) {
@@ -168,7 +176,7 @@ function Select-PublishedPackage($Manifest, [int] $NuGetWaitSeconds) {
     foreach ($package in $Manifest.packages) {
         if ($package.registryType -eq 'nuget') {
             $deadline = [datetime]::UtcNow.AddSeconds($NuGetWaitSeconds)
-            while (-not (Test-PackagePublished $package)) {
+            while (-not (Test-NuGetPackagePublished $package)) {
                 if ([datetime]::UtcNow -ge $deadline) {
                     throw "$($package.identifier) $($package.version) is not on NuGet.org; the registry entry is not published."
                 }
@@ -241,12 +249,14 @@ foreach ($entry in $stamped) {
             break
         }
         catch {
-            if (Test-RegistryVersionPublished $RegistryUrl $entry.Name $entry.Version) {
+            $publishError = $_
+            $alreadyPublished = try { Test-RegistryVersionPublished $RegistryUrl $entry.Name $entry.Version } catch { $false }
+            if ($alreadyPublished) {
                 Write-Note "$($entry.Name) $($entry.Version) appeared in the registry during publish; treating it as published."
                 break
             }
-            if ($attempt -eq 4) { throw }
-            Write-Warning "Publish attempt $attempt failed: $($_.Exception.Message) Retrying in 60 seconds."
+            if ($attempt -eq 4) { throw $publishError }
+            Write-Warning "Publish attempt $attempt failed: $($publishError.Exception.Message) Retrying in 60 seconds."
             Start-Sleep -Seconds 60
         }
     }
