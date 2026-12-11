@@ -82,9 +82,7 @@ Target application's database
 
 ## Status
 
-## Status
-
-**Preview (1.0-preview), used day to day against real applications; tool and CLI contracts may still change.** Every planned module has landed and is covered by
+**Preview (1.0-preview), used day to day against real applications; tool and CLI contracts may still change.** From `1.0` stable, tool names and required parameters only change in a new major version ([stability](docs/development/mcp-tools.md#tool-name-stability)). Every planned module has landed and is covered by
 tests (`dotnet test`):
 
 | Area | What's in place |
@@ -105,13 +103,17 @@ are tracked as [GitHub issues](https://github.com/sommmen/dotnet-efcore-mcp/issu
 
 See [DEVELOPMENT.md](./DEVELOPMENT.md) for the module-by-module breakdown. Open gaps and feature requests are tracked as [GitHub issues](https://github.com/sommmen/dotnet-efcore-mcp/issues). Related projects that informed the approach are listed in [Prior art](docs/prior-art.md).
 
+## Support policy
+
+Both EF Core 10 (LTS) and EF Core 11 (STS) builds are supported. The default stays EF Core 10. Dropping or demoting a build is a deliberate, announced decision; see [the support policy](docs/development/efcore-major-versions.md#support-policy).
+
 ## Security
 
-Because this server can execute queries against a real database on behalf of an agent, security is a first-class concern. See the [Connection management](./docs/development/connections.md) and [Query execution](./docs/development/query-execution.md) module guides for the implemented safeguards (connection string storage, read-only enforcement, result limits).
+Because this server can execute queries against a real database on behalf of an agent, security is a first-class concern. See the [Connection management](./docs/development/connections.md) and [Query execution](./docs/development/query-execution.md) module guides for the implemented safeguards (connection string storage, read-only enforcement, result limits). To report a vulnerability, see [SECURITY.md](./SECURITY.md).
 
 ## Contributing
 
-Issues and PRs are welcome. Start with [DEVELOPMENT.md](./DEVELOPMENT.md) for the module layout and [Build & test](docs/build-and-test.md), and use the Conventional Commit style described in [AGENTS.md](./AGENTS.md).
+Issues and PRs are welcome. See [CONTRIBUTING.md](./CONTRIBUTING.md) for the build and test commands, the Conventional Commit style and review threads, and [DEVELOPMENT.md](./DEVELOPMENT.md) for the module layout.
 
 If something about this server itself is broken or awkward, the [`dotnet-efcore-mcp-feedback`](./skills/dotnet-efcore-mcp-feedback) skill can turn the encounter into a reproducible issue without exposing your code or connection strings.
 
