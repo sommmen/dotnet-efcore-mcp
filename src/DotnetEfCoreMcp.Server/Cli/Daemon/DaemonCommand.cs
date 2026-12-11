@@ -135,7 +135,7 @@ internal static class DaemonCommand
             input,
             options.Output is null && !Console.IsOutputRedirected);
 
-        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        var cancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         ConsoleCancelEventHandler? onCancel = null;
         if (options.HandleCancelKeyPress)
         {
@@ -162,6 +162,8 @@ internal static class DaemonCommand
             {
                 Console.CancelKeyPress -= onCancel;
             }
+
+            cancellation.Dispose();
         }
     }
 
