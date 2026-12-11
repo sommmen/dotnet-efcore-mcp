@@ -8,23 +8,11 @@ namespace DotnetEfCoreMcp.Server.Tests.Unit.Packaging;
 /// <summary>Packs the CLI-only flavour (<c>-p:CliOnly=true</c>) and inspects the real nupkg: it is a plain tool with its own
 /// id and command, not an MCP server package.</summary>
 [Collection(ApplicationFactoryEnvironmentCollection.Name)]
-public sealed class CliPackageTests : IDisposable
+public sealed class CliPackageTests : IClassFixture<CliPackageTests.PackFixture>
 {
-    private readonly string _output = Path.Combine(AppContext.BaseDirectory, "TestData", "cli-pack-" + Guid.NewGuid().ToString("N"));
+    private readonly PackFixture _pack;
 
-    public void Dispose()
-    {
-        try
-        {
-            if (Directory.Exists(_output))
-            {
-                Directory.Delete(_output, recursive: true);
-            }
-        }
-        catch (IOException)
-        {
-        }
-    }
+    public CliPackageTests(PackFixture pack) => _pack = pack;
 
     [Fact]
     public async Task CliOnlyPackage_IsADotnetToolWithoutTheMcpServerPackageType()
@@ -34,7 +22,7 @@ public sealed class CliPackageTests : IDisposable
             ? ("DotNetEfCore.Cli", "efcore-cli")
             : ($"DotNetEfCore.Cli.EfCore{major}", $"efcore-cli-ef{major}");
 
-        var nupkg = await PackAsync(major);
+        var nupkg = await _pack.PackAsync(major);
 
         using var archive = ZipFile.OpenRead(nupkg);
         var nuspec = XDocument.Load(archive.Entries.Single(entry => entry.FullName.EndsWith(".nuspec", StringComparison.Ordinal) && !entry.FullName.Contains('/', StringComparison.Ordinal)).Open());
@@ -52,20 +40,15 @@ public sealed class CliPackageTests : IDisposable
     [Fact]
     public async Task CliOnlyPackage_BundlesTheQueryHostAndTheSkillsLikeTheMcpPackage()
     {
-        var nupkg = await PackAsync(FixturePaths.TargetFramework["net".Length..].Split('.')[0]);
+        var nupkg = await _pack.PackAsync(FixturePaths.TargetFramework["net".Length..].Split('.')[0]);
 
         using var archive = ZipFile.OpenRead(nupkg);
         Assert.Contains(archive.Entries, entry => entry.FullName.Contains("/queryhost/DotnetEfCoreMcp.QueryHost.dll", StringComparison.Ordinal));
         Assert.Contains(archive.Entries, entry => entry.FullName.Contains("/skills/", StringComparison.Ordinal));
     }
 
-    private async Task<string> PackAsync(string major)
+    private static async Task<string> PackCoreAsync(string major, string output)
     {
-        if (Directory.Exists(_output) && Directory.GetFiles(_output, "*.nupkg") is [var packed])
-        {
-            return packed;
-        }
-
         var repository = FindRepositoryRoot();
         var configuration = new DirectoryInfo(Path.GetDirectoryName(FixturePaths.CliOnlyServerDllPath)!).Name;
         var startInfo = new ProcessStartInfo("dotnet")
@@ -79,7 +62,7 @@ public sealed class CliPackageTests : IDisposable
         foreach (var argument in (string[])
         [
             "pack", Path.Combine(repository, "src", "DotnetEfCoreMcp.Server", "DotnetEfCoreMcp.Server.csproj"),
-            "--no-build", "-c", configuration, "-p:CliOnly=true", $"-p:EfCoreMajor={major}", "--nologo", "--output", _output,
+            "--no-build", "-c", configuration, "-p:CliOnly=true", $"-p:EfCoreMajor={major}", "--nologo", "--output", output,
         ])
         {
             startInfo.ArgumentList.Add(argument);
@@ -101,7 +84,7 @@ public sealed class CliPackageTests : IDisposable
         }
 
         Assert.True(process.ExitCode == 0, await stdout + await stderr);
-        return Directory.GetFiles(_output, "*.nupkg").Single(path => !path.EndsWith(".symbols.nupkg", StringComparison.Ordinal));
+        return Directory.GetFiles(output, "*.nupkg").Single(path => !path.EndsWith(".symbols.nupkg", StringComparison.Ordinal));
     }
 
     private static string FindRepositoryRoot()
@@ -115,5 +98,29 @@ public sealed class CliPackageTests : IDisposable
         }
 
         throw new DirectoryNotFoundException("dotnet-efcore-mcp.slnx was not found above the test output directory.");
+    }
+
+    /// <summary>Packs each EF Core major once for the class and removes the output afterwards.</summary>
+    public sealed class PackFixture : IDisposable
+    {
+        private readonly string _output = Path.Combine(AppContext.BaseDirectory, "TestData", "cli-pack-" + Guid.NewGuid().ToString("N"));
+        private readonly System.Collections.Concurrent.ConcurrentDictionary<string, Lazy<Task<string>>> _packed = new();
+
+        public Task<string> PackAsync(string major) =>
+            _packed.GetOrAdd(major, key => new Lazy<Task<string>>(() => PackCoreAsync(key, _output))).Value;
+
+        public void Dispose()
+        {
+            try
+            {
+                if (Directory.Exists(_output))
+                {
+                    Directory.Delete(_output, recursive: true);
+                }
+            }
+            catch (IOException)
+            {
+            }
+        }
     }
 }

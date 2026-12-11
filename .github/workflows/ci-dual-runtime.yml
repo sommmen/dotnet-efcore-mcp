@@ -62,6 +62,7 @@ jobs:
           dotnet pack src/DotnetEfCoreMcp.Server/DotnetEfCoreMcp.Server.csproj --configuration Release -p:CliOnly=true --output "$RUNNER_TEMP/pkg10"
           cd eng/sdk11
           dotnet pack "${{ github.workspace }}/src/DotnetEfCoreMcp.Server/DotnetEfCoreMcp.Server.csproj" --configuration Release -p:EfCoreMajor=11 -p:CliOnly=true --output "$RUNNER_TEMP/pkg11"
+
       # Runs outside the checkout (its nuget.config source mapping rejects --add-source) with a config that
       # lists only the two local feeds, so NuGet.org can never supply a different version of the tools.
       - name: Install both tools side by side
@@ -151,8 +152,10 @@ jobs:
             echo "$output"
             test "$status" -eq 0
             grep -q '"RowCount": 3' <<< "$output"
+            grep -q '"Value": "Alice"' <<< "$output"
             grep -q '"Value": "Carol"' <<< "$output"
           done
+
       # An isolated DOTNET_ROOT that holds only the .NET 10 runtime: the EF Core 10 tool starts, the EF Core 11 build it
       # hands the target to is refused by the .NET host, and the tool turns that into an error that names the .NET 11 runtime.
       - name: Hand off on a host with only the .NET 10 runtime

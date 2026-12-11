@@ -40,17 +40,17 @@ public sealed class HookReminder
 
     private const string CliLinqReminderText =
         """
-        LINQ validation reminder (dotnet-efcore-mcp): you just wrote or changed an EF Core LINQ
+        LINQ validation reminder ({tool}): you just wrote or changed an EF Core LINQ
         query. LINQ that compiles and runs fine in memory can still fail at runtime with an EF Core
         translation error. Before you finish, validate the query against the real EF Core model by
         running the CLI:
 
-        - `dotnet-efcore-mcp cli preview-query-sql` - translate the query and see the SQL without touching the database.
-        - `dotnet-efcore-mcp cli run-query` - execute it read-only against the configured connection.
-        - `dotnet-efcore-mcp cli get-entity-schema` / `search-schema` - confirm entity, navigation, and property names.
+        - `{command} preview-query-sql` - translate the query and see the SQL without touching the database.
+        - `{command} run-query` - execute it read-only against the configured connection.
+        - `{command} get-entity-schema` / `search-schema` - confirm entity, navigation, and property names.
 
-        Pass `--assembly <path-to-built-dll>` and `--connection <name>`, or run `cli load-assembly` and
-        `cli swap-connection` once to remember them. Run `dotnet-efcore-mcp cli --help` to list every operation.
+        Pass `--assembly <path-to-built-dll>` and `--connection <name>`, or run `{command} load-assembly` and
+        `{command} swap-connection` once to remember them. Run `{command} --help` to list every operation.
         """;
 
     private const string EntityReminderText =
@@ -66,15 +66,15 @@ public sealed class HookReminder
 
     private const string CliEntityReminderText =
         """
-        Schema discovery reminder (dotnet-efcore-mcp): you are reading EF Core entity source to work
-        out the model. The dotnet-efcore-mcp CLI answers this directly from the compiled EF Core
+        Schema discovery reminder ({tool}): you are reading EF Core entity source to work
+        out the model. The {tool} CLI answers this directly from the compiled EF Core
         model, including relationships and database column types that the source does not show:
 
-        - `dotnet-efcore-mcp cli search-schema` - find entities and properties by name.
-        - `dotnet-efcore-mcp cli get-entity-schema` - full shape of a single entity, including navigations and keys.
-        - `dotnet-efcore-mcp cli list-entities` - enumerate the entities a DbContext exposes.
+        - `{command} search-schema` - find entities and properties by name.
+        - `{command} get-entity-schema` - full shape of a single entity, including navigations and keys.
+        - `{command} list-entities` - enumerate the entities a DbContext exposes.
 
-        Pass `--assembly <path-to-built-dll>`, or run `cli load-assembly` once to remember it.
+        Pass `--assembly <path-to-built-dll>`, or run `{command} load-assembly` once to remember it.
         """;
 
     private readonly HookSessionStore _store;
@@ -205,10 +205,14 @@ public sealed class HookReminder
     // The CLI-only build has no MCP tools to point the agent at.
     private static bool UsesCli(HookSessionState state) => state.UsesCli || PackageVersionProvider.IsCliOnly;
 
-    private static string ForThisBuild(string reminder) =>
-        PackageVersionProvider.IsCliOnly
-            ? reminder.Replace("`dotnet-efcore-mcp cli ", $"`{PackageVersionProvider.GetToolCommand()} ", StringComparison.Ordinal)
-            : reminder;
+    private static string ForThisBuild(string reminder)
+    {
+        var tool = PackageVersionProvider.GetToolCommand();
+        var command = PackageVersionProvider.IsCliOnly ? tool : $"{tool} cli";
+        return reminder
+            .Replace("{tool}", tool, StringComparison.Ordinal)
+            .Replace("{command}", command, StringComparison.Ordinal);
+    }
 
     private static string? SelectReminder(HookSessionState state, DateTimeOffset now)
     {
