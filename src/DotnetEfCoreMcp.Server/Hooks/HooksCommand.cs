@@ -285,8 +285,8 @@ public static class HooksCommand
 
     private static void WriteUsage(TextWriter writer)
     {
-        var command = Updates.PackageVersionProvider.GetToolCommand();
-        var package = Updates.PackageVersionProvider.GetPackageId();
+        var command = PackageVersionProvider.GetToolCommand();
+        var package = PackageVersionProvider.GetPackageId();
         writer.WriteLine(
             $"""
             Usage: {command} hooks <command> [options]
