@@ -20,6 +20,23 @@ public static class FixturePaths
     /// server process rather than call into it in-process.</summary>
     public static string ServerDllPath => GetSourceProjectDllPath("DotnetEfCoreMcp.Server", "DotnetEfCoreMcp.Server.dll");
 
+    /// <summary>The CLI-only flavour of the server (<c>DotNetEfCore.Cli</c>, command <c>efcore-cli</c>), built by the test project into the <c>cli</c> artifacts root.</summary>
+    public static string CliOnlyServerDllPath => GetCliOnlyServerDllPath();
+
+    private static string GetCliOnlyServerDllPath()
+    {
+        var artifactsRoot = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", ".."));
+        foreach (var config in new[] { "debug", "release" })
+        {
+            var candidate = Path.Combine(artifactsRoot, "cli", "bin", "DotnetEfCoreMcp.Server", config, "DotnetEfCoreMcp.Server.dll");
+            if (File.Exists(candidate))
+            {
+                return candidate;
+            }
+        }
+
+        throw new FileNotFoundException($"The CLI-only server build was not found under {Path.Combine(artifactsRoot, "cli")}. Build the test project first; it builds the server with -p:CliOnly=true.");
+    }
     private static string GetQueryHostDllPath()
         => GetSourceProjectDllPath("DotnetEfCoreMcp.QueryHost", "DotnetEfCoreMcp.QueryHost.dll");
 

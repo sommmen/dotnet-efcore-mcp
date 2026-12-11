@@ -29,12 +29,22 @@ public sealed record EfCoreSurfaceOptions
 }
 
 /// <summary>Hosts the one tool set as an MCP server (no arguments) and as a plain CLI
-/// (<c>dotnet-efcore-mcp cli &lt;operation&gt; ...</c>) on dotnet-agent-surface.</summary>
+/// (<c>dotnet-efcore-mcp cli &lt;operation&gt; ...</c>) on dotnet-agent-surface. The CLI-only build
+/// (<c>efcore-cli &lt;operation&gt; ...</c>) makes the CLI the default surface.</summary>
 public static class EfCoreSurface
 {
     public const string ExecutableName = "dotnet-efcore-mcp";
 
     public const string CliVerb = "cli";
+
+    /// <summary>Verb that starts the stdio MCP server in the CLI-only build, where no argument means the CLI. The cross-major
+    /// hand-off uses it to reach the matching build; it is not part of the CLI contract.</summary>
+    public const string McpVerb = "mcp";
+
+    /// <summary>Session state lives under one name for every build, so the packages share sessions.</summary>
+    private const string SessionAppName = ExecutableName;
+
+    private static readonly string[] HostVerbs = [HooksCommand.VerbName, OnboardCommand.VerbName, VersionCommand.VerbName, McpVerb];
 
     /// <summary>Overrides the per-user state root that holds CLI sessions. Windows ignores LOCALAPPDATA
     /// overrides, so a spawned process can only be isolated through this variable.</summary>
@@ -54,6 +64,11 @@ public static class EfCoreSurface
     public static Task<int> RunAsync(string[] args, EfCoreSurfaceOptions? options = null, CancellationToken cancellationToken = default)
     {
         options ??= new EfCoreSurfaceOptions();
+        if (PackageVersionProvider.IsCliOnly && !StartsWithHostVerb(args))
+        {
+            args = [CliVerb, .. args];
+        }
+
         var isCli = args.Length > 0 && args[0].Equals(CliVerb, StringComparison.OrdinalIgnoreCase);
 
         Dictionary<string, string> configOverrides = new(StringComparer.OrdinalIgnoreCase);
@@ -77,19 +92,21 @@ public static class EfCoreSurface
         Dictionary<string, string> configOverrides,
         EfCoreSurfaceOptions options)
     {
-        app.ExecutableName = ExecutableName;
+        var cliOnly = PackageVersionProvider.IsCliOnly;
+        var command = PackageVersionProvider.GetToolCommand();
+        app.ExecutableName = command;
         app.CliVerb = CliVerb;
-        app.McpVerb = null;
-        app.DefaultSurface = AgentSurface.Mcp;
-        app.SkillName = "dotnet-efcore-mcp-cli";
-        app.SkillDescription = "Query an existing EF Core application's database and inspect its EF Core model with the dotnet-efcore-mcp CLI.";
+        app.McpVerb = cliOnly ? McpVerb : null;
+        app.DefaultSurface = cliOnly ? AgentSurface.Cli : AgentSurface.Mcp;
+        app.SkillName = cliOnly ? command : "dotnet-efcore-mcp-cli";
+        app.SkillDescription = $"Query an existing EF Core application's database and inspect its EF Core model with the {command} CLI.";
         app.Output = options.Output;
         app.Error = options.Error;
         app.Input = options.Input;
         app.HandleCancelKeyPress = options.HandleCancelKeyPress;
         app.ConfigureSession(session =>
         {
-            session.AppName = ExecutableName;
+            session.AppName = SessionAppName;
             session.StateDirectory = options.SessionStateDirectory ?? Environment.GetEnvironmentVariable(SessionStateDirectoryVariable);
             session.SensitiveKeys.Add(ToolSessionKeys.CursorKey);
         });
@@ -127,6 +144,12 @@ public static class EfCoreSurface
                 catalogOptions.ResolveTargetsFromServices = true;
             }));
     }
+
+    private static bool StartsWithHostVerb(string[] args) =>
+        args.Length > 0
+        && (args[0].Equals(CliVerb, StringComparison.OrdinalIgnoreCase)
+            || args[0] is "--version" or "-v"
+            || HostVerbs.Contains(args[0], StringComparer.Ordinal));
 
     private static void ConfigureCli(AgentSurfaceApplication app, string[] args, Dictionary<string, string> configOverrides)
     {

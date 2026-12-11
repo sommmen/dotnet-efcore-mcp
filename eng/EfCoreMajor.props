@@ -16,4 +16,14 @@
     <EfFlavourToolCommandName>dotnet-efcore-mcp-ef$(EfCoreMajor)</EfFlavourToolCommandName>
   </PropertyGroup>
 
+  <!-- `-p:CliOnly=true` builds the same sources as a CLI-only tool: no McpServer package type, no MCP registry
+       manifest, and the CLI is the default surface. It has its own id and command per EF Core major, so
+       DotNetEfCore.Cli (efcore-cli) and DotNetEfCore.Cli.EfCore11 (efcore-cli-ef11) install side by side. -->
+  <PropertyGroup Condition="'$(CliOnly)' == 'true'">
+    <EfFlavourPackageId Condition="'$(EfCoreMajor)' == '10'">DotNetEfCore.Cli</EfFlavourPackageId>
+    <EfFlavourPackageId Condition="'$(EfCoreMajor)' != '10'">DotNetEfCore.Cli.EfCore$(EfCoreMajor)</EfFlavourPackageId>
+    <EfFlavourToolCommandName Condition="'$(EfCoreMajor)' == '10'">efcore-cli</EfFlavourToolCommandName>
+    <EfFlavourToolCommandName Condition="'$(EfCoreMajor)' != '10'">efcore-cli-ef$(EfCoreMajor)</EfFlavourToolCommandName>
+  </PropertyGroup>
+
 </Project>

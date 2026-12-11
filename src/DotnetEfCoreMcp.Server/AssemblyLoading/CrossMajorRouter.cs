@@ -407,9 +407,29 @@ internal sealed class CrossMajorRouter(
         return OperationInvocationResult.Success(formatter.Format(new { defaultTargetName = Display(defaultName), targets }));
     }
 
-    internal static string ChildPackage(int major) => major == 10 ? "DotnetEfCoreMcp.Server" : $"DotnetEfCoreMcp.Server.EfCore{major}";
+    // A CLI-only build hands off to the CLI-only build of the other major, never to the MCP packages, which it does not require to be installed.
+    internal static string ChildPackage(int major) => ChildPackage(major, PackageVersionProvider.IsCliOnly);
 
-    internal static string ChildCommand(int major) => major == 10 ? "dotnet-efcore-mcp" : $"dotnet-efcore-mcp-ef{major}";
+    internal static string ChildCommand(int major) => ChildCommand(major, PackageVersionProvider.IsCliOnly);
+
+    internal static string ChildPackage(int major, bool cliOnly) => (cliOnly, major) switch
+    {
+        (true, 10) => "DotNetEfCore.Cli",
+        (true, _) => $"DotNetEfCore.Cli.EfCore{major}",
+        (false, 10) => "DotnetEfCoreMcp.Server",
+        _ => $"DotnetEfCoreMcp.Server.EfCore{major}",
+    };
+
+    internal static string ChildCommand(int major, bool cliOnly) => (cliOnly, major) switch
+    {
+        (true, 10) => "efcore-cli",
+        (true, _) => $"efcore-cli-ef{major}",
+        (false, 10) => "dotnet-efcore-mcp",
+        _ => $"dotnet-efcore-mcp-ef{major}",
+    };
+
+    // The CLI-only build starts the CLI without arguments, so the child has to be told to serve MCP over stdio.
+    private static string[] ChildServeArguments => PackageVersionProvider.IsCliOnly ? [Cli.EfCoreSurface.McpVerb] : [];
 
     private static async Task<CallToolResult?> EnsureLoadedAsync(ChildServer child, string path, bool force, CancellationToken cancellationToken)
     {
@@ -539,7 +559,7 @@ internal sealed class CrossMajorRouter(
         var executable = Path.Combine(tools, OperatingSystem.IsWindows() ? ChildCommand(major) + ".exe" : ChildCommand(major));
         if (File.Exists(executable))
         {
-            return (executable, []);
+            return (executable, ChildServeArguments);
         }
 
         var autoInstall = ShippedMajors.Contains(major) && (configuration.GetValue<bool?>(AutoInstallKey)
@@ -554,6 +574,12 @@ internal sealed class CrossMajorRouter(
         if (Environment.GetEnvironmentVariable("DOTNET_EFCORE_MCP_NUGET_SOURCE") is { Length: > 0 } source)
         {
             arguments.AddRange(["--add-source", source]);
+        }
+
+        if (ChildServeArguments is { Length: > 0 } serve)
+        {
+            arguments.Add("--");
+            arguments.AddRange(serve);
         }
 
         return ("dotnet", [.. arguments]);

@@ -285,9 +285,11 @@ public static class HooksCommand
 
     private static void WriteUsage(TextWriter writer)
     {
+        var command = Updates.PackageVersionProvider.GetToolCommand();
+        var package = Updates.PackageVersionProvider.GetPackageId();
         writer.WriteLine(
-            """
-            Usage: dotnet-efcore-mcp hooks <command> [options]
+            $"""
+            Usage: {command} hooks <command> [options]
 
             Installs agent hooks that announce this MCP server at session start, remind the agent
             to validate EF Core LINQ with it after writing a query, and to use schema discovery
@@ -317,7 +319,7 @@ public static class HooksCommand
               codex     ~/.codex/hooks.json
 
             Example:
-              dnx DotnetEfCoreMcp.Server --yes --prerelease -- hooks install --client all
+              dnx {package} --yes --prerelease -- hooks install --client all
             """);
     }
 }

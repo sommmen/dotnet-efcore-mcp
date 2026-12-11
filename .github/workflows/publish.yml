@@ -76,6 +76,16 @@ jobs:
         working-directory: eng/sdk11
         run: dotnet pack "${{ github.workspace }}/src/DotnetEfCoreMcp.Server/DotnetEfCoreMcp.Server.csproj" --no-build --configuration Release -p:EfCoreMajor=11 --output "${{ github.workspace }}/artifacts"
 
+      # The CLI-only tools, DotNetEfCore.Cli (efcore-cli) and DotNetEfCore.Cli.EfCore11 (efcore-cli-ef11), are the same
+      # source built with -p:CliOnly=true: no McpServer package type, no MCP registry manifest and no npm launcher. They
+      # build into their own artifacts root (.a/cli) and restore on their own, so they are packed here with a build of their own.
+      - name: Pack CLI-only tools
+        run: dotnet pack src/DotnetEfCoreMcp.Server/DotnetEfCoreMcp.Server.csproj --configuration Release -p:CliOnly=true --output ./artifacts
+
+      - name: Pack CLI-only tool (EF Core 11 flavour)
+        working-directory: eng/sdk11
+        run: dotnet pack "${{ github.workspace }}/src/DotnetEfCoreMcp.Server/DotnetEfCoreMcp.Server.csproj" --configuration Release -p:EfCoreMajor=11 -p:CliOnly=true --output "${{ github.workspace }}/artifacts"
+
       - name: Publish to GitHub Packages
         run: |
           foreach ($file in (Get-ChildItem ./artifacts -Recurse -Filter *.nupkg)) {
@@ -94,8 +104,9 @@ jobs:
         id: npm-version
         shell: pwsh
         run: |
-          $nupkg = Get-ChildItem ./artifacts -Recurse -Filter 'DotnetEfCoreMcp.Server.*.nupkg' |
-            Where-Object { $_.Name -notlike '*.symbols.nupkg' -and $_.Name -notlike '*.EfCore*' } |
+          # The EF Core 10 MCP package only: the version-shaped suffix excludes the .EfCore11 flavour and the DotNetEfCore.Cli tools.
+          $nupkg = Get-ChildItem ./artifacts -Recurse -Filter '*.nupkg' |
+            Where-Object { $_.Name -match '^DotnetEfCoreMcp\.Server\.\d' -and $_.Name -notlike '*.symbols.nupkg' } |
             Select-Object -First 1
           if (-not $nupkg) {
             throw "Could not find the DotnetEfCoreMcp.Server nupkg to determine the package version."

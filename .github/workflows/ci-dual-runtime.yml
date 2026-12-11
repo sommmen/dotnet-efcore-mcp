@@ -55,6 +55,13 @@ jobs:
           cd eng/sdk11
           dotnet pack "${{ github.workspace }}/src/DotnetEfCoreMcp.Server/DotnetEfCoreMcp.Server.csproj" --no-build --configuration Release -p:EfCoreMajor=11 --output "$RUNNER_TEMP/pkg11"
 
+      # The CLI-only tools (DotNetEfCore.Cli, DotNetEfCore.Cli.EfCore11) are separate packs of the same source with
+      # -p:CliOnly=true; they go into the same two feeds because the two flavours' ids never collide.
+      - name: Pack both CLI-only tool packages
+        run: |
+          dotnet pack src/DotnetEfCoreMcp.Server/DotnetEfCoreMcp.Server.csproj --configuration Release -p:CliOnly=true --output "$RUNNER_TEMP/pkg10"
+          cd eng/sdk11
+          dotnet pack "${{ github.workspace }}/src/DotnetEfCoreMcp.Server/DotnetEfCoreMcp.Server.csproj" --configuration Release -p:EfCoreMajor=11 -p:CliOnly=true --output "$RUNNER_TEMP/pkg11"
       # Runs outside the checkout (its nuget.config source mapping rejects --add-source) with a config that
       # lists only the two local feeds, so NuGet.org can never supply a different version of the tools.
       - name: Install both tools side by side
@@ -75,6 +82,10 @@ jobs:
           export PATH="$PATH:$HOME/.dotnet/tools"
           dotnet-efcore-mcp version
           dotnet-efcore-mcp-ef11 version
+          dotnet tool install --global DotNetEfCore.Cli --configfile local-feeds.nuget.config --prerelease
+          dotnet tool install --global DotNetEfCore.Cli.EfCore11 --configfile local-feeds.nuget.config --prerelease
+          efcore-cli version
+          efcore-cli-ef11 version
 
       - name: Create a Sqlite database for the hand-off checks
         run: |
@@ -122,6 +133,26 @@ jobs:
           grep -q '"Value": "Alice"' <<< "$output"
           grep -q '"Value": "Carol"' <<< "$output"
 
+      # The CLI-only tools hand a target of the other major to the matching CLI-only package, never to the MCP server packages.
+      - name: Hand off between the CLI-only tools
+        run: |
+          for pair in "efcore-cli:ef11:11" "efcore-cli-ef11:bin:10"; do
+            IFS=: read -r tool root major <<< "$pair"
+            if [ "$root" = "ef11" ]; then assembly="$GITHUB_WORKSPACE/.a/ef11/bin/SampleApp/release/SampleApp.dll"; else assembly="$GITHUB_WORKSPACE/.a/bin/SampleApp/release/SampleApp.dll"; fi
+            status=0
+            output=$("$HOME/.dotnet/tools/$tool" \
+              --config "Connections:Dev:ConnectionString=Data Source=$RUNNER_TEMP/handoff.db" \
+              --config Connections:Dev:Provider=Sqlite \
+              --config Connections:Dev:Environment=Development \
+              --config Connections:Dev:AccessPolicy:AllowContexts:0=SampleApp.SampleAppDbContext \
+              --config UpdateCheck:Enabled=false --config ToolOutput:Format=json --session "cli-handoff-$major" \
+              --assembly "$assembly" \
+              run-query --context-name SampleAppDbContext --query "Customers.OrderBy(c => c.Id).Select(c => c.Name)") || status=$?
+            echo "$output"
+            test "$status" -eq 0
+            grep -q '"RowCount": 3' <<< "$output"
+            grep -q '"Value": "Carol"' <<< "$output"
+          done
       # An isolated DOTNET_ROOT that holds only the .NET 10 runtime: the EF Core 10 tool starts, the EF Core 11 build it
       # hands the target to is refused by the .NET host, and the tool turns that into an error that names the .NET 11 runtime.
       - name: Hand off on a host with only the .NET 10 runtime

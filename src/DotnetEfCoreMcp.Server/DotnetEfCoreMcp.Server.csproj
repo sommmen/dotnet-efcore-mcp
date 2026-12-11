@@ -19,7 +19,7 @@
     <IsPackable>true</IsPackable>
     <PackAsTool>true</PackAsTool>
     <ToolCommandName>dotnet-efcore-mcp</ToolCommandName>
-    <PackageType>McpServer</PackageType>
+    <PackageType Condition="'$(CliOnly)' != 'true'">McpServer</PackageType>
 
     <Title>DotnetEfCoreMcp.Server</Title>
     <Description>MCP server that reflects over an existing Entity Framework Core application's compiled assembly to expose schema discovery and read-only LINQ-style querying to AI agents, without writing app code.</Description>
@@ -35,6 +35,14 @@
     <Description>$(Description) This build targets EF Core $(EfCoreMajor) ($(EfTargetFramework)) applications.</Description>
   </PropertyGroup>
 
+  <!-- The CLI-only build (-p:CliOnly=true, see eng/EfCoreMajor.props) is the same code as a plain command-line tool for
+       users who do not run an MCP server: no McpServer package type, no MCP registry manifest, CLI as the default surface. -->
+  <PropertyGroup Condition="'$(CliOnly)' == 'true'">
+    <Title>DotNetEfCore.Cli (EF Core $(EfCoreMajor))</Title>
+    <Description>Command-line tool that reflects over an existing Entity Framework Core application's compiled assembly to inspect its EF Core model and run read-only LINQ-style queries from a shell, a script or an agent that runs shell commands, without writing app code. This build targets EF Core $(EfCoreMajor) ($(EfTargetFramework)) applications.</Description>
+    <PackageTags>cli;entity-framework-core;ef-core;dotnet;ai</PackageTags>
+  </PropertyGroup>
+
   <ItemGroup>
     <InternalsVisibleTo Include="DotnetEfCoreMcp.Server.Tests.Unit" />
   </ItemGroup>
@@ -47,6 +55,8 @@
     <ItemGroup>
       <AssemblyMetadata Include="NuGetPackageVersion" Value="$(PackageVersion)" />
       <AssemblyMetadata Include="NuGetPackageId" Value="$(PackageId)" />
+      <AssemblyMetadata Include="DefaultSurface" Value="Cli" Condition="'$(CliOnly)' == 'true'" />
+      <AssemblyMetadata Include="ToolCommandName" Value="$(ToolCommandName)" Condition="'$(CliOnly)' == 'true'" />
     </ItemGroup>
   </Target>
 
@@ -100,7 +110,7 @@
     <!-- Nerdbank.GitVersioning automatically replaces 0.0.0-placeholder in this file with the
          actual computed package version at pack time. -->
     <None Include=".mcp\server.json" Pack="true" PackagePath="/.mcp/" Condition="'$(EfFlavourPackageId)' == ''" />
-    <None Include=".mcp\server.ef$(EfCoreMajor).json" Pack="true" PackagePath="/.mcp/server.json" Condition="'$(EfFlavourPackageId)' != ''" />
+    <None Include=".mcp\server.ef$(EfCoreMajor).json" Pack="true" PackagePath="/.mcp/server.json" Condition="'$(EfFlavourPackageId)' != '' And '$(CliOnly)' != 'true'" />
   </ItemGroup>
 
   <!--

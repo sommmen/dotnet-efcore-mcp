@@ -52,7 +52,7 @@ public static class OnboardCommand
         var root = ResolveRepositoryRoot(args);
         var status = CreateInspector(args).Inspect(root);
 
-        output.WriteLine($"dotnet-efcore-mcp onboarding for {status.Workspace}");
+        output.WriteLine($"{Updates.PackageVersionProvider.GetToolCommand()} onboarding for {status.Workspace}");
         output.WriteLine();
         output.WriteLine("Hooks (announce the server at session start; remind the agent to validate LINQ):");
 
@@ -272,9 +272,11 @@ public static class OnboardCommand
 
     private static void WriteUsage(TextWriter writer)
     {
+        var command = Updates.PackageVersionProvider.GetToolCommand();
+        var package = Updates.PackageVersionProvider.GetPackageId();
         writer.WriteLine(
-            """
-            Usage: dotnet-efcore-mcp onboard [command] [options]
+            $"""
+            Usage: {command} onboard [command] [options]
 
             Sets up the optional agent integrations that ship with this MCP server. Everything here
             is opt-in, and `status` (the default) only reads.
@@ -298,10 +300,10 @@ public static class OnboardCommand
               --force           Replace an existing dotnet-efcore-mcp install.
 
             Examples:
-              dnx DotnetEfCoreMcp.Server --yes --prerelease -- onboard status
-              dnx DotnetEfCoreMcp.Server --yes --prerelease -- onboard install
-              dnx DotnetEfCoreMcp.Server --yes --prerelease -- onboard install --scope user
-              dnx DotnetEfCoreMcp.Server --yes --prerelease -- onboard install --what skills
+              dnx {package} --yes --prerelease -- onboard status
+              dnx {package} --yes --prerelease -- onboard install
+              dnx {package} --yes --prerelease -- onboard install --scope user
+              dnx {package} --yes --prerelease -- onboard install --what skills
             """);
     }
 }

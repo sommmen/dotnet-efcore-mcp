@@ -59,7 +59,7 @@ public static class VersionCommand
         var version = PackageVersionProvider.GetPackageVersion();
         var method = new InstallMethodDetector().Detect();
 
-        output.WriteLine($"dotnet-efcore-mcp {version ?? "(unknown - built without packaging metadata)"}");
+        output.WriteLine($"{PackageVersionProvider.GetToolCommand()} {version ?? "(unknown - built without packaging metadata)"}");
         output.WriteLine($"Installed via:   {Describe(method)}");
 
         if (version is null)
@@ -149,7 +149,7 @@ public static class VersionCommand
 
     private static void WriteUsage(TextWriter output)
     {
-        output.WriteLine("Usage: dotnet-efcore-mcp version [--check-updates]");
+        output.WriteLine($"Usage: {PackageVersionProvider.GetToolCommand()} version [--check-updates]");
         output.WriteLine();
         output.WriteLine("Reports the running version, how this server was installed, and how to upgrade it.");
         output.WriteLine();

@@ -47,6 +47,8 @@ Build the target project first, then ask the agent to list its contexts. Check t
 
 **Requirements:** the .NET 10 runtime (the SDK installs it) for the EF Core 10 build, `DotnetEfCoreMcp.Server`; the .NET 11 runtime for the EF Core 11 build, `DotnetEfCoreMcp.Server.EfCore11`. A machine with both installed can install both packages side by side; the server hands a target of the other EF Core major to the matching build. You also need a target project that has an EF Core `DbContext` and is already built. The EF Core major version of the target must match the server build you run (EF Core 10 or 11; see [Install](docs/install.md#choose-the-build-that-matches-your-ef-core-version)).
 
+**Only need the CLI?** `dotnet tool install --global DotNetEfCore.Cli --prerelease` installs `efcore-cli` (EF Core 11: `DotNetEfCore.Cli.EfCore11`, `efcore-cli-ef11`), the same tool set with the CLI as its default surface and no MCP server; see [Choose MCP or CLI](docs/cli.md#cli-only-package).
+
 ## Where next
 
 | I want to... | Go to |

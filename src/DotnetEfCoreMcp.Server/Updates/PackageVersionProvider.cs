@@ -21,6 +21,13 @@ public static class PackageVersionProvider
 
     internal const string PackageIdMetadataKey = "NuGetPackageId";
 
+    internal const string DefaultSurfaceMetadataKey = "DefaultSurface";
+
+    internal const string ToolCommandMetadataKey = "ToolCommandName";
+
+    /// <summary>Command of the default (EF Core 10) MCP build; also the fallback for unpackaged builds.</summary>
+    internal const string DefaultToolCommand = "dotnet-efcore-mcp";
+
     /// <summary>Package id of the default (EF Core 10) build; also the fallback for unpackaged builds.</summary>
     internal const string DefaultPackageId = "DotnetEfCoreMcp.Server";
 
@@ -35,6 +42,26 @@ public static class PackageVersionProvider
             .FirstOrDefault(attribute => attribute.Key == PackageIdMetadataKey)?.Value is { Length: > 0 } packageId
             ? packageId
             : DefaultPackageId;
+
+    /// <summary>
+    /// Whether this is the CLI-only build (<c>DotNetEfCore.Cli</c>), which starts the command-line surface by default
+    /// and ships no MCP server package type.
+    /// </summary>
+    public static bool IsCliOnly => HasCliOnlyMetadata(typeof(PackageVersionProvider).Assembly);
+
+    internal static bool HasCliOnlyMetadata(Assembly assembly) =>
+        string.Equals(ReadMetadata(assembly, DefaultSurfaceMetadataKey), "Cli", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>The command a user types to run this build: <c>efcore-cli</c> for the CLI-only build, else <c>dotnet-efcore-mcp</c>.</summary>
+    public static string GetToolCommand() => GetToolCommand(typeof(PackageVersionProvider).Assembly);
+
+    internal static string GetToolCommand(Assembly assembly) =>
+        HasCliOnlyMetadata(assembly) && ReadMetadata(assembly, ToolCommandMetadataKey) is { Length: > 0 } command
+            ? command
+            : DefaultToolCommand;
+
+    private static string? ReadMetadata(Assembly assembly, string key) =>
+        assembly.GetCustomAttributes<AssemblyMetadataAttribute>().FirstOrDefault(attribute => attribute.Key == key)?.Value;
 
     /// <summary>
     /// Returns the NuGet package version of the running build.

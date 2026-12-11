@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using DotnetEfCoreMcp.Server.Onboarding;
+using DotnetEfCoreMcp.Server.Updates;
 
 namespace DotnetEfCoreMcp.Server.Hooks;
 
@@ -158,7 +159,7 @@ public sealed class HookReminder
 
         _store.Save(call.SessionId, state);
 
-        return BuildResponse(reminder, client);
+        return BuildResponse(ForThisBuild(reminder), client);
     }
 
     /// <summary>
@@ -201,6 +202,14 @@ public sealed class HookReminder
 
     private static string EmptyResponse => "{}";
 
+    // The CLI-only build has no MCP tools to point the agent at.
+    private static bool UsesCli(HookSessionState state) => state.UsesCli || PackageVersionProvider.IsCliOnly;
+
+    private static string ForThisBuild(string reminder) =>
+        PackageVersionProvider.IsCliOnly
+            ? reminder.Replace("`dotnet-efcore-mcp cli ", $"`{PackageVersionProvider.GetToolCommand()} ", StringComparison.Ordinal)
+            : reminder;
+
     private static string? SelectReminder(HookSessionState state, DateTimeOffset now)
     {
         if (state.LastReminderAt is { } last && now - last < ReminderCooldown)
@@ -211,11 +220,11 @@ public sealed class HookReminder
         // LINQ validation is the primary goal, so it wins whenever both are pending.
         if (state.PendingLinqWrites >= LinqWriteThreshold)
         {
-            return state.UsesCli ? CliLinqReminderText : LinqReminderText;
+            return UsesCli(state) ? CliLinqReminderText : LinqReminderText;
         }
 
         return state.PendingEntityReads >= EntityReadThreshold
-            ? state.UsesCli ? CliEntityReminderText : EntityReminderText
+            ? UsesCli(state) ? CliEntityReminderText : EntityReminderText
             : null;
     }
 

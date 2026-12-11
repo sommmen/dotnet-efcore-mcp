@@ -32,7 +32,7 @@ public sealed record UpdateCheckResult(
     /// whether to upgrade.
     /// </remarks>
     public string? Notice => UpdateAvailable
-        ? $"A newer version of dotnet-efcore-mcp is available: {InstalledVersion} -> {LatestVersion}. "
+        ? $"A newer version of {PackageVersionProvider.GetToolCommand()} is available: {InstalledVersion} -> {LatestVersion}. "
           + $"To upgrade, run: {UpgradeCommand}"
         : null;
 
