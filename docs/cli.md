@@ -83,11 +83,43 @@ dotnet-efcore-mcp cli session show     # where the state lives; `session clear` 
 
 The session defaults to one per working directory; override it with `--session <id>` or
 `DOTNET_EFCORE_MCP_SESSION`. `run_query` cursors also work across calls (the session keeps a stable
-signing key unless you configure `QueryExecution:CursorSigningKey`). Each call still reloads the
-assembly, so per-call latency is higher than a warm MCP server; a background daemon is future work.
+signing key unless you configure `QueryExecution:CursorSigningKey`). Each call reloads the
+assembly, so per-call latency is higher than a warm MCP server; the opt-in [daemon](#daemon) removes that.
 
 **CLI-mode differences.** No background services run (no reload watcher, update check or telemetry
 export; use `dotnet-efcore-mcp version --check-updates`). `QueryExecution:Mode=Pooled` runs as `Auto`.
 `dotnet-efcore-mcp cli skill generate --out-dir <dir>` writes an agent skill that documents the CLI.
 Connections, access policies and every gate (`RawSqlExecution:Enabled`, `EntityMutations:Enabled`,
 `Migrations:Enabled`) are configured exactly as for MCP.
+
+## Daemon
+
+A plain `cli` call is a short-lived process that reloads the target assembly and warms Roslyn and EF Core every time. The opt-in
+daemon keeps one warm background process per user, and a `cli` call becomes a thin client that sends it the operation and prints the
+result. Nothing changes unless you opt in.
+
+```powershell
+dotnet-efcore-mcp cli daemon start          # optional: the first --daemon call starts it anyway
+dotnet-efcore-mcp cli --daemon run-query --assembly .\MyApp\bin\Debug\net10.0\MyApp.dll --connection Dev `
+  --context-name AppDbContext --query "Orders.Take(5)"
+dotnet-efcore-mcp cli daemon status         # running or stopped, pid, reload count; never starts it
+dotnet-efcore-mcp cli daemon stop
+```
+
+- **Opt in** with `--daemon` on one call (before or after the operation), or `--config Cli:Daemon=auto` / `DOTNETEFCOREMCP_Cli__Daemon=auto` for every
+  call. `Cli:Daemon` is `off` (the default) or `auto`; anything else is a usage error (exit 2). `efcore-cli` works the same way.
+- **Same result.** The daemon runs the same pipeline as a plain call, so stdout, stderr and the exit code are identical (`0`, `1`, `2`, `130`).
+  Plain and daemon calls share the one session file, so `load-assembly`, `select-target`, `swap-connection` and cursors carry over between them.
+- **Lifecycle.** A `--daemon` call starts the daemon when none is running and recovers when it was killed. The daemon exits after
+  `Cli:DaemonIdleMinutes` without a call (default `15`, from `0.02` to one week) and on `daemon stop`. A daemon from a different package
+  version or flavour is replaced by the next `start` or `--daemon` call.
+- **Warm build.** Before each call the daemon compares the target assembly's path, size and last-write time with the last load; a rebuilt target is
+  reloaded and its pooled query workers retired before the call runs.
+- **Security.** The only transport is a named pipe restricted to the current user (`PipeOptions.CurrentUserOnly`); there is no TCP listener and no
+  token. The pipe name is derived from the user and the session state directory (`DOTNETEFCOREMCP_SESSION_STATE_DIR`, else the default per-user
+  location), so another state directory gets its own daemon. A request carries only the operation's arguments, the working directory and
+  stdin when the call reads it; connection strings never leave the daemon's side.
+- **Connections come from the daemon's environment.** The daemon inherits user secrets and `DOTNETEFCOREMCP_` environment variables from the process that
+  started it, so change them and run `daemon stop` before the next call. A `--config` override that would carry a secret (a key under `Connections:`, or
+  containing `ConnectionString`, `Password`, `Secret` or `Key`) is rejected with exit 2 before anything is sent; configure it server-side or run without `--daemon`.
+- **Query execution.** Inside the daemon `QueryExecution:Mode=Auto` resolves to `Pooled`, so query workers stay warm between calls.

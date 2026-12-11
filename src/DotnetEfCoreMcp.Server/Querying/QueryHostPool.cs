@@ -97,18 +97,19 @@ public sealed class QueryHostPool(
         ConnectionRegistryEntry entry,
         DatabaseProvider provider,
         QueryRequest request,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        QueryExecutionOptions? executionOptions = null)
     {
-        var worker = await CheckoutWorkerAsync(target, cancellationToken).ConfigureAwait(false);
+        var worker = await CheckoutWorkerAsync(target, executionOptions, cancellationToken).ConfigureAwait(false);
         if (worker is null)
         {
             Interlocked.Increment(ref _fallbackExecutions);
-            return await fallbackExecutor.ExecuteAsync(target, contextType, entry, provider, request, cancellationToken).ConfigureAwait(false);
+            return await FallbackFor(executionOptions).ExecuteAsync(target, contextType, entry, provider, request, cancellationToken).ConfigureAwait(false);
         }
 
         try
         {
-            return await worker.ExecuteAsync(contextType, entry, provider, request, cancellationToken).ConfigureAwait(false);
+            return await worker.ExecuteAsync(contextType, entry, provider, request, cancellationToken, executionOptions).ConfigureAwait(false);
         }
         finally
         {
@@ -122,23 +123,59 @@ public sealed class QueryHostPool(
         ConnectionRegistryEntry entry,
         DatabaseProvider provider,
         QueryRequest request,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        QueryExecutionOptions? executionOptions = null)
     {
-        var worker = await CheckoutWorkerAsync(target, cancellationToken).ConfigureAwait(false);
+        var worker = await CheckoutWorkerAsync(target, executionOptions, cancellationToken).ConfigureAwait(false);
         if (worker is null)
         {
             Interlocked.Increment(ref _fallbackExecutions);
-            return await fallbackExecutor.PreviewSqlAsync(target, contextType, entry, provider, request, cancellationToken).ConfigureAwait(false);
+            return await FallbackFor(executionOptions).PreviewSqlAsync(target, contextType, entry, provider, request, cancellationToken).ConfigureAwait(false);
         }
 
         try
         {
-            return await worker.PreviewSqlAsync(contextType, entry, provider, request, cancellationToken).ConfigureAwait(false);
+            return await worker.PreviewSqlAsync(contextType, entry, provider, request, cancellationToken, executionOptions).ConfigureAwait(false);
         }
         finally
         {
             await CheckInWorkerAsync(worker, cancellationToken).ConfigureAwait(false);
         }
+    }
+
+    private OutOfProcessRoslynQueryExecutor FallbackFor(QueryExecutionOptions? executionOptions) =>
+        executionOptions is null ? fallbackExecutor : new OutOfProcessRoslynQueryExecutor(executionOptions);
+
+    /// <summary>Retires every idle worker for <paramref name="assemblyPath"/>, whatever build it was started for. The pool key
+    /// only carries the last-write time, so a rebuild that keeps the time but changes the size needs this.</summary>
+    internal async Task RetireTargetAsync(string assemblyPath, CancellationToken cancellationToken = default)
+    {
+        var fullPath = Path.GetFullPath(assemblyPath);
+        if (OperatingSystem.IsWindows())
+            fullPath = fullPath.ToUpperInvariant();
+
+        List<PersistentQueryHostWorker> retired = [];
+        await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            foreach (var key in _workers.Keys.Where(key => PathComparer.Equals(key.TargetAssemblyPath, fullPath)).ToArray())
+            {
+                foreach (var worker in _workers[key].Where(static worker => !worker.IsLeased).ToArray())
+                {
+                    _workers[key].Remove(worker);
+                    worker.MarkForRetirement();
+                    retired.Add(worker);
+                }
+            }
+
+            RemoveEmptyWorkerLists_NoLock();
+        }
+        finally
+        {
+            _gate.Release();
+        }
+
+        await RetireWorkersAsync(retired, cancellationToken).ConfigureAwait(false);
     }
 
     internal async Task<QueryHostPoolSnapshot> GetSnapshotAsync(CancellationToken cancellationToken = default)
@@ -171,7 +208,7 @@ public sealed class QueryHostPool(
         }
     }
 
-    private async Task<PersistentQueryHostWorker?> CheckoutWorkerAsync(LoadedAssemblyHandle target, CancellationToken cancellationToken)
+    private async Task<PersistentQueryHostWorker?> CheckoutWorkerAsync(LoadedAssemblyHandle target, QueryExecutionOptions? executionOptions, CancellationToken cancellationToken)
     {
         var key = CreateKey(target.AssemblyPath);
         List<PersistentQueryHostWorker> workersToRetire = [];
@@ -215,7 +252,7 @@ public sealed class QueryHostPool(
         PersistentQueryHostWorker worker;
         try
         {
-            worker = StartWorker(target, key);
+            worker = StartWorker(target, key, executionOptions ?? options);
         }
         catch
         {
@@ -284,9 +321,9 @@ public sealed class QueryHostPool(
             await RetireWorkerAsync(worker, cancellationToken).ConfigureAwait(false);
     }
 
-    private PersistentQueryHostWorker StartWorker(LoadedAssemblyHandle target, QueryHostPoolKey key)
+    private PersistentQueryHostWorker StartWorker(LoadedAssemblyHandle target, QueryHostPoolKey key, QueryExecutionOptions workerOptions)
     {
-        var host = OutOfProcessRoslynQueryExecutor.ResolveHostConfiguration(options, target);
+        var host = OutOfProcessRoslynQueryExecutor.ResolveHostConfiguration(workerOptions, target);
         var process = new Process
         {
             StartInfo = new ProcessStartInfo("dotnet")
@@ -310,7 +347,7 @@ public sealed class QueryHostPool(
 
         process.Start();
         logger.LogDebug("Started pooled query host worker {ProcessId} for {AssemblyPath}.", process.Id, key.TargetAssemblyPath);
-        return new PersistentQueryHostWorker(key, process, options);
+        return new PersistentQueryHostWorker(key, process, workerOptions);
     }
 
     private async Task RunMaintenanceLoopAsync(CancellationToken cancellationToken)
@@ -520,6 +557,7 @@ public sealed class QueryHostPool(
     internal sealed class PersistentQueryHostWorker(QueryHostPoolKey key, Process process, QueryExecutionOptions options) : IDisposable
     {
         private readonly Task<string> _stderrTask = process.StandardError.ReadToEndAsync();
+        private readonly QueryExecutionOptions _defaultOptions = options;
 
         public QueryHostPoolKey Key { get; } = key;
         public Process Process { get; } = process;
@@ -535,9 +573,11 @@ public sealed class QueryHostPool(
             ConnectionRegistryEntry entry,
             DatabaseProvider provider,
             QueryRequest request,
-            CancellationToken cancellationToken)
+            CancellationToken cancellationToken,
+            QueryExecutionOptions? executionOptions = null)
         {
             LastCallCompletedCleanly = false;
+            var options = executionOptions ?? _defaultOptions;
 
             using var timeoutCts = new CancellationTokenSource(TimeSpan.FromSeconds(entry.CommandTimeoutSeconds) + options.CancellationMargin);
             using var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timeoutCts.Token);
@@ -595,9 +635,11 @@ public sealed class QueryHostPool(
             ConnectionRegistryEntry entry,
             DatabaseProvider provider,
             QueryRequest request,
-            CancellationToken cancellationToken)
+            CancellationToken cancellationToken,
+            QueryExecutionOptions? executionOptions = null)
         {
             LastCallCompletedCleanly = false;
+            var options = executionOptions ?? _defaultOptions;
 
             using var timeoutCts = new CancellationTokenSource(TimeSpan.FromSeconds(entry.CommandTimeoutSeconds) + options.CancellationMargin);
             using var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timeoutCts.Token);
