@@ -111,7 +111,7 @@ dotnet-efcore-mcp cli daemon stop
 - **Same result.** The daemon runs the same pipeline as a plain call, so stdout, stderr and the exit code are identical (`0`, `1`, `2`, `130`).
   Plain and daemon calls share the one session file, so `load-assembly`, `select-target`, `swap-connection` and cursors carry over between them.
 - **Lifecycle.** A `--daemon` call starts the daemon when none is running and recovers when it was killed. The daemon exits after
-  `Cli:DaemonIdleMinutes` without a call (default `15`, a positive number) and on `daemon stop`. A daemon from a different package
+  `Cli:DaemonIdleMinutes` without a call (default `15`, from `0.02` to one week) and on `daemon stop`. A daemon from a different package
   version or flavour is replaced by the next `start` or `--daemon` call.
 - **Warm build.** Before each call the daemon compares the target assembly's path, size and last-write time with the last load; a rebuilt target is
   reloaded and its pooled query workers retired before the call runs.
