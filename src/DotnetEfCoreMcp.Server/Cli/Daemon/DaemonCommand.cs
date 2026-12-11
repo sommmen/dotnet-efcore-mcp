@@ -40,6 +40,11 @@ internal static class DaemonCommand
         var cliArgs = args.Skip(1).Where(static arg => arg != Flag).ToArray();
         var start = OperationCommandLineAdapter.FindCommandStart(cliArgs, EfCoreSurface.CliGlobalOptions);
         var stateRoot = options.SessionStateDirectory ?? Environment.GetEnvironmentVariable(StateDirectoryVariable);
+        if (!string.IsNullOrWhiteSpace(stateRoot))
+        {
+            stateRoot = Path.GetFullPath(stateRoot);
+        }
+
         if (start < cliArgs.Length && cliArgs[start] == Verb)
         {
             return await RunVerbAsync(cliArgs.Skip(start + 1).ToArray(), settings, stateRoot, options, cancellationToken).ConfigureAwait(false);

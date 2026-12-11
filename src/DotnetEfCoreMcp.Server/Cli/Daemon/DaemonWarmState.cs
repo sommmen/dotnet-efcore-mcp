@@ -14,8 +14,7 @@ internal sealed class DaemonWarmState : IAsyncDisposable
     private static readonly AsyncLocal<DaemonWarmState?> CurrentState = new();
     private readonly Dictionary<string, FileSignature> _signatures = new(OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal);
     private readonly List<AssemblyLoaderService> _loaders = [];
-    private QueryHostPool? _pool;
-    private QueryExecutionOptions? _poolOptions;
+    private readonly Dictionary<string, (QueryHostPool Pool, QueryExecutionOptions Options)> _pools = new(OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal);
     private int _reloads;
 
     internal static DaemonWarmState? Current => CurrentState.Value;
@@ -57,15 +56,21 @@ internal sealed class DaemonWarmState : IAsyncDisposable
         }
 
         var shared = options with { CursorSigningKey = "", Mode = QueryExecutionMode.Pooled };
-        if (_pool is null || shared != _poolOptions)
+        // Workers inherit the daemon's working directory when spawned, so each caller directory gets its own pool.
+        var directory = Directory.GetCurrentDirectory();
+        if (!_pools.TryGetValue(directory, out var entry) || shared != entry.Options)
         {
-            _pool?.DisposeAsync().AsTask().GetAwaiter().GetResult();
-            _poolOptions = shared;
-            _pool = new QueryHostPool(shared, new OutOfProcessRoslynQueryExecutor(shared), NullLogger<QueryHostPool>.Instance);
-            _pool.StartAsync(CancellationToken.None).GetAwaiter().GetResult();
+            if (entry.Pool is not null)
+            {
+                entry.Pool.DisposeAsync().AsTask().GetAwaiter().GetResult();
+            }
+
+            var created = new QueryHostPool(shared, new OutOfProcessRoslynQueryExecutor(shared), NullLogger<QueryHostPool>.Instance);
+            created.StartAsync(CancellationToken.None).GetAwaiter().GetResult();
+            _pools[directory] = entry = (created, shared);
         }
 
-        var pool = _pool;
+        var pool = entry.Pool;
         services.AddSingleton(pool);
         services.AddSingleton(provider => new PooledOutOfProcessRoslynQueryExecutor(pool, provider.GetRequiredService<QueryExecutionOptions>() with { Mode = QueryExecutionMode.Pooled }));
     }
@@ -100,10 +105,12 @@ internal sealed class DaemonWarmState : IAsyncDisposable
     public async ValueTask DisposeAsync()
     {
         EndRequest();
-        if (_pool is not null)
+        foreach (var (pool, _) in _pools.Values)
         {
-            await _pool.DisposeAsync().ConfigureAwait(false);
+            await pool.DisposeAsync().ConfigureAwait(false);
         }
+
+        _pools.Clear();
     }
 
     private void OnLoaded(AssemblyLoadedEventArgs args)
@@ -122,9 +129,9 @@ internal sealed class DaemonWarmState : IAsyncDisposable
     {
         Interlocked.Increment(ref _reloads);
         _signatures.Remove(path);
-        if (_pool is not null)
+        foreach (var (pool, _) in _pools.Values.ToArray())
         {
-            await _pool.RetireTargetAsync(path, token).ConfigureAwait(false);
+            await pool.RetireTargetAsync(path, token).ConfigureAwait(false);
         }
     }
 
