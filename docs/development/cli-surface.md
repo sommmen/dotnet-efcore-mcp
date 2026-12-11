@@ -3,8 +3,8 @@
 [← Back to Development Guide](../../DEVELOPMENT.md)
 
 Status: **delivered** (MCP host and CLI on `dotnet-agent-surface` 0.1.77-preview, session-backed equal flows,
-hooks and docs). Open: the background daemon and the CLI-only package (E1), both listed under
-[Future work](#future-work). Tracked as GitHub issues [#231](https://github.com/sommmen/dotnet-efcore-mcp/issues/231) and [#232](https://github.com/sommmen/dotnet-efcore-mcp/issues/232).
+hooks and docs, and the CLI-only package E1). Open: the background daemon, listed under
+[Future work](#future-work). Tracked as GitHub issue [#231](https://github.com/sommmen/dotnet-efcore-mcp/issues/231); the CLI-only package was [#232](https://github.com/sommmen/dotnet-efcore-mcp/issues/232).
 
 The sections below are the original plan and its rationale. Where the shipped design differs, [What was
 delivered](#what-was-delivered) is authoritative.
@@ -26,7 +26,7 @@ delivered](#what-was-delivered) is authoritative.
 ## Future work
 
 - **Daemon / warm server.** Each CLI call reloads the assembly and warms Roslyn and EF Core. A background daemon (the CLI as a thin client to a warm server process) would remove that latency. It needs IPC, lifecycle, auth and stale-build handling, and it can reuse the session state model.
-- **E1: a CLI-only package** (`DotnetEfCore.Cli`, command e.g. `efcore-cli`) with no `McpServer` package type, defaulting to CLI mode. Not started; see E1 below for what it needs.
+- **E1: a CLI-only package** is delivered as `DotNetEfCore.Cli` (`efcore-cli`) and `DotNetEfCore.Cli.EfCore11` (`efcore-cli-ef11`); see [E1 as delivered](#e1-as-delivered).
 - **E2, E3:** `onboard` installing the generated CLI skill, and `--confirm` for mutation and raw-SQL operations.
 - **F3:** share telemetry and redaction through an `IOperationInvocationFilter`.
 
@@ -95,11 +95,9 @@ dotnet-efcore-mcp cli --help
 ```
 
 For users who want "just a CLI", publish a **second, thin tool package** in phase 3. It has id
-`DotnetEfCore.Cli` and a command name such as `efcore-cli` (see E1). It ships the same server build, but with
-no `McpServer` package type. Its apphost defaults to CLI mode. One way to do that is an
-assembly-metadata or `runtimeconfig` switch read before the verb dispatch, so
-`efcore-cli <operation>` works without the `cli` prefix. The npm wrapper gets a matching
-`bin` entry.
+`DotNetEfCore.Cli` and the command `efcore-cli` (see [E1 as delivered](#e1-as-delivered)). It ships the same server
+build, but with no `McpServer` package type and the CLI as its default surface, so `efcore-cli <operation>` works
+without the `cli` prefix.
 
 Phase 1 ships only the `cli` verb in the existing package. It adds no new package, so the
 existing install paths (`dnx`, global/local tool, npm) gain the CLI immediately.
@@ -320,21 +318,43 @@ plan's earlier A-items to those issues, so the C, F and G items can cite them.
 
 ### E. Optional, phase 3
 
-- E1: the `DotnetEfCore.Cli` thin tool package. The id is free on nuget.org; claim it on
-  GitHub Packages early. The command name avoids confusion with Microsoft's `dotnet-ef`, for
-  example `efcore-cli`. It runs in CLI mode by default and has no `McpServer` package type.
-  It needs:
-  - its own exclusion of `.mcp/server.json`
-  - a deliberate decision on bundling QueryHost and skills
-  - `InstallMethodDetector` taught the second package id and its upgrade commands (currently
-    hard-coded to `dotnetefcoremcp.server`)
-  - packing in `publish.yml` with explicit, non-overlapping id globs (today
-    `DotnetEfCoreMcp.Server.*.nupkg` with `-First 1` is fragile)
-  - an npm `bin` entry
+- E1: the `DotNetEfCore.Cli` thin tool package (delivered, see [E1 as delivered](#e1-as-delivered) below).
 - E2: `onboard` installs the generated CLI skill (`what=cli-skill`), following the existing
   `AllowInstall` opt-in.
 - E3: `--confirm` for mutation and raw-SQL operations in CLI mode, via an agent-surface
   confirmation policy.
+
+#### E1 as delivered
+
+`DotNetEfCore.Cli` (`efcore-cli`, EF Core 10) and `DotNetEfCore.Cli.EfCore11` (`efcore-cli-ef11`, EF Core 11) are a
+second flavour of the same `DotnetEfCoreMcp.Server` project, not a new project, versioned in lockstep with the MCP
+packages from `version.json`.
+
+- **Switch.** `-p:CliOnly=true` (declared in `eng/EfCoreMajor.props`, applied in the Server `.csproj`) picks the package id and
+  command per EF Core major, drops `PackageType McpServer`, packs no `.mcp/server*.json`, and embeds assembly metadata
+  `DefaultSurface=Cli` (plus the command name). The build goes to its own artifacts root, `.a/cli` (`.a/ef11/cli` for EF Core 11).
+- **Default surface.** `EfCoreSurface.RunAsync` reads that metadata (`PackageVersionProvider.IsCliOnly`) before verb dispatch. Unless the
+  first argument is a host verb (`cli`, `hooks`, `onboard`, `version`, `mcp`, `--version`), it behaves as if `cli` was given, so
+  `efcore-cli run-query ...` works and no arguments print the operation list. The `cli` verb still works. `efcore-cli mcp` starts the stdio MCP
+  server; it exists only so the cross-major hand-off can reach the matching build, and is not a supported way to run an MCP server.
+- **Cross-major hand-off.** `CrossMajorRouter.ChildPackage` and `ChildCommand` pick the id and command of the running package family
+  (`DotNetEfCore.Cli*` / `efcore-cli*` for a CLI-only build, `DotnetEfCoreMcp.Server*` otherwise). The exact-version rule and the `dnx`
+  auto-install are unchanged. A CLI-only parent starts its child with `mcp`, because the child's default surface is the CLI.
+- **QueryHost and skills: bundled.** The CLI-only package contains the same `queryhost/` and `skills/` folders as the MCP package. Out-of-process
+  query execution needs the QueryHost (the CLI's `run-query` finds it the same way as the MCP server), and `onboard install` installs the bundled
+  skills from the package; a smaller package would break both for no benefit.
+- **`InstallMethodDetector`.** It lives in `src/DotnetEfCoreMcp.Server/Updates` and already derives the package id from the build's
+  `NuGetPackageId` metadata, so the second id needed no change: update notices, `version` and the global/local/`dnx` detection name
+  `DotNetEfCore.Cli`, and the tool manifest check matches it. `version`, the hook reminders, the session-start context and the `hooks` and `onboard`
+  usage text name `efcore-cli` in the CLI-only build.
+- **`dnx` pin and hooks.** `hooks install` pins `dnx <package>@<version> --yes -- hooks ...` to the running build's package id, so a CLI-only
+  install writes `DotNetEfCore.Cli@<version>`. Hook ownership recognises both package families, so installing from one replaces the other's hooks
+  instead of duplicating them. The classifier treats `efcore-cli`, `efcore-cli-ef11` and `DotNetEfCore.Cli` shell calls as CLI use.
+- **Publishing.** `publish.yml` packs both CLI-only ids next to the MCP ids and pushes every nupkg to GitHub Packages and NuGet.org. The npm
+  version stamp now selects the EF Core 10 MCP package with an anchored id-and-version pattern instead of `-First 1`. There is no npm launcher and no
+  MCP registry entry for the CLI-only packages (`Publish-McpRegistry.ps1` only reads nupkgs that carry `.mcp/server.json`).
+- **Tests.** `CliPackageTests` packs the flavour and asserts the `DotnetTool`-only package type, the command and the absent `.mcp/` folder.
+  `CliOnlyProcessTests` runs the built `efcore-cli` next to `dotnet-efcore-mcp cli` and compares their output.
 
 ### F. MCP host onto agent-surface (after #90)
 
@@ -417,7 +437,7 @@ feed, but never commit it. F and G can run in parallel once their upstream issue
 - **agent-surface is the base for both surfaces.** Gaps are fixed upstream (#88–#92), not
   worked around here. The MCP host moves over only once the parity gate passes, so there is
   no regression window.
-- **Make phase 1 a `cli` verb in the existing package.** A separate CLI-only package is E1,
-  because it adds packaging and publish-workflow risk without adding capability.
+- **Make phase 1 a `cli` verb in the existing package.** The separate CLI-only package (E1) came
+  afterwards, because it adds packaging and publish-workflow risk without adding capability.
 - **Keep the MCP flow shape in the CLI through persisted session intent (#91), not a daemon.**
   A daemon is future work.

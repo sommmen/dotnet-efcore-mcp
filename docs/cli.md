@@ -11,6 +11,33 @@ and backed by the same tool implementations (same gates, same redaction, same ou
 
 The MCP server is the default and behaves exactly as before. Every [install path](install.md) gives you both.
 
+## CLI-only package
+
+If you never run an MCP server, install the CLI-only tool instead. It is the same build with the CLI as its default surface, so the
+`cli` verb is not needed, no arguments print the operation list instead of starting a server, and it ships no MCP server package type,
+npm launcher or MCP registry entry. It bundles the same query host and skills, so `run-query` and `onboard install` work the same way.
+
+| EF Core of your target | Package | Command | Needs |
+|---|---|---|---|
+| 10 (`net10.0`) | `DotNetEfCore.Cli` | `efcore-cli` | .NET 10 runtime |
+| 11 (`net11.0`) | `DotNetEfCore.Cli.EfCore11` | `efcore-cli-ef11` | .NET 11 runtime |
+
+```powershell
+dotnet tool install --global DotNetEfCore.Cli --prerelease
+efcore-cli list-contexts --assembly .\MyApp\bin\Debug\net10.0\MyApp.dll
+efcore-cli run-query --assembly .\MyApp\bin\Debug\net10.0\MyApp.dll --connection Dev `
+  --context-name AppDbContext --query "Orders.Where(o => o.Total > 10).Take(5)"
+
+# or without installing
+dnx DotNetEfCore.Cli --prerelease --yes -- list-contexts --assembly .\MyApp\bin\Debug\net10.0\MyApp.dll
+```
+
+`efcore-cli <operation> ...` and `dotnet-efcore-mcp cli <operation> ...` take the same flags, share the same session files and print the
+same output; the host verbs (`version`, `hooks`, `onboard`, `session`, `skill`) are the same too, and name `efcore-cli` in their help, hooks and
+update notices. As with the MCP packages, a target built for the other EF Core major is handed to the matching CLI-only package when it is
+installed (or fetched with `dnx` when `CrossMajor:AutoInstall` is on); it never asks for the MCP packages. Both CLI-only packages install side by
+side, and next to the MCP packages. Use the MCP packages when an MCP client should call the tools.
+
 ```powershell
 # MCP: point your client at the command with no arguments (see [VS Code setup](vscode-setup.md))
 dotnet-efcore-mcp
@@ -30,6 +57,7 @@ How to run the CLI per install method:
 | `dotnet tool install --local` | `dotnet tool run dotnet-efcore-mcp cli <operation> ...` |
 | `dnx` | `dnx DotnetEfCoreMcp.Server --prerelease --yes -- cli <operation> ...` |
 | `npx` | `npx -y dotnet-efcore-mcp cli <operation> ...` |
+| [CLI-only package](#cli-only-package) | `efcore-cli <operation> ...` (no `cli` verb) |
 
 **Global options** (before or after the operation): `--assembly <dll>` (loads the target; exit 1 if it
 cannot be loaded), `--workspace <dir>` (discover the target there; defaults to the current directory when

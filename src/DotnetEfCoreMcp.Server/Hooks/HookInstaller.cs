@@ -33,6 +33,10 @@ public sealed class HookInstaller
     /// <summary>The package id this build invokes. Ownership detection also recognises every other flavour's id.</summary>
     internal static string ManagedPackageId => Updates.PackageVersionProvider.GetPackageId();
 
+    /// <summary>Every package id family that writes hooks, so one build recognises (and replaces) the hooks of the others: the MCP server
+    /// packages and the CLI-only packages, each with its EF Core flavours.</summary>
+    private static readonly string[] KnownPackageIdPrefixes = ["DotnetEfCoreMcp.Server", "DotNetEfCore.Cli"];
+
     /// <summary>Marker property written by earlier builds, still recognized when upgrading.</summary>
     private const string ManagedMarker = "dotnet-efcore-mcp:linq-validation";
 
@@ -454,7 +458,7 @@ public sealed class HookInstaller
         static bool Mentions(JsonNode? node) =>
             node is JsonValue value
             && value.TryGetValue<string>(out var text)
-            && text.Contains(ManagedPackageId, StringComparison.OrdinalIgnoreCase);
+            && KnownPackageIdPrefixes.Any(prefix => text.Contains(prefix, StringComparison.OrdinalIgnoreCase));
     }
 
     private static bool HasManagedHook(JsonObject root, HookClient client)

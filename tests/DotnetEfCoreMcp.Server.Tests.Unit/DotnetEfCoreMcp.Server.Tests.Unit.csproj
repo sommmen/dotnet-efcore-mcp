@@ -67,6 +67,10 @@
     <Exec Command="dotnet build &quot;$(MSBuildThisFileDirectory)..\Fixtures\SplitMigrationsApp\SplitMigrationsApp.csproj&quot; $(FixtureBuildArguments)" WorkingDirectory="$(FixtureBuildWorkingDirectory)" />
     <Exec Command="dotnet build &quot;$(MSBuildThisFileDirectory)..\Fixtures\ModelShapesApp\ModelShapesApp.csproj&quot; $(FixtureBuildArguments)" WorkingDirectory="$(FixtureBuildWorkingDirectory)" />
     <Exec Command="dotnet build &quot;$(MSBuildThisFileDirectory)..\Fixtures\PrivateDepMigrationsApp\PrivateDepMigrationsApp.csproj&quot; $(FixtureBuildArguments)" WorkingDirectory="$(FixtureBuildWorkingDirectory)" />
+    <!-- The CLI-only flavour (-p:CliOnly=true) of the server, built into its own artifacts root (.a/cli), for the process tests
+         that compare efcore-cli with `dotnet-efcore-mcp cli`. -->
+    <Exec Command="dotnet build &quot;$(MSBuildThisFileDirectory)..\..\src\DotnetEfCoreMcp.QueryHost\DotnetEfCoreMcp.QueryHost.csproj&quot; -c $(Configuration) -p:EfCoreMajor=$(EfCoreMajor) -p:CliOnly=true --nologo -v quiet" WorkingDirectory="$(FixtureBuildWorkingDirectory)" />
+    <Exec Command="dotnet build &quot;$(MSBuildThisFileDirectory)..\..\src\DotnetEfCoreMcp.Server\DotnetEfCoreMcp.Server.csproj&quot; -c $(Configuration) -p:EfCoreMajor=$(EfCoreMajor) -p:CliOnly=true --nologo -v quiet" WorkingDirectory="$(FixtureBuildWorkingDirectory)" />
   </Target>
 
 </Project>

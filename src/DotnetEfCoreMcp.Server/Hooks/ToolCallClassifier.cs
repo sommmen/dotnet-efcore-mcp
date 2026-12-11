@@ -242,9 +242,9 @@ public static partial class ToolCallClassifier
             normalized.Contains(fragment.Replace('\\', '/'), StringComparison.Ordinal));
     }
 
-    /// <summary>Matches <c>dotnet-efcore-mcp ... cli ... &lt;query-operation&gt;</c> within one shell command segment.</summary>
+    /// <summary>Matches <c>dotnet-efcore-mcp ... cli ... &lt;query-operation&gt;</c>, or the CLI-only <c>efcore-cli ... &lt;query-operation&gt;</c>, within one shell command segment.</summary>
     [GeneratedRegex(
-        @"(dotnet-efcore-mcp|dotnetefcoremcp\.server)[^|;&\r\n]*?(?<![\w-])cli(?![\w-])[^|;&\r\n]*?(?<![\w-])(run[_-]query|preview[_-]query[_-]sql|run[_-]sql[_-]query|get[_-]schema|search[_-]schema|get[_-]entity[_-]schema|list[_-]entities)(?![\w-])",
+        @"(?:(dotnet-efcore-mcp|dotnetefcoremcp\.server)[^|;&\r\n]*?(?<![\w-])cli(?![\w-])|(?<![\w-])efcore-cli(?:-ef\d+)?(?![\w-])|dotnetefcore\.cli)[^|;&\r\n]*?(?<![\w-])(run[_-]query|preview[_-]query[_-]sql|run[_-]sql[_-]query|get[_-]schema|search[_-]schema|get[_-]entity[_-]schema|list[_-]entities)(?![\w-])",
         RegexOptions.CultureInvariant | RegexOptions.IgnoreCase)]
     private static partial Regex CliQueryCommandRegex();
 

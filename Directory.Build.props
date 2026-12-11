@@ -15,6 +15,8 @@
     <!-- The artifacts layout has no target framework segment, so a non-default EF Core flavour (-p:EfCoreMajor=11, see
          docs/development/efcore-major-versions.md) gets its own root instead of overwriting the default build. -->
     <ArtifactsPath Condition="'$(EfCoreMajor)' != '' And '$(EfCoreMajor)' != '10'">$(MSBuildThisFileDirectory).a/ef$(EfCoreMajor)</ArtifactsPath>
+    <!-- The CLI-only build (-p:CliOnly=true) embeds different assembly metadata, so it never shares output with the default build. -->
+    <ArtifactsPath Condition="'$(CliOnly)' == 'true'">$(ArtifactsPath)/cli</ArtifactsPath>
   </PropertyGroup>
 
 </Project>

@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using DotnetEfCoreMcp.Server.Onboarding;
+using DotnetEfCoreMcp.Server.Updates;
 
 namespace DotnetEfCoreMcp.Server.Hooks;
 
@@ -59,27 +60,49 @@ public sealed class SessionActivation
         return BuildResponse(BuildContext(status), client);
     }
 
+    private const string McpContext =
+        """
+        dotnet-efcore-mcp is available in this workspace. It reflects over the compiled EF Core
+        model of the target application, so prefer it over reading entity source or writing
+        throwaway inspection code:
+
+        - `list_contexts` / `list_entities` / `get_entity_schema` / `search_schema` - the real
+          model, including navigations, keys, and database column types the source does not show.
+        - `preview_query_sql` - translate a LINQ query to SQL without touching the database.
+        - `run_query` - execute a LINQ query read-only against the configured connection.
+        - `list_migrations` / `compare_schema` / `describe_migration` - read-only migration state
+          and model-vs-database drift; use them when a query fails on a missing column or table.
+
+        LINQ that compiles and reads correctly can still throw at runtime because EF Core cannot
+        translate it. Validate any LINQ you write or change with `preview_query_sql` or
+        `run_query` before you finish.
+        """;
+
+    private static string CliContext(string command) =>
+        $"""
+        {command} is available in this workspace. It reflects over the compiled EF Core model of the
+        target application, so prefer it over reading entity source or writing throwaway inspection
+        code. Run it from a shell:
+
+        - `{command} list-contexts` / `list-entities` / `get-entity-schema` / `search-schema` - the real
+          model, including navigations, keys, and database column types the source does not show.
+        - `{command} preview-query-sql` - translate a LINQ query to SQL without touching the database.
+        - `{command} run-query` - execute a LINQ query read-only against the configured connection.
+        - `{command} list-migrations` / `compare-schema` / `describe-migration` - read-only migration state
+          and model-vs-database drift; use them when a query fails on a missing column or table.
+
+        Pass `--assembly <path-to-built-dll>` and `--connection <name>`, or run `{command} load-assembly` and
+        `{command} swap-connection` once to remember them. `{command} --help` lists every operation.
+
+        LINQ that compiles and reads correctly can still throw at runtime because EF Core cannot
+        translate it. Validate any LINQ you write or change with `preview-query-sql` or
+        `run-query` before you finish.
+        """;
     private static string BuildContext(OnboardingStatus status)
     {
         var context = new System.Text.StringBuilder();
 
-        context.AppendLine(
-            """
-            dotnet-efcore-mcp is available in this workspace. It reflects over the compiled EF Core
-            model of the target application, so prefer it over reading entity source or writing
-            throwaway inspection code:
-
-            - `list_contexts` / `list_entities` / `get_entity_schema` / `search_schema` - the real
-              model, including navigations, keys, and database column types the source does not show.
-            - `preview_query_sql` - translate a LINQ query to SQL without touching the database.
-            - `run_query` - execute a LINQ query read-only against the configured connection.
-            - `list_migrations` / `compare_schema` / `describe_migration` - read-only migration state
-              and model-vs-database drift; use them when a query fails on a missing column or table.
-
-            LINQ that compiles and reads correctly can still throw at runtime because EF Core cannot
-            translate it. Validate any LINQ you write or change with `preview_query_sql` or
-            `run_query` before you finish.
-            """);
+        context.AppendLine(PackageVersionProvider.IsCliOnly ? CliContext(PackageVersionProvider.GetToolCommand()) : McpContext);
 
         // Only mention what is actually missing. A session that is fully set up should get the
         // tool guidance above and nothing else, or the setup note becomes background noise that
