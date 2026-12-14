@@ -121,4 +121,4 @@ If something about this server itself is broken or awkward, the [`dotnet-efcore-
 
 ## License
 
-MIT, see [LICENSE](./LICENSE).
+The source code is licensed under Apache-2.0, see [LICENSE](./LICENSE). The official binaries (the NuGet and npm packages) are covered by the Open Source Maintenance Fee EULA, see [OSMFEULA.txt](./OSMFEULA.txt).

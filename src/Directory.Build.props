@@ -14,7 +14,7 @@
     <PackageProjectUrl>https://github.com/sommmen/dotnet-efcore-mcp</PackageProjectUrl>
     <RepositoryUrl>https://github.com/sommmen/dotnet-efcore-mcp.git</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
-    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageLicenseFile>OSMFEULA.txt</PackageLicenseFile>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <PackageIcon>nuget-icon-dotnet-efcore-mcp.png</PackageIcon>
     <PublishRepositoryUrl>true</PublishRepositoryUrl>

@@ -82,14 +82,14 @@ skills/dotnet-efcore-mcp-feedback/
 ```
 
 The skill follows the
-[feedback-skill standard](https://github.com/sommmen/stallions/blob/main/docs/guides/feedback-skills/README.md)
-defined in `sommmen/stallions`: it files without asking for approval, uses
+[feedback-skill standard](https://github.com/sommmen/stallions/blob/main/docs/guides/feedback-skills/README.md):
+it files without asking for approval, uses
 `<type>(<component>): <finding>` titles, and runs `Test-FeedbackIssueBody.ps1`
 on the draft before filing. That checker is a byte-identical copy of the
-canonical one in `sommmen/stallions`; never edit it here. Refresh it from there
-and check the skill with that repository's
-`.github/skills/stallions-feedback/scripts/Test-FeedbackSkillConformance.ps1 -Path <repo-root>`,
-which must report `0 findings`.
+[canonical one](https://github.com/sommmen/stallions/blob/main/.github/skills/stallions-feedback/scripts/Test-FeedbackIssueBody.ps1);
+never edit it here. Refresh it from there and check the skill with the standard's
+[conformance script](https://github.com/sommmen/stallions/blob/main/.github/skills/stallions-feedback/scripts/Test-FeedbackSkillConformance.ps1)
+(`-Path <repo-root>`), which must report `0 findings`.
 
 [Issue #85](https://github.com/sommmen/dotnet-efcore-mcp/issues/85) is the
 quality bar the skill targets, and the worked example in `issue-template.md` is
