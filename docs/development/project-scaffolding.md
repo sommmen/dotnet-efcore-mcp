@@ -64,18 +64,14 @@
   - `version.json` (repo root): [Nerdbank.GitVersioning](https://github.com/dotnet/Nerdbank.GitVersioning)
     config, `1.0-preview` base version (see [Versioning](./efcore-major-versions.md#versioning)), public releases restricted to `main`.
   - `src/Directory.Build.props`: shared packaging metadata (authors, repository/project URLs,
-    `PackageLicenseExpression=MIT`, `PackageReadmeFile`) plus the `Nerdbank.GitVersioning` and
+    `PackageLicenseFile=OSMFEULA.txt`, `PackageReadmeFile`) plus the `Nerdbank.GitVersioning` and
     `DotNet.ReproducibleBuilds` package references for every project under `src/`.
     `IsPackable` defaults to `false` here; `DotnetEfCoreMcp.Server.csproj` opts back in
     explicitly since it's the only project actually published (the QueryHost is bundled inside
     the server's own package, not published standalone). `tests/Directory.Build.props` also sets
     `IsPackable=false` so a solution-wide `dotnet pack` doesn't produce packages for test/fixture
     projects.
-  - `LICENSE` (repo root): MIT license.
-    - Judgment call made without user confirmation (user was unavailable to answer): MIT was
-      chosen to match the license convention of the related
-      [`dotnet-agent-surface`](https://github.com/sommmen/dotnet-agent-surface) project. Flagged
-      here for the repository owner to confirm or change.
+  - `LICENSE` (repo root): Apache-2.0 for the source. `OSMFEULA.txt` (repo root): the Open Source Maintenance Fee EULA for the official binaries, named by `PackageLicenseFile` and packed with `LICENSE` in the NuGet package and, through `publish.yml`, in both npm launchers.
   - `src/DotnetEfCoreMcp.Server/DotnetEfCoreMcp.Server.csproj`: `PackAsTool=true`,
     `ToolCommandName=dotnet-efcore-mcp`, `PackageType=McpServer` (per the NuGet MCP guidance
     above), package metadata, and a `.mcp/server.json` MCP registry manifest packed at

@@ -7,7 +7,9 @@
   },
   "files": [
     "bin",
-    "README.md"
+    "README.md",
+    "LICENSE",
+    "OSMFEULA.txt"
   ],
   "keywords": [
     "mcp",
@@ -19,7 +21,7 @@
     "ai",
     "database"
   ],
-  "license": "MIT",
+  "license": "SEE LICENSE IN OSMFEULA.txt",
   "author": "Dion Leurink",
   "homepage": "https://github.com/sommmen/dotnet-efcore-mcp",
   "repository": {

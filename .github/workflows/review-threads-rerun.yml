@@ -2,8 +2,8 @@
 
 name: review-threads-rerun
 
-# Resolving a review thread raises no workflow event, so a review or reply is the closest signal
-# to re-run the `review-threads` job (and the `ci` rollup that needs it).
+# Resolving a review thread raises no workflow event, so a reply is the closest signal; the wait
+# applies to replies only, so a thread resolved later needs a manual `gh run rerun --job`.
 on:
   pull_request_review:
     types:
@@ -31,7 +31,8 @@ env:
 jobs:
   rerun:
     name: Re-run review-threads
-    # Fork and Dependabot pull requests get a read-only token that cannot re-run a workflow.
+    # Fork pull requests get a read-only token that cannot re-run a workflow. Dependabot's token is
+    # read-only too, so its events are skipped rather than left to fail.
     if: github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]'
     runs-on: ubuntu-latest
     timeout-minutes: 35
@@ -45,25 +46,37 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           REPOSITORY: ${{ github.repository }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
         run: |
-          run_id="$(gh run list --repo "$REPOSITORY" --workflow "$CI_WORKFLOW" --commit "$HEAD_SHA" --event pull_request --limit 1 --json databaseId,status --jq 'if length == 0 then "" else "\(.[0].databaseId) \(.[0].status)" end')"
-          if [[ -z "$run_id" ]]; then
-            echo "::notice::No $CI_WORKFLOW run exists for $HEAD_SHA; nothing to re-run."
-            exit 0
-          fi
-          read -r id status <<< "$run_id"
-          # review-threads may already have read the threads while sibling jobs still run, so wait
-          # for the whole run to finish; a job of an active run cannot be re-run anyway.
+          # The head can move while this job waits, so resolve it on every poll instead of trusting
+          # the SHA in the event payload.
           deadline=$((SECONDS + 1800))
-          while [[ "$status" != "completed" ]]; do
+          while true; do
             if (( SECONDS >= deadline )); then
-              echo "::warning::Run $id is still $status after 30 minutes; re-run its review-threads job by hand."
+              echo "::warning::No completed $CI_WORKFLOW run after 30 minutes; re-run its review-threads job by hand."
               exit 0
+            fi
+            # A transient API failure retries on the next poll.
+            if ! head_sha="$(gh pr view "$PR_NUMBER" --repo "$REPOSITORY" --json headRefOid --jq .headRefOid)"; then
+              sleep 30
+              continue
+            fi
+            if ! run_info="$(gh run list --repo "$REPOSITORY" --workflow "$CI_WORKFLOW" --commit "$head_sha" --event pull_request --limit 1 --json databaseId,status --jq 'if length == 0 then "" else "\(.[0].databaseId) \(.[0].status)" end')"; then
+              sleep 30
+              continue
+            fi
+            if [[ -z "$run_info" ]]; then
+              echo "::notice::No $CI_WORKFLOW run exists for $head_sha; nothing to re-run."
+              exit 0
+            fi
+            read -r id status <<< "$run_info"
+            # review-threads may already have read the threads while sibling jobs still run, so wait
+            # for the whole run to finish; a job of an active run cannot be re-run anyway.
+            if [[ "$status" == "completed" ]]; then
+              break
             fi
             echo "Run $id is $status; waiting for it to complete."
             sleep 30
-            status="$(gh run view "$id" --repo "$REPOSITORY" --json status --jq .status || echo "$status")"
           done
           job_id="$(gh api "repos/$REPOSITORY/actions/runs/$id/jobs" --paginate --jq '.jobs[] | select(.name | startswith("review-threads")) | .id' | head -n 1)"
           if [[ -z "$job_id" ]]; then

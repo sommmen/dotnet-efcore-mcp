@@ -7,7 +7,7 @@ dotnet test dotnet-efcore-mcp.slnx
 
 CI runs the unit tests through the `dotnet-efcore-mcp.Tests.Unit.slnf` solution filter
 (`dotnet test --solution dotnet-efcore-mcp.Tests.Unit.slnf`). The filter lists every `*.Tests.Unit`
-project, so a new unit test project belongs in it; regenerate it with the stallions-repo
+project, so a new unit test project belongs in it; regenerate it with the repository baseline's
 `Sync-TestFilters.ps1` (`-Check` verifies it).
 
 (Note: the solution file is `dotnet-efcore-mcp.slnx`, the newer XML-based solution

@@ -119,6 +119,9 @@ jobs:
           $distTag = if ($version -match '-') { 'preview' } else { 'latest' }
           "dist-tag=$distTag" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
 
+          # Both launcher flavours are copied from ./npm, so staging the licence files here covers both and every publish copy.
+          Copy-Item ./LICENSE, ./OSMFEULA.txt ./npm
+
           $packageJsonPath = './npm/package.json'
           $json = Get-Content $packageJsonPath -Raw | ConvertFrom-Json
           $json.version = $version
@@ -129,7 +132,8 @@ jobs:
           # overrides from eng/npm/ef11.package.json applied, at the same version.
           $ef11Dir = './npm-ef11'
           Remove-Item $ef11Dir -Recurse -Force -ErrorAction SilentlyContinue
-          Copy-Item ./npm $ef11Dir -Recurse
+          mkdir ./npm-ef11 | Out-Null
+          Copy-Item ./npm/* $ef11Dir -Recurse
           $ef11 = Get-Content ./eng/npm/ef11.package.json -Raw | ConvertFrom-Json
           $ef11Json = Get-Content "$ef11Dir/package.json" -Raw | ConvertFrom-Json
           foreach ($property in $ef11.PSObject.Properties) {

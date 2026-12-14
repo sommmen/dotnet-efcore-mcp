@@ -51,4 +51,4 @@ dotnet tool install --global DotnetEfCoreMcp.Server --add-source https://nuget.p
 See the [full documentation](https://github.com/sommmen/dotnet-efcore-mcp) for connection
 configuration, the MCP tool contract, and query execution details.
 
-MIT licensed.
+Source code is licensed under Apache-2.0 ([LICENSE](https://github.com/sommmen/dotnet-efcore-mcp/blob/main/LICENSE)); official binaries are covered by the Open Source Maintenance Fee EULA ([OSMFEULA.txt](https://github.com/sommmen/dotnet-efcore-mcp/blob/main/OSMFEULA.txt)).
