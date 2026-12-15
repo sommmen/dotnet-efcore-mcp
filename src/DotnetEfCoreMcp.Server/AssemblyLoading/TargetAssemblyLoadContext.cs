@@ -181,7 +181,7 @@ internal sealed class TargetAssemblyLoadContext : AssemblyLoadContext
             // was compiled against - and the CLR binder will not satisfy that with an older copy,
             // so a target one EF Core patch ahead of the server fails the bind and loses every
             // DbContext-derived type. See SharedAssemblyResolver for the full story.
-            if (SharedAssemblyResolver.TryResolveFromDefaultContext(assemblyName, out var shared, out var warning))
+            if (SharedAssemblyResolver.TryResolveFromDefaultContext(assemblyName, out var shared, out var warning, () => ResolveTargetVersion(assemblyName)))
             {
                 if (warning is not null)
                 {
@@ -266,6 +266,23 @@ internal sealed class TargetAssemblyLoadContext : AssemblyLoadContext
     {
         var assemblyPath = ResolvePath(assemblyName);
         return assemblyPath is not null ? LoadAssemblyFromStream(assemblyPath) : null;
+    }
+
+    private Version? ResolveTargetVersion(AssemblyName assemblyName)
+    {
+        if (ResolvePath(assemblyName) is not { } assemblyPath)
+        {
+            return null;
+        }
+
+        try
+        {
+            return AssemblyName.GetAssemblyName(assemblyPath).Version;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or BadImageFormatException)
+        {
+            return null;
+        }
     }
 
     private string? ResolvePath(AssemblyName assemblyName)

@@ -154,6 +154,84 @@ public sealed class SharedAssemblyResolverTests
     }
 
     [Fact]
+    public void TryResolveFromDefaultContext_OlderMajorReferenceTheTargetRollsForwardToServerMajor_ReturnsServerCopy()
+    {
+        var requested = new AssemblyName("Microsoft.EntityFrameworkCore") { Version = new Version(ServerEfCoreVersion.Major - 1, 0, 10, 0) };
+
+        var resolved = SharedAssemblyResolver.TryResolveFromDefaultContext(requested, out var assembly, out var warning, () => ServerEfCoreVersion);
+
+        // A library compiled against the previous major still runs on the target's own copy, which the host binds
+        // the reference to because it is higher (#274), so the check judges that copy instead of the recorded one.
+        Assert.True(resolved);
+        Assert.Same(typeof(DbContext).Assembly, assembly);
+        Assert.Null(warning);
+    }
+
+    [Fact]
+    public void TryResolveFromDefaultContext_OlderMajorReferenceTheTargetRollsForwardPastServer_WarnsAboutTheTargetVersion()
+    {
+        var requested = new AssemblyName("Microsoft.EntityFrameworkCore") { Version = new Version(ServerEfCoreVersion.Major - 1, 0, 10, 0) };
+        var targetVersion = NewerThanServer().Version!;
+
+        var resolved = SharedAssemblyResolver.TryResolveFromDefaultContext(requested, out _, out var warning, () => targetVersion);
+
+        Assert.True(resolved);
+        Assert.NotNull(warning);
+        Assert.Contains(targetVersion.ToString(), warning, StringComparison.Ordinal);
+        Assert.Contains(ServerEfCoreVersion.ToString(), warning, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void TryResolveFromDefaultContext_OlderMajorReferenceTheTargetAlsoResolvesToOlderMajor_StillThrows()
+    {
+        var requested = new AssemblyName("Microsoft.EntityFrameworkCore") { Version = new Version(ServerEfCoreVersion.Major - 1, 0, 10, 0) };
+
+        var exception = Assert.Throws<AssemblyLoadFailedException>(
+            () => SharedAssemblyResolver.TryResolveFromDefaultContext(requested, out _, out _, () => requested.Version));
+
+        Assert.Contains(requested.Version!.ToString(), exception.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void TryResolveFromDefaultContext_OlderMajorReferenceTheTargetResolvesToNewerMajorThanServer_StillThrows()
+    {
+        var requested = new AssemblyName("Microsoft.EntityFrameworkCore") { Version = new Version(ServerEfCoreVersion.Major - 1, 0, 10, 0) };
+        var targetVersion = new Version(ServerEfCoreVersion.Major + 1, 0, 1, 0);
+
+        var exception = Assert.Throws<AssemblyLoadFailedException>(
+            () => SharedAssemblyResolver.TryResolveFromDefaultContext(requested, out _, out _, () => targetVersion));
+
+        Assert.Contains(targetVersion.ToString(), exception.Message, StringComparison.Ordinal);
+        Assert.Contains($"DotnetEfCoreMcp.Server.EfCore{targetVersion.Major}", exception.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void TryResolveFromDefaultContext_NewerMajorReferenceTheTargetResolvesLower_StillThrows()
+    {
+        // The host never binds a reference to a lower version, so a lower target copy cannot excuse the gap.
+        var requested = new AssemblyName("Microsoft.EntityFrameworkCore") { Version = new Version(ServerEfCoreVersion.Major + 1, 0, 0, 0) };
+
+        Assert.Throws<AssemblyLoadFailedException>(
+            () => SharedAssemblyResolver.TryResolveFromDefaultContext(requested, out _, out _, () => ServerEfCoreVersion));
+    }
+
+    [Fact]
+    public void TryResolveFromDefaultContext_OlderMajorReferenceTheTargetDoesNotDescribe_StillThrows()
+    {
+        var requested = new AssemblyName("Microsoft.EntityFrameworkCore") { Version = new Version(ServerEfCoreVersion.Major - 1, 0, 10, 0) };
+
+        Assert.Throws<AssemblyLoadFailedException>(
+            () => SharedAssemblyResolver.TryResolveFromDefaultContext(requested, out _, out _, () => null));
+    }
+
+    [Fact]
+    public void TryResolveFromDefaultContext_SameMajorReference_DoesNotConsultTheTarget()
+    {
+        var requested = NewerThanServer();
+
+        SharedAssemblyResolver.TryResolveFromDefaultContext(requested, out _, out _, () => throw new InvalidOperationException("Only a major-version gap needs the target's version."));
+    }
+    [Fact]
     public void TryResolveFromDefaultContext_RuntimeLibraryOlderMajorThanServerCopy_ReturnsServerCopyWithoutWarning()
     {
         var shipped = typeof(Microsoft.Extensions.Logging.ILogger).Assembly.GetName();

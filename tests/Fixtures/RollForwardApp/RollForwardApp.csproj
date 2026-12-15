@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RootNamespace>RollForwardApp</RootNamespace>
+    <!-- The app restores EF Core 11 while its library (RollForwardLib) was compiled against EF Core 10, so the
+         app's .deps.json resolves EF Core 11 for a reference recorded as 10.0.14.0 (#274). Only the EF Core 11
+         flavour builds and loads it. -->
+    <ManagePackageVersionsCentrally>false</ManagePackageVersionsCentrally>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore" Version="11.0.1" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="11.0.1" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\RollForwardLib\RollForwardLib.csproj" />
+  </ItemGroup>
+
+</Project>
