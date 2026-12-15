@@ -93,6 +93,14 @@ Tests: [`tests/DotnetEfCoreMcp.Server.Tests.Unit/AssemblyLoading`](../../tests/D
     build, shipped as `DotnetEfCoreMcp.Server.EfCore11`). A major-version gap still throws
     `AssemblyLoadFailedException`, now naming the build that matches the target. Tool calls for such a target are handed to that build out of process (#204). Design, packaging and the
     `compare_schema` limitation: [EF Core major versions](./efcore-major-versions.md).
+  - **Dependencies compiled against an older EF Core major (#274):** a library in the target's closure can record
+    `Microsoft.EntityFrameworkCore` 10.0.x while the target itself restores EF Core 11. The host binds that reference to
+    the target's own higher copy, so the major-gap check judges the version the target's `.deps.json` resolves for that
+    name (`TargetAssemblyLoadContext.ResolveTargetVersion`), not the version recorded in the referencing assembly. It only
+    applies when that version is at least the recorded one; a reference the target cannot roll forward (the target resolves
+    it lower, or does not describe it) and a closure that resolves a different major than the server ships still throw
+    `AssemblyLoadFailedException`. The `RollForwardApp` fixture (`net11.0`, EF Core 11, around `RollForwardLib` compiled
+    against EF Core 10) covers it and only builds in the EF Core 11 flavour.
 - [x] Handle assembly load failures gracefully (missing file, wrong TFM/runtime mismatch, missing dependencies) with clear error messages surfaced to the MCP client
 - [x] Detect and handle stale/locked DLLs (e.g. project was rebuilt while the server was running)
   - `AssemblyLoaderService` exposes a staleness check based on the DLL's last-write time

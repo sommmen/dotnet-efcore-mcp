@@ -79,6 +79,19 @@ public static class FixturePaths
         }
     }
 
+    /// <summary>A net11.0 app that restores EF Core 11 around a library compiled against EF Core 10, so the app's
+    /// <c>.deps.json</c> resolves EF Core 11 for a reference recorded as 10.0.14.0 (#274).</summary>
+    public static string RollForwardAppDllPath
+    {
+        get
+        {
+            Assert.SkipUnless(RollForwardAppApplies, "RollForwardApp targets net11.0 and EF Core 11, so it only applies to the EF Core 11 build.");
+            return GetFixtureDllPath("RollForwardApp", "RollForwardApp.dll");
+        }
+    }
+
+    public static bool RollForwardAppApplies { get; } = typeof(Microsoft.EntityFrameworkCore.DbContext).Assembly.GetName().Version!.Major == 11;
+
     public static bool NewerEfCoreAppApplies { get; } = typeof(Microsoft.EntityFrameworkCore.DbContext).Assembly.GetName().Version!.Major == 10;
 
     /// <summary>The DbContext-only half of the split-assembly fixture pair: contains

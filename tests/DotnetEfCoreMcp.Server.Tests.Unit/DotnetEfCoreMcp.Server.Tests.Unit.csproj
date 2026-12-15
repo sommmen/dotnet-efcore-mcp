@@ -47,6 +47,8 @@
     <None Include="..\Fixtures\ModelShapesApp\ModelShapesApp.csproj" />
     <None Include="..\Fixtures\PrivateDependencyLib\PrivateDependencyLib.csproj" />
     <None Include="..\Fixtures\PrivateDepMigrationsApp\PrivateDepMigrationsApp.csproj" />
+    <None Include="..\Fixtures\RollForwardLib\RollForwardLib.csproj" />
+    <None Include="..\Fixtures\RollForwardApp\RollForwardApp.csproj" />
   </ItemGroup>
 
   <PropertyGroup>
@@ -67,6 +69,8 @@
     <Exec Command="dotnet build &quot;$(MSBuildThisFileDirectory)..\Fixtures\SplitMigrationsApp\SplitMigrationsApp.csproj&quot; $(FixtureBuildArguments)" WorkingDirectory="$(FixtureBuildWorkingDirectory)" />
     <Exec Command="dotnet build &quot;$(MSBuildThisFileDirectory)..\Fixtures\ModelShapesApp\ModelShapesApp.csproj&quot; $(FixtureBuildArguments)" WorkingDirectory="$(FixtureBuildWorkingDirectory)" />
     <Exec Command="dotnet build &quot;$(MSBuildThisFileDirectory)..\Fixtures\PrivateDepMigrationsApp\PrivateDepMigrationsApp.csproj&quot; $(FixtureBuildArguments)" WorkingDirectory="$(FixtureBuildWorkingDirectory)" />
+    <!-- The app restores EF Core 11 around a library compiled against EF Core 10 (#274), so only the EF Core 11 flavour builds it. -->
+    <Exec Command="dotnet build &quot;$(MSBuildThisFileDirectory)..\Fixtures\RollForwardApp\RollForwardApp.csproj&quot; $(FixtureBuildArguments)" Condition="'$(EfCoreMajor)' == '11'" WorkingDirectory="$(FixtureBuildWorkingDirectory)" />
     <!-- The CLI-only flavour (-p:CliOnly=true) of the server, built into its own artifacts root (.a/cli), for the process tests
          that compare efcore-cli with `dotnet-efcore-mcp cli`. -->
     <Exec Command="dotnet build &quot;$(MSBuildThisFileDirectory)..\..\src\DotnetEfCoreMcp.QueryHost\DotnetEfCoreMcp.QueryHost.csproj&quot; -c $(Configuration) -p:EfCoreMajor=$(EfCoreMajor) -p:CliOnly=true --nologo -v quiet" WorkingDirectory="$(FixtureBuildWorkingDirectory)" />

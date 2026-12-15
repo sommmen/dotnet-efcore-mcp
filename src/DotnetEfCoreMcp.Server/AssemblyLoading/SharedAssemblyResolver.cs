@@ -73,13 +73,18 @@ internal static class SharedAssemblyResolver
     /// <returns><c>true</c> when the default context can supply the assembly; <c>false</c> when the
     /// server ships no copy of that name at all, which lets callers fall back to the target's own
     /// copy.</returns>
-    /// <exception cref="AssemblyLoadFailedException">The server's copy differs from the requested
-    /// one by major version, which is outside the compatibility this unification can honestly
+    /// <param name="targetResolvedVersion">Looks up the version the target's own dependency closure resolves
+    /// this name to; consulted only on a major-version gap. A reference to a lower version binds to the
+    /// target's higher copy at run time, so a dependency compiled against an older major is judged by the
+    /// version the target resolves, not the one recorded in the referencing assembly (#274).</param>
+    /// <exception cref="AssemblyLoadFailedException">The version the target actually runs differs from the
+    /// server's copy by major version, which is outside the compatibility this unification can honestly
     /// provide.</exception>
     public static bool TryResolveFromDefaultContext(
         AssemblyName requestedName,
         out Assembly? assembly,
-        out string? versionGapWarning)
+        out string? versionGapWarning,
+        Func<Version?>? targetResolvedVersion = null)
     {
         assembly = null;
         versionGapWarning = null;
@@ -98,8 +103,14 @@ internal static class SharedAssemblyResolver
         }
 
         var resolvedVersion = resolved.GetName().Version;
-        if (requestedName.Version is { } requestedVersion && resolvedVersion is not null)
+        if (requestedName.Version is { } compiledAgainst && resolvedVersion is not null)
         {
+            var requestedVersion = compiledAgainst.Major != resolvedVersion.Major
+                && targetResolvedVersion?.Invoke() is { } rolledForward
+                && rolledForward >= compiledAgainst
+                    ? rolledForward
+                    : compiledAgainst;
+
             // A major-version gap is outside what simple-name unification can honestly paper over:
             // EF Core only guarantees binary compatibility within a major, so sharing across one
             // would trade a clear failure for a later MissingMethodException/TypeLoadException from
@@ -109,8 +120,11 @@ internal static class SharedAssemblyResolver
             // naming both versions and the remedy.
             if (requestedVersion.Major != resolvedVersion.Major && !IsForwardCompatibleAcrossMajors(simpleName, requestedVersion, resolvedVersion))
             {
+                var subject = requestedVersion == compiledAgainst
+                    ? $"The target was compiled against '{simpleName}' {requestedVersion}"
+                    : $"A dependency was compiled against '{simpleName}' {compiledAgainst}, which the target resolves to {requestedVersion}";
                 throw new AssemblyLoadFailedException(
-                    $"The target was compiled against '{simpleName}' {requestedVersion}, but this MCP server ships " +
+                    $"{subject}, but this MCP server ships " +
                     $"{resolvedVersion} - a different major version. These assemblies must share a single copy for " +
                     "DbContext and entity types to be comparable across the load-context boundary, and EF Core only " +
                     "guarantees binary compatibility within one major version, so neither copy can safely stand in " +
