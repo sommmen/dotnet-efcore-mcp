@@ -9,13 +9,11 @@ them.
 `onboard` is the single entry point for both:
 
 ```powershell
-dnx DotnetEfCoreMcp.Server --yes --prerelease -- onboard status    # read-only; shows what exists
-dnx DotnetEfCoreMcp.Server --yes --prerelease -- onboard install
+dnx DotnetEfCoreMcp.Server --yes -- onboard status    # read-only; shows what exists
+dnx DotnetEfCoreMcp.Server --yes -- onboard install
 ```
 
-(`--prerelease` is required while releases are preview-only, same as the [`dotnet tool install`](install.md#install-as-a-net-tool)
-command. The hooks that get written pin the exact version that installed them, so they do
-not need the flag.)
+The hooks that get written pin the exact version that installed them.
 
 Everything is opt-in, `status` is the default and only reads, and nothing already on disk that
 this tool did not write is ever replaced.
@@ -49,13 +47,13 @@ A workspace hook always speaks, since installing it into that repository was alr
 
 ```powershell
 # Just the skills, user-wide
-dnx DotnetEfCoreMcp.Server --yes --prerelease -- onboard install --scope user --what skills
+dnx DotnetEfCoreMcp.Server --yes -- onboard install --scope user --what skills
 
 # Just the hooks, only for Codex, in another repository
-dnx DotnetEfCoreMcp.Server --yes --prerelease -- onboard install --what hooks --client codex --path ../my-app
+dnx DotnetEfCoreMcp.Server --yes -- onboard install --what hooks --client codex --path ../my-app
 
 # Remove whatever this tool installed, leaving unrelated config intact
-dnx DotnetEfCoreMcp.Server --yes --prerelease -- onboard uninstall
+dnx DotnetEfCoreMcp.Server --yes -- onboard uninstall
 ```
 
 `--what hooks|skills|all`, `--client claude|copilot|codex|all` (comma-separated),

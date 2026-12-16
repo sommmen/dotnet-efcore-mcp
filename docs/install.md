@@ -20,14 +20,14 @@ The server is published to NuGet.org as a .NET tool (a NuGet package with
 `QueryExecution:Mode=Auto` (the default) finds it automatically.
 
 ```powershell
-dotnet tool install --global DotnetEfCoreMcp.Server --prerelease
+dotnet tool install --global DotnetEfCoreMcp.Server
 ```
 
-While releases are preview-only, `--prerelease` is required. If a repository-local `NuGet.config`
+If a repository-local `NuGet.config`
 or private feed prevents the tool from resolving, explicitly add NuGet.org for this command:
 
 ```powershell
-dotnet tool install --global DotnetEfCoreMcp.Server --prerelease --add-source https://api.nuget.org/v3/index.json
+dotnet tool install --global DotnetEfCoreMcp.Server --add-source https://api.nuget.org/v3/index.json
 ```
 
 This installs the `dotnet-efcore-mcp` command. Point an MCP client at it directly (see the
@@ -38,7 +38,7 @@ arguments once installed as a tool).
 Alternatively, run it without a persistent install via [`dnx`](https://learn.microsoft.com/en-us/nuget/consume-packages/dnx-overview):
 
 ```powershell
-dnx DotnetEfCoreMcp.Server --prerelease --yes
+dnx DotnetEfCoreMcp.Server --yes
 ```
 
 ## Choose the build that matches your EF Core version
@@ -51,18 +51,18 @@ EF Core major from the same sources:
 | EF Core 10 (`net10.0` and older) | `DotnetEfCoreMcp.Server` | `dotnet-efcore-mcp` |
 | EF Core 11 (`net11.0`) | `DotnetEfCoreMcp.Server.EfCore11` | `dotnet-efcore-mcp-ef11` |
 
-Both are also published as npm launchers (`npx -y dotnet-efcore-mcp` and `npx -y dotnet-efcore-mcp-ef11`) and as separate MCP
-registry entries (`io.github.sommmen/dotnet-efcore-mcp` and `io.github.sommmen/dotnet-efcore-mcp-ef11`). Both builds are
+Both are also listed as separate MCP registry entries (`io.github.sommmen/dotnet-efcore-mcp` and `io.github.sommmen/dotnet-efcore-mcp-ef11`).
+The npm launchers (`dotnet-efcore-mcp` and `dotnet-efcore-mcp-ef11`) are not published yet; NuGet and `dnx` are the supported install path. Both builds are
 kept supported: EF Core 10 is the LTS line and EF Core 11 the current one, so use whichever matches the target.
 
 ```powershell
-dotnet tool install --global DotnetEfCoreMcp.Server.EfCore11 --prerelease
-dnx DotnetEfCoreMcp.Server.EfCore11 --prerelease --yes
+dotnet tool install --global DotnetEfCoreMcp.Server.EfCore11
+dnx DotnetEfCoreMcp.Server.EfCore11 --yes
 ```
 
 Pointing a build at a target on a different EF Core major does not strand the agent: the server detects the target's major and
 hands the call to the matching build (started as a child process, found next to the installed tools, or fetched with `dnx` at the same version
-when run through `dnx`/`npx`), so the connection registry, read-only and production protections stay in force and connection strings never leave the server.
+when run through `dnx`), so the connection registry, read-only and production protections stay in force and connection strings never leave the server.
 If the matching build cannot be started, the error names its package and command and tells the agent to ask you to configure it rather than reading
 the stored connection strings (`CrossMajor:Enabled=false` turns the hand-off off). Details:
 [EF Core major versions](development/efcore-major-versions.md).
@@ -83,11 +83,11 @@ on later runs updates) the matching `DotnetEfCoreMcp.Server` .NET tool version f
 then execs straight into it. See [`npm/README.md`](../npm/README.md) for full details and
 troubleshooting.
 
-> **Note:** the npm package is not published to the public registry yet. CI packs and stamps it
-> on every release, but the publish step stays skipped until an `NPM_TOKEN` secret (or npm
-> Trusted Publishing) is configured — see
-> [`.github/workflows/publish.yml`](../.github/workflows/publish.yml). Until then, use the .NET
-> tool or `dnx` install above, or the GitHub Packages preview below.
+> **Note:** the npm launchers are not published to the public npm registry yet, so `npx -y dotnet-efcore-mcp` does not resolve
+> today. NuGet and `dnx` (the install above) are the supported path. CI packs and stamps the launchers on every release, but the
+> publish step stays skipped until an `NPM_TOKEN` secret (or npm Trusted Publishing) is configured — see
+> [`.github/workflows/publish.yml`](../.github/workflows/publish.yml). The rest of this section describes the launcher for when it
+> is published; the GitHub Packages preview below works in the meantime.
 
 ### Testing the npm wrapper from GitHub Packages
 
@@ -108,7 +108,7 @@ Then run it with:
 npx -y @sommmen/dotnet-efcore-mcp@preview
 ```
 
-Every push to `main` publishes both packages to NuGet.org (preview versions) and GitHub Packages;
+Every push to `main` publishes both packages to NuGet.org and GitHub Packages;
 stable releases are published from GitHub Releases (see
 [`.github/workflows/publish.yml`](../.github/workflows/publish.yml)).
 
@@ -118,10 +118,10 @@ Whether you need to do anything depends on how you installed the server:
 
 | Installed via | Stays current? | To update |
 |---|---|---|
-| `npx -y dotnet-efcore-mcp` | Yes | Nothing — the wrapper updates the .NET tool on every launch. |
+| `npx -y dotnet-efcore-mcp` (not published yet) | Yes | Nothing — the wrapper updates the .NET tool on every launch. |
 | `dnx DotnetEfCoreMcp.Server` | Yes | Nothing — `dnx` fetches the newest matching version per run. |
-| `dotnet tool install --global` | **No** | `dotnet tool update --global DotnetEfCoreMcp.Server --prerelease` |
-| `dotnet tool install --local` | No, by design | `dotnet tool update --local DotnetEfCoreMcp.Server --prerelease` |
+| `dotnet tool install --global` | **No** | `dotnet tool update --global DotnetEfCoreMcp.Server` |
+| `dotnet tool install --local` | No, by design | `dotnet tool update --local DotnetEfCoreMcp.Server` |
 
 To see what you are running and whether anything newer exists:
 
@@ -129,7 +129,7 @@ To see what you are running and whether anything newer exists:
 dotnet-efcore-mcp version --check-updates
 ```
 
-Because preview builds ship frequently, a global install can fall behind without any sign of it.
+Because new versions ship frequently, a global install can fall behind without any sign of it.
 The server therefore checks nuget.org once a day for a newer version and reports the result
 through the read-only `onboard` tool, so your agent can tell you. **It only ever tells you — it
 never installs or updates anything by itself.** No notice is shown for install methods that

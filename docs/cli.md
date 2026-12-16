@@ -23,13 +23,13 @@ npm launcher or MCP registry entry. It bundles the same query host and skills, s
 | 11 (`net11.0`) | `DotNetEfCore.Cli.EfCore11` | `efcore-cli-ef11` | .NET 11 runtime |
 
 ```powershell
-dotnet tool install --global DotNetEfCore.Cli --prerelease
+dotnet tool install --global DotNetEfCore.Cli
 efcore-cli list-contexts --assembly .\MyApp\bin\Debug\net10.0\MyApp.dll
 efcore-cli run-query --assembly .\MyApp\bin\Debug\net10.0\MyApp.dll --connection Dev `
   --context-name AppDbContext --query "Orders.Where(o => o.Total > 10).Take(5)"
 
 # or without installing
-dnx DotNetEfCore.Cli --prerelease --yes -- list-contexts --assembly .\MyApp\bin\Debug\net10.0\MyApp.dll
+dnx DotNetEfCore.Cli --yes -- list-contexts --assembly .\MyApp\bin\Debug\net10.0\MyApp.dll
 ```
 
 `efcore-cli <operation> ...` and `dotnet-efcore-mcp cli <operation> ...` take the same flags, share the same session files and print the
@@ -55,8 +55,8 @@ How to run the CLI per install method:
 |---|---|
 | `dotnet tool install --global` | `dotnet-efcore-mcp cli <operation> ...` |
 | `dotnet tool install --local` | `dotnet tool run dotnet-efcore-mcp cli <operation> ...` |
-| `dnx` | `dnx DotnetEfCoreMcp.Server --prerelease --yes -- cli <operation> ...` |
-| `npx` | `npx -y dotnet-efcore-mcp cli <operation> ...` |
+| `dnx` | `dnx DotnetEfCoreMcp.Server --yes -- cli <operation> ...` |
+| `npx` (launcher not published yet) | `npx -y dotnet-efcore-mcp cli <operation> ...` |
 | [CLI-only package](#cli-only-package) | `efcore-cli <operation> ...` (no `cli` verb) |
 
 **Global options** (before or after the operation): `--assembly <dll>` (loads the target; exit 1 if it

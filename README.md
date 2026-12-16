@@ -16,7 +16,7 @@ Point it at a compiled project (its `bin/Debug/**/*.dll` output), give it a conn
 Install the .NET tool (needs the .NET SDK 10):
 
 ```powershell
-dotnet tool install --global DotnetEfCoreMcp.Server --prerelease
+dotnet tool install --global DotnetEfCoreMcp.Server
 ```
 
 Register it with an MCP client, for example `.vscode/mcp.json` for VS Code. Every connection needs an `AccessPolicy` naming the `DbContext` it may use:
@@ -47,7 +47,7 @@ Build the target project first, then ask the agent to list its contexts. Check t
 
 **Requirements:** the .NET 10 runtime (the SDK installs it) for the EF Core 10 build, `DotnetEfCoreMcp.Server`; the .NET 11 runtime for the EF Core 11 build, `DotnetEfCoreMcp.Server.EfCore11`. A machine with both installed can install both packages side by side; the server hands a target of the other EF Core major to the matching build. You also need a target project that has an EF Core `DbContext` and is already built. The EF Core major version of the target must match the server build you run (EF Core 10 or 11; see [Install](docs/install.md#choose-the-build-that-matches-your-ef-core-version)).
 
-**Only need the CLI?** `dotnet tool install --global DotNetEfCore.Cli --prerelease` installs `efcore-cli` (EF Core 11: `DotNetEfCore.Cli.EfCore11`, `efcore-cli-ef11`), the same tool set with the CLI as its default surface and no MCP server; see [Choose MCP or CLI](docs/cli.md#cli-only-package).
+**Only need the CLI?** `dotnet tool install --global DotNetEfCore.Cli` installs `efcore-cli` (EF Core 11: `DotNetEfCore.Cli.EfCore11`, `efcore-cli-ef11`), the same tool set with the CLI as its default surface and no MCP server; see [Choose MCP or CLI](docs/cli.md#cli-only-package).
 
 ## Where next
 
@@ -84,7 +84,7 @@ Target application's database
 
 ## Status
 
-**Preview (1.0-preview), used day to day against real applications; tool and CLI contracts may still change.** From `1.0` stable, tool names and required parameters only change in a new major version ([stability](docs/development/mcp-tools.md#tool-name-stability)). Every planned module has landed and is covered by
+**Stable (1.0), used day to day against real applications.** Tool names and required parameters only change in a new major version ([stability](docs/development/mcp-tools.md#tool-name-stability)). Every planned module has landed and is covered by
 tests (`dotnet test`):
 
 | Area | What's in place |
