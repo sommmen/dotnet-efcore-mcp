@@ -16,7 +16,7 @@ your client reads.
 NuGet tool, so this works straight after `dnx`/`dotnet tool install`:
 
 ```powershell
-dnx DotnetEfCoreMcp.Server --yes --prerelease -- onboard install --what skills
+dnx DotnetEfCoreMcp.Server --yes -- onboard install --what skills
 ```
 
 Add `--scope user` to install into your home directory instead of the current repository. See the
