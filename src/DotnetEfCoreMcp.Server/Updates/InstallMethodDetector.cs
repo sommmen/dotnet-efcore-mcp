@@ -123,8 +123,8 @@ public sealed class InstallMethodDetector
     /// </summary>
     /// <param name="method">The detected install method.</param>
     /// <param name="includePrerelease">
-    /// Whether to ask for prerelease versions, which is required while this package publishes
-    /// preview builds only.
+    /// Whether to ask for prerelease versions, which is only needed when the target version is a
+    /// preview; a stable target is resolved without the flag.
     /// </param>
     /// <returns>
     /// The upgrade command, or <see langword="null"/> for methods that update themselves

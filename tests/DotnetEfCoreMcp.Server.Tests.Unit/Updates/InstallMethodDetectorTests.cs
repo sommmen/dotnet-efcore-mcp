@@ -148,6 +148,9 @@ public class InstallMethodDetectorTests : IDisposable
     public void Names_the_upgrade_command_for_notifiable_methods(InstallMethod method, string scope)
     {
         Assert.Equal(
+            $"dotnet tool update --{scope} {PackageVersionProvider.GetPackageId()}",
+            InstallMethodDetector.GetUpgradeCommand(method, includePrerelease: false));
+        Assert.Equal(
             $"dotnet tool update --{scope} {PackageVersionProvider.GetPackageId()} --prerelease",
             InstallMethodDetector.GetUpgradeCommand(method, includePrerelease: true));
     }

@@ -300,10 +300,10 @@ public static class OnboardCommand
               --force           Replace an existing dotnet-efcore-mcp install.
 
             Examples:
-              dnx {package} --yes --prerelease -- onboard status
-              dnx {package} --yes --prerelease -- onboard install
-              dnx {package} --yes --prerelease -- onboard install --scope user
-              dnx {package} --yes --prerelease -- onboard install --what skills
+              dnx {package} --yes -- onboard status
+              dnx {package} --yes -- onboard install
+              dnx {package} --yes -- onboard install --scope user
+              dnx {package} --yes -- onboard install --what skills
             """);
     }
 }

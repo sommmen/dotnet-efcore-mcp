@@ -55,13 +55,22 @@ public class UpdateCheckerTests : IDisposable
     [Fact]
     public async Task Reports_an_available_update_with_its_upgrade_command()
     {
-        var result = await Create(new StubLookup(["0.1.32-preview", "0.1.39-preview"])).CheckAsync(TestContext.Current.CancellationToken);
+        var result = await Create(new StubLookup(["1.0.0", "1.1.0"]), installedVersion: "1.0.0").CheckAsync(TestContext.Current.CancellationToken);
 
         Assert.True(result.Checked);
         Assert.True(result.UpdateAvailable);
-        Assert.Equal("0.1.39-preview", result.LatestVersion);
+        Assert.Equal("1.1.0", result.LatestVersion);
+        Assert.Equal($"dotnet tool update --global {PackageVersionProvider.GetPackageId()}", result.UpgradeCommand);
+        Assert.Contains("1.0.0 -> 1.1.0", result.Notice);
+    }
+
+    [Fact]
+    public async Task Keeps_the_prerelease_flag_in_the_upgrade_command_for_a_preview_target()
+    {
+        var result = await Create(new StubLookup(["0.1.32-preview", "0.1.39-preview"])).CheckAsync(TestContext.Current.CancellationToken);
+
+        Assert.True(result.UpdateAvailable);
         Assert.Equal($"dotnet tool update --global {PackageVersionProvider.GetPackageId()} --prerelease", result.UpgradeCommand);
-        Assert.Contains("0.1.32-preview -> 0.1.39-preview", result.Notice);
     }
 
     [Fact]

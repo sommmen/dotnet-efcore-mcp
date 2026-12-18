@@ -73,9 +73,7 @@ public sealed class HookInstaller
             // --yes keeps the hook non-interactive; dnx would otherwise prompt on first resolve and
             // hang until the client's hook timeout fires.
             string[] packageArguments = string.IsNullOrWhiteSpace(packageVersion)
-                // Without a pinned version, dnx resolves the latest *stable* release. Releases are
-                // preview-only today, so an unpinned command needs --prerelease to resolve at all.
-                ? [ManagedPackageId, "--yes", "--prerelease", "--"]
+                ? [ManagedPackageId, "--yes", "--"]
                 : [$"{ManagedPackageId}@{packageVersion}", "--yes", "--"];
 
             _toolArguments = launchThroughDotnet ? ["dnx", .. packageArguments] : packageArguments;

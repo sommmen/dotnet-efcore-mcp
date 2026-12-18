@@ -34,17 +34,16 @@ public class HookInstallerTests : IDisposable
     }
 
     [Fact]
-    public void Install_AddsPrereleaseFlagOnlyWhenVersionIsNotPinned()
+    public void Install_OmitsPrereleaseFlagForUnpinnedAndPinnedVersions()
     {
-        // dnx resolves the latest *stable* release by default, and releases are preview-only, so an
-        // unpinned command would otherwise fail to resolve the package at all.
         new HookInstaller(packageVersion: null).Install(HookClient.Claude, _root);
         var unpinned = File.ReadAllText(HookInstaller.GetConfigPath(HookClient.Claude, _root));
-        Assert.Contains("--prerelease", unpinned, StringComparison.Ordinal);
+        Assert.Contains($"{PackageId} --yes --", unpinned, StringComparison.Ordinal);
+        Assert.DoesNotContain("--prerelease", unpinned, StringComparison.Ordinal);
 
-        new HookInstaller("1.2.3-preview").Install(HookClient.Claude, _root, force: true);
+        new HookInstaller("1.2.3").Install(HookClient.Claude, _root, force: true);
         var pinned = File.ReadAllText(HookInstaller.GetConfigPath(HookClient.Claude, _root));
-        Assert.Contains($"{PackageId}@1.2.3-preview", pinned, StringComparison.Ordinal);
+        Assert.Contains($"{PackageId}@1.2.3", pinned, StringComparison.Ordinal);
         Assert.DoesNotContain("--prerelease", pinned, StringComparison.Ordinal);
     }
 

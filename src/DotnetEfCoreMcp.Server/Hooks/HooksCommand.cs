@@ -319,7 +319,7 @@ public static class HooksCommand
               codex     ~/.codex/hooks.json
 
             Example:
-              dnx {package} --yes --prerelease -- hooks install --client all
+              dnx {package} --yes -- hooks install --client all
             """);
     }
 }

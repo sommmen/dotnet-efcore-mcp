@@ -98,7 +98,7 @@ All flavours are versioned in **lockstep**: one version, whatever the EF Core ma
 11.x for the EF Core 11 build) cannot work because a cross-major hand-off requires the child to report the parent's exact package
 version (see below), and the two flavours would never share one.
 
-- `version.json` is the single source (Nerdbank.GitVersioning). It is `1.0-preview` now; the `-preview` suffix is what keeps pushes to `main` publishing `1.0.N-preview`.
+- `version.json` is the single source (Nerdbank.GitVersioning). It is `1.0` now, so pushes to `main` publish stable `1.0.N` versions; builds from other refs still carry a prerelease suffix.
 - Derived from it at build/pack time, never edited by hand: both NuGet package versions, the `0.0.0-placeholder` in `.mcp/server.json`
   (NB.GV replaces it at pack), and the `version` of both npm launchers (stamped by `publish.yml` from the packed nupkg).
   `.mcp/server.ef11.json` is packed under the name `server.json`, but NB.GV only stamps source files named `server.json`, so the packed
@@ -108,16 +108,17 @@ version (see below), and the two flavours would never share one.
   `VersionSchemeTests` checks the source files only: it fails if one carries a hand-written version, a description over the registry's
   100 character limit, or no `mcp-name:` token in `README.md` (the registry reads it from the NuGet README to prove ownership).
 - **MCP registry publishing** (`publish.yml`, last step, after the NuGet.org push in the same job). `Publish-McpRegistry.ps1 -Mode Publish` stamps and
-  validates (`mcp-publisher validate`) both manifests, then publishes only stable versions (no `-`), so a `1.0.N-preview` push validates and
+  validates (`mcp-publisher validate`) both manifests, then publishes only stable versions (no `-`), so a prerelease build validates and
   does not touch the registry. It logs in with `mcp-publisher login github-oidc` (`id-token: write`, no secret) using a pinned, hash-checked
   `mcp-publisher`. A re-run is a no-op because a version the registry already holds is skipped. A package that does not exist yet is left out
   of the published entry: the npm entry until `NPM_TOKEN` is configured and the launcher is published, while a missing NuGet package fails the
   run. `ci.yml` and `ci-efcore11.yml` run `-Mode Validate` on the packed output of every pull request.
-- `hooks install` pins `dnx <id>@<version>` from the embedded `NuGetPackageVersion`, and the update check follows the installed version's channel
-  (a preview is compared against previews, a stable against stable), so neither needs a change when the line goes stable.
-- **First stable release (a human step).** Remove `-preview` from `version.json` in a PR; once merged, `main` publishes `1.0.N` to NuGet.org. The public npm launchers
+- `hooks install` pins `dnx <id>@<version>` from the embedded `NuGetPackageVersion` (unpinned, it writes `dnx <id> --yes --`, which resolves the latest stable), and the update check
+  follows the installed version's channel (a preview is compared against previews, a stable against stable). The generated install, update and hook commands add
+  `--prerelease` only where a preview version is the target.
+- **First stable release (done in #277).** `-preview` was removed from `version.json`, so `main` publishes `1.0.N` to NuGet.org. The public npm launchers
   (`latest` dist-tag) are only published when the `NPM_TOKEN` repository secret is configured; `publish.yml` silently skips both npm steps
-  without it, so set it first (until then the registry entries list only the NuGet packages). Then create the GitHub release `v1.0.N` for that commit; the registry entries are published by the same `publish.yml` run. Raise the
+  without it (until then the registry entries list only the NuGet packages). Creating the GitHub release `v1.0.N` for a commit publishes its registry entries from the same `publish.yml` run. Raise the
   minor/major in `version.json` for later lines.
 
 ## Which build does a target need?

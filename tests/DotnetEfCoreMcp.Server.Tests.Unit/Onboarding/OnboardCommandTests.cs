@@ -142,6 +142,15 @@ public class OnboardCommandTests : IDisposable
         Assert.Contains("user", output, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void Run_HelpAndInstallHintOmitThePrereleaseFlag()
+    {
+        Run(["onboard", "--help"], out var output);
+
+        Assert.DoesNotContain("--prerelease", output, StringComparison.Ordinal);
+        Assert.DoesNotContain("--prerelease", OnboardingStatus.InstallCommandHint, StringComparison.Ordinal);
+    }
+
     private static int Run(string[] args, out string output) => Run(args, out output, out _);
 
     private static int Run(string[] args, out string output, out string error)
