@@ -74,7 +74,8 @@ Reference documentation: [Claude Code hooks](https://code.claude.com/docs/en/hoo
   attribute embedded by the `.csproj`, because `AssemblyInformationalVersion` does not reproduce
   Nerdbank.GitVersioning's package suffix (`0.1.32-preview.g842ad5eb9d`) verbatim and an
   approximate version would not resolve. When that metadata is absent (a local build), the command
-  is written unpinned with `--prerelease`, which is required while releases are preview-only.
+  is written unpinned without `--prerelease`, because `dnx` resolves the latest stable release, which is what the 1.0 line publishes. A pinned preview version
+  resolves by its exact version, so neither form needs the flag.
 
 - **`dotnet dnx` on Windows.** There `dnx` is only the `dnx.cmd` batch wrapper in the SDK folder.
   Copilot CLI spawns `exec` through Node without a shell, where `"dnx"` fails with

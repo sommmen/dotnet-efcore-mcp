@@ -18,21 +18,20 @@ Related: [Agent onboarding](./agent-onboarding.md) · [Agent hooks](./agent-hook
 for consumers. Someone who ran
 
 ```bash
-dotnet tool install --global DotnetEfCoreMcp.Server --prerelease
+dotnet tool install --global DotnetEfCoreMcp.Server
 ```
 
 in March is still running that build in September. Nothing in the product tells them a newer
-version exists, and nothing updates them. While the project is shipping preview builds frequently,
-that gap is the difference between a user hitting a bug that was fixed months ago and a user who is
-current.
+version exists, and nothing updates them. That gap is the difference between a user hitting a bug
+that was fixed months ago and a user who is current.
 
 The gap is not uniform across install methods — and that turns out to drive the whole design:
 
 | Install method | Documented in | Update behavior today |
 |---|---|---|
-| `dotnet tool install --global ... --prerelease` | [Install](../install.md#install-as-a-net-tool) | **Pinned forever.** No notice, no update. The gap in #98. |
+| `dotnet tool install --global ...` | [Install](../install.md#install-as-a-net-tool) | **Pinned forever.** No notice, no update. The gap in #98. |
 | `dotnet tool install --local` (manifest) | — | **Pinned by design.** The manifest is a committed, reviewable pin; updating it is a deliberate act. |
-| `dnx DotnetEfCoreMcp.Server --prerelease --yes` | [Install](../install.md#install-as-a-net-tool) | **Already self-updating** — measured, see [Does `dnx` refetch?](#does-dnx-refetch). |
+| `dnx DotnetEfCoreMcp.Server --yes` | [Install](../install.md#install-as-a-net-tool) | **Already self-updating** — measured, see [Does `dnx` refetch?](#does-dnx-refetch). |
 | `npx -y dotnet-efcore-mcp` | [Install](../install.md#install-via-npm) | **Already self-updating.** The [npm shim](../../npm/bin/dotnet-efcore-mcp.js) resolves its own package version and runs `dotnet tool install`/`update --global` to make the .NET tool match before exec'ing it. |
 | Hook-invoked `dnx` processes | [Agent hooks](./agent-hooks.md) | Version-pinned on purpose, so a session cannot pick up a different reminder implementation mid-flight. |
 
@@ -78,8 +77,8 @@ Five conclusions carry directly into this design:
 4. **Failure is always silent and tightly bounded.** HashiCorp Checkpoint uses a 3000 ms default
    timeout with the comment *"not critical enough to block on if checkpoint is broken/slow"*;
    `update-notifier`'s detached child self-terminates after 30 s to survive being offline.
-5. **Prerelease handling is the highest-risk detail for this project**, because the tool ships
-   preview-only today. Vue CLI's `getVersions.js` is the cleanest prior art:
+5. **Prerelease handling is the highest-risk detail for this project**, because the tool shipped
+   previews only before 1.0 and builds off `main` can still carry a prerelease suffix. Vue CLI's `getVersions.js` is the cleanest prior art:
    `const includePrerelease = !!semver.prerelease(local)` — if the installed version is a
    prerelease, resolve "latest" *including* prereleases. Getting this wrong has two concrete failure
    modes, both bad: a preview user is told "up to date" forever because no stable has shipped, or —
@@ -176,8 +175,8 @@ than guessing. Detection strategy:
 |---|---|---|
 | `DOTNETEFCOREMCP_INSTALL_METHOD=npm` (set by the shim) | npm | *(suppressed — the shim already updates)* |
 | `AppContext.BaseDirectory` under a NuGet-package-cache layout (`.nuget/packages/dotnetefcoremcp.server/<version>/`) | `dnx` | *(suppressed — refetches per run; [measured](#does-dnx-refetch))* |
-| `AppContext.BaseDirectory` under a `.store/dotnetefcoremcp.server/<version>/` layout rooted at the user's tools dir | global tool | `dotnet tool update --global DotnetEfCoreMcp.Server --prerelease` |
-| `.config/dotnet-tools.json` found walking up from cwd, containing our package id | local manifest | `dotnet tool update --local DotnetEfCoreMcp.Server --prerelease` |
+| `AppContext.BaseDirectory` under a `.store/dotnetefcoremcp.server/<version>/` layout rooted at the user's tools dir | global tool | `dotnet tool update --global DotnetEfCoreMcp.Server` |
+| `.config/dotnet-tools.json` found walking up from cwd, containing our package id | local manifest | `dotnet tool update --local DotnetEfCoreMcp.Server` |
 | anything else (custom `--tool-path`, F5, unknown) | unknown | *(silent)* |
 
 Only the **global tool** path actually produces a notice. That is the narrow target of #98, and the
@@ -187,8 +186,9 @@ This requires a small, deliberate change to the [npm shim](../../npm/bin/dotnet-
 set `DOTNETEFCOREMCP_INSTALL_METHOD=npm` in the child environment before exec. That is the one
 high-reliability signal available, and it exists only because we own the wrapper.
 
-`--prerelease` is included in the suggested command whenever the *installed* version is a
-prerelease, which is every published build today.
+`--prerelease` is added to the suggested command only when the version being offered is a
+prerelease, which is what a preview installation is moved onto; a stable install gets
+`dotnet tool update --global DotnetEfCoreMcp.Server` with no flag.
 
 ### D3 — Prerelease-aware comparison, modeled on Vue CLI.
 
@@ -199,10 +199,9 @@ prerelease, which is every published build today.
 - Skip when the installed version is unparseable or absent (local F5 builds without packaging
   metadata — `GetPackageVersion()` already returns `null` there).
 
-Cadence follows npm's precedent: **24 h on a prerelease channel, 7 d on stable.** The project will
-keep publishing prereleases for the foreseeable future, so the 24 h prerelease branch is the default
-path in practice; the stable branch exists so the channel logic is already correct when a stable
-release first ships.
+Cadence follows npm's precedent: **24 h on a prerelease channel, 7 d on stable.** The project
+publishes stable 1.0.N releases from `main`, so the 7 d stable branch is the default path in
+practice; the prerelease branch remains for installs of a preview build.
 
 ### D4 — Delivery: three surfaces, ranked by reliability.
 
@@ -390,20 +389,19 @@ The package cache held `0.1.32-preview` while the feed's newest prerelease was `
 
 ```text
 cached BEFORE:  0.1.20-preview  0.1.32-preview  0.1.32-preview.g842ad5eb9d
-$ dnx DotnetEfCoreMcp.Server --prerelease --yes -- hooks --help
+$ dnx DotnetEfCoreMcp.Server --prerelease --yes -- hooks --help   # the measurement ran on the preview line, hence the flag
 cached AFTER:   0.1.20-preview  0.1.32-preview  0.1.32-preview.g842ad5eb9d  0.1.39-preview
 ```
 
 `dnx` acquired the newer version despite a usable cached one. The path is self-updating, so it is
 detected but never notified (see [O2](#o2--does-the-dnx-path-need-anything--resolved-measured)).
 
-### Cadence — **prerelease by default, 24 h**
+### Cadence — **follows the installed channel: 24 h on a preview, 7 d on stable**
 
-The project will keep publishing prerelease versions for the foreseeable future, so prerelease is
-the default channel rather than a special case. Cadence is 24 h, matching npm's prerelease-train
-interval and the ecosystem's general default. The stable branch (7 d, stable-only candidates) stays
-in the code because D3's channel logic needs it the moment a stable release ships, but it is not the
-path anyone exercises today.
+The project publishes stable 1.0.N releases from `main`, so stable is the default channel. A stable
+install checks every 7 d and is only offered stable versions; a preview install keeps the 24 h
+cadence (matching npm's prerelease-train interval) and is compared against previews, which is
+D3's channel logic.
 
 ### Should the npm shim notify about itself? — **No**
 

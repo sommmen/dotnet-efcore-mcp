@@ -62,7 +62,7 @@
   [NuGet's MCP server packaging guidance](https://learn.microsoft.com/en-us/nuget/concepts/nuget-mcp))
   with automated CI/CD to GitHub Packages
   - `version.json` (repo root): [Nerdbank.GitVersioning](https://github.com/dotnet/Nerdbank.GitVersioning)
-    config, `1.0-preview` base version (see [Versioning](./efcore-major-versions.md#versioning)), public releases restricted to `main`.
+    config, `1.0` base version (see [Versioning](./efcore-major-versions.md#versioning)), public releases restricted to `main`.
   - `src/Directory.Build.props`: shared packaging metadata (authors, repository/project URLs,
     `PackageLicenseFile=OSMFEULA.txt`, `PackageReadmeFile`) plus the `Nerdbank.GitVersioning` and
     `DotNet.ReproducibleBuilds` package references for every project under `src/`.
@@ -97,7 +97,7 @@
   - CI/CD: [`.github/workflows/publish.yml`](../../.github/workflows/publish.yml), adapted from
     [`dotnet-agent-surface`'s `publish.yml`](https://github.com/sommmen/dotnet-agent-surface/blob/main/.github/workflows/publish.yml).
     Builds, tests, and packs the solution, then pushes to **GitHub Packages** and, through
-    Trusted Publishing/OIDC, **NuGet.org** on every push to `main` (preview versions). Stable releases
+    Trusted Publishing/OIDC, **NuGet.org** on every push to `main` (stable `1.0.N` versions). Stable releases
     and opted-in manual runs publish every packed
     package to NuGet.org through Trusted Publishing/OIDC, using `NUGET_USER` only to identify
     the NuGet.org account and `NuGet/login` to obtain a temporary API key.
