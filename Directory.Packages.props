@@ -44,7 +44,7 @@
     <PackageVersion Include="OpenTelemetry.Extensions.Hosting" Version="1.22.0" />
     <PackageVersion Include="System.Linq.Dynamic.Core" Version="1.7.4" />
     <PackageVersion Include="System.Reflection.MetadataLoadContext" Version="10.0.15" />
-    <PackageVersion Include="Toon.DotNet" Version="4.1.1" />
+    <PackageVersion Include="Toon.DotNet" Version="4.1.1.3" />
 
     <!-- Transitive pins. Microsoft.EntityFrameworkCore.Design pulls Microsoft.CodeAnalysis.CSharp.Workspaces
          5.0.0, which requires Microsoft.CodeAnalysis.Common (= 5.0.0) and conflicts with the 5.12.0 Roslyn
